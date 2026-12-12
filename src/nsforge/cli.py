@@ -5,6 +5,7 @@ import json
 import sys
 from contextlib import closing
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from nsforge import __version__
@@ -51,9 +52,19 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read one JSON object from stdin (max 64 KiB).")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("command", choices=("derive", "clearance", "infer", "groups"))
+    parser.add_argument(
+        "command", choices=("derive", "clearance", "infer", "groups", "proof-search")
+    )
+    parser.add_argument(
+        "--source",
+        type=Path,
+        action="append",
+        help="proof-search only, repeat for local Lean trees, .lean files or catalog TSVs",
+    )
     args = parser.parse_args()
     try:
+        if args.source and args.command != "proof-search":
+            raise ValueError("--source requires proof-search")
         raw = sys.stdin.buffer.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             raise ValueError("input exceeds 64 KiB")
@@ -64,6 +75,10 @@ def main() -> int:
         digest = canonical_sha256(spec)
         if args.command == "derive":
             result = derive(spec)
+        elif args.command == "proof-search":
+            from nsforge.infrastructure.proof_search import search_proofs
+
+            result = search_proofs(spec, args.source or [])
         elif args.command == "groups":
             from nsforge.infrastructure.dimension_groups import groups
 

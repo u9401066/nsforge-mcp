@@ -15,6 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 REQUIRED_WHEEL = {
     "nsforge/cli.py",
+    "nsforge/infrastructure/proof_search.py",
     "nsforge/domain/clearance.py",
     "nsforge_mcp/capabilities.json",
     "nsforge_mcp/server.py",

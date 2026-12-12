@@ -1,0 +1,225 @@
+"""Read-only discovery of possible prior work. Never execute or elaborate Lean."""
+
+import csv
+import hashlib
+import heapq
+import io
+import os
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+from nsforge.domain.strict_provenance import canonical_sha256
+
+# This is a source locator. Section variables, local notation and elaborated types
+# have to be checked at the declaration site before a caller can reuse a result.
+_DECL = re.compile(
+    r"^[ \t]*(?:@\[[^\n]*\][ \t]*)?(?:(?:private|public|protected|nonrec)\s+)*"
+    r"(?:theorem|lemma)\s+(?P<name>[\w'.]+)",
+    re.MULTILINE,
+)
+_COMMENT = re.compile(r'/-|--|"(?:[^"\\]|\\.)*"')
+_BLOCK = re.compile(r"/-|-/")
+_DELIMITER = re.compile(r":=|[(){}\[\]⦃⦄:]")
+_IDENT = r"[^\W\d][\w']*"
+_TOKEN = re.compile(rf"\??{_IDENT}|[0-9]+|\S")
+_MAX_FILE = 8 * 1024 * 1024
+_MAX_HEADER = 4096
+
+
+def _mask(text: str) -> str:
+    """Hide comments (including nested ones) and strings, retaining line offsets."""
+    parts = []
+    pos = 0
+    while match := _COMMENT.search(text, pos):
+        start, end = match.span()
+        if match[0] == "--":
+            end = text.find("\n", end)
+            if end < 0:
+                end = len(text)
+        elif match[0] == "/-":
+            depth = 1
+            for marker in _BLOCK.finditer(text, end):
+                depth += 1 if marker[0] == "/-" else -1
+                if depth == 0:
+                    end = marker.end()
+                    break
+            else:
+                end = len(text)
+        parts.append(text[pos:start])
+        parts.append(re.sub(r"[^\n]+", lambda m: " " * len(m[0]), text[start:end]))
+        pos = end
+    return "".join(parts) + text[pos:]
+
+
+def _header(text: str, start: int, stop: int) -> tuple[str, str] | None:
+    """Split explicit binders and conclusion at the outer colon, ignoring defaults."""
+    depth = 0
+    colon = None
+    for mark in _DELIMITER.finditer(text, start, min(stop, start + _MAX_HEADER)):
+        if mark[0] in "({[⦃":
+            depth += 1
+        elif mark[0] in ")}]⦄":
+            depth -= 1
+        elif depth == 0:
+            if mark[0] == ":=":
+                if colon is None:
+                    return None
+                return text[start:colon].strip(), text[colon + 1 : mark.start()].strip()
+            if colon is None:
+                colon = mark.start()
+    return None
+
+
+def _bindings(pattern: list[str], goal: str) -> dict[str, str] | None:
+    tokens = _TOKEN.findall(goal)
+    if len(tokens) != len(pattern):
+        return None
+    bindings: dict[str, str] = {}
+    for key, token in zip(pattern, tokens, strict=True):
+        if key.startswith("?"):
+            if not re.fullmatch(_IDENT, token) or bindings.setdefault(key, token) != token:
+                return None
+        elif key != token:
+            return None
+    return bindings
+
+
+def _lean(text: str, stats: dict[str, int]) -> Iterator[dict[str, Any]]:
+    text = _mask(text)
+    declarations = list(_DECL.finditer(text))
+    line, pos = 1, 0
+    for i, decl in enumerate(declarations):
+        line += text.count("\n", pos, decl.start())
+        pos = decl.start()
+        stop = declarations[i + 1].start() if i + 1 < len(declarations) else len(text)
+        header = _header(text, decl.end(), stop)
+        if not header or not header[1]:
+            stats["unparsed_headers"] += 1
+            yield {"name": decl["name"], "line": line, "binders": None, "goal": None}
+            continue
+        yield {"name": decl["name"], "line": line, "binders": header[0], "goal": header[1]}
+
+
+def _catalog(text: str) -> Iterator[dict[str, Any]]:
+    reader = csv.reader(io.StringIO(text), delimiter="\t", strict=True)
+    if next(reader, []) != ["topic", "module", "line", "name", "status", "axioms"]:
+        raise ValueError("expected a proof catalog TSV header")
+    for row in reader:
+        if len(row) != 6 or not all(row[:5]) or not row[2].isdigit() or int(row[2]) < 1:
+            raise ValueError(f"invalid catalog row at line {reader.line_num}")
+        topic, module, line, name, status, axioms = row
+        yield {
+            "module": module,
+            "line": int(line),
+            "name": name,
+            "topic": topic,
+            "catalog_status": status,
+            "catalog_axioms": axioms,
+        }
+
+
+def _raise_walk_error(error: OSError) -> None:
+    raise error
+
+
+def _files(root: Path) -> Iterator[Path]:
+    if root.is_symlink():
+        raise ValueError("select a source directly, not a symlink")
+    if root.is_file() and root.suffix in {".lean", ".tsv"}:
+        yield root
+        return
+    if not root.is_dir():
+        raise ValueError(f"expected a Lean source tree, .lean file or .tsv catalog: {root}")
+    for folder, dirs, files in os.walk(root, onerror=_raise_walk_error):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for file in sorted(files):
+            path = Path(folder) / file
+            if path.suffix == ".lean" and not path.is_symlink() and path.is_file():
+                yield path
+
+
+def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object]:
+    """Search explicit local inputs. A miss never authorizes starting a new proof."""
+    if not sources or len(sources) > 16:
+        raise ValueError("provide 1 to 16 local --source paths")
+    fields = set(spec) - {"limit"}
+    if fields not in ({"goal"}, {"name"}):
+        raise ValueError("provide exactly one of goal or name, and optionally limit")
+    query = spec[fields.pop()]
+    if not isinstance(query, str) or not query.strip() or len(query) > 1024:
+        raise ValueError("expected 1 to 1024 characters of search text")
+    limit = spec.get("limit", 10)
+    if type(limit) is not int or not 1 <= limit <= 50:
+        raise ValueError("limit must be an integer from 1 to 50")
+    name = query.strip().casefold() if "name" in spec else ""
+    pattern = [] if name else _TOKEN.findall(query)
+    if "?" in pattern:
+        raise ValueError("use ?x to match a single identifier")
+    coverage: list[dict[str, object]] = []
+    total = 0
+
+    def matches() -> Iterator[tuple[int, int, dict[str, Any]]]:
+        nonlocal total
+        for root in sources:
+            stats = {"files": 0, "entries": 0, "unparsed_headers": 0, "matches": 0}
+            snapshot = hashlib.sha256()
+            for path in _files(root):
+                with path.open("rb") as f:
+                    data = f.read(_MAX_FILE + 1)
+                if len(data) > _MAX_FILE:
+                    raise ValueError(f"source exceeds 8 MiB: {path}")
+                digest = hashlib.sha256(data).hexdigest()
+                snapshot.update(canonical_sha256([str(path.relative_to(root)), digest]).encode())
+                stats["files"] += 1
+                text = data.decode("utf-8-sig")
+                if path.suffix == ".tsv":
+                    if not name:
+                        raise ValueError(
+                            "TSV catalogs contain names only, use .lean sources for goal"
+                        )
+                    entries = _catalog(text)
+                else:
+                    entries = _lean(text, stats)
+                for entry in entries:
+                    stats["entries"] += 1
+                    rank = 0
+                    if name:
+                        label = entry["name"].casefold()
+                        if name not in label:
+                            continue
+                        rank = int(name not in {label, label.rsplit(".", 1)[-1]})
+                        entry["match"] = "name" if not rank else "partial_name"
+                    else:
+                        if entry["goal"] is None:
+                            continue
+                        bindings = _bindings(pattern, entry["goal"])
+                        if bindings is None:
+                            continue
+                        entry["match"] = "goal_pattern" if bindings else "goal_tokens"
+                        entry["bindings"] = bindings
+                    stats["matches"] += 1
+                    total += 1
+                    entry.update(source=str(path), source_sha256=digest)
+                    yield rank, total, entry
+            if not stats["entries"]:
+                raise ValueError(f"no searchable declarations in {root}")
+            coverage.append({"source": str(root), "sha256": snapshot.hexdigest(), **stats})
+
+    try:
+        hits = heapq.nsmallest(limit, matches())
+    except (OSError, csv.Error) as exc:
+        raise ValueError(f"cannot search source: {exc}") from exc
+    partial = any(row["unparsed_headers"] for row in coverage)
+    miss = "incomplete" if partial else "no_match_in_scope"
+    return {
+        "search_status": "candidates_found" if hits else miss,
+        "unparsed_headers_present": partial,
+        "verification_status": "unverified",
+        "next_step": "review_types_and_assumptions" if hits else "broaden_search",
+        "coverage": coverage,
+        "total_matches": total,
+        "truncated": total > limit,
+        "candidates": [entry for _, _, entry in hits],
+    }

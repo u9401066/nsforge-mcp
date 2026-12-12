@@ -46,7 +46,7 @@ This synthetic example concerns a linear one-compartment model. Each ratio compa
 
 Each endpoint gives the same rate ratio when its clearance ratio is divided by its volume ratio. Equality refutes a strict decrease at that point. The endpoints suffice because clearance is increasing in volume at a fixed positive rate ratio. These conclusions are conditional on the inputs. No clinical measurements, empirical validation, dosing recommendations or arbitrary model search are involved.
 
-Each invocation takes one UTF-8 JSON object up to 64 KiB on stdin. Exit 0 indicates a verified derivation or a completed conditional analysis. Inspect `claim_status` even on success. Exit 1 signals an unverified derivation and exit 2 rejected input. The SHA-256 digest identifies the canonical input. It does not authenticate external evidence.
+Each invocation takes one UTF-8 JSON object up to 64 KiB on stdin. Exit 0 indicates a verified derivation, completed conditional analysis or completed search. Inspect `claim_status` even on success. Exit 1 signals an unverified derivation and exit 2 rejected input. The SHA-256 digest identifies the canonical input. It does not authenticate external evidence.
 
 ## Two other routes to a derivation
 
@@ -65,3 +65,23 @@ Use `uv tool install '.[inference]'` for a standalone CLI with the optional Z3 b
 A timeout or other undecided solver response yields `unknown`. Exit 0 means the analysis returned a verdict. Inspect the status. Each feasible branch includes an exact rational assignment replayed with Python Fraction. An infeasible branch returns the names of sufficient constraints, potentially redundant, conditional on that branch. This is solver evidence, not a Lean certificate. The CLI does not verify the mapping from clinical observations to constraints.
 
 **Example workflow.** Start with the units of clearance, volume and rate. Dimensional analysis suggests a dimensionless product. Choose a justified model before imposing an equation. Encode the measured rate ratio as a fixed coefficient, and test whether a clearance decrease follows. Change the allowed volume interval and rerun. Compare the conclusion with `nsforge clearance`, which uses a separate exact interval calculation. An unknown rate multiplied by an unknown volume would be nonlinear and lies outside this backend.
+
+## Search for prior proofs
+
+Use `proof-search` before proposing a formalization. It reads local text and never invokes Lean, builds dependencies, runs proof scripts or contacts a service. Choose local source paths explicitly. The shell variables below refer to a catalog TSV, the Mathlib source directory and a project source directory respectively.
+
+```sh
+printf '%s\n' '{"name":"scale_invariance"}' |
+  uv run --locked nsforge proof-search --source "$CATALOG"
+
+printf '%s\n' '{"goal":"?s * ?x / (?s * ?y) = ?x / ?y"}' |
+  uv run --locked nsforge proof-search --source "$MATHLIB" --source "$PROJECT_LEAN"
+```
+
+The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28.0](https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Algebra/GroupWithZero/Units/Basic.lean#L408), `mul_div_mul_left` uses a nonzero scale. A positive real scale supplies this condition. Another candidate in a Euclidean domain requires divisibility. Inspect the domain and the local section variables before choosing a result. The ratio identity alone says nothing about whether the measurements follow that model.
+
+- Supply exactly one query of up to 1,024 characters. `name` searches case-insensitive substrings, ranking complete names first. Source names are as written, so search by short name for declarations inside namespaces. `goal` matches the whole conclusion with whitespace ignored between tokens. A repeated placeholder such as `?s` must match the same identifier. Constants, parentheses, operators and operand order matter. Use `limit` from 1 to 50 (default 10). If `truncated`, narrow the source or query.
+- Repeat `--source` for up to 16 non-overlapping inputs. A directory searches ordinary `.lean` files recursively, omitting hidden subdirectories and symlinks. Point directly at the dependency source tree when it lives under a hidden build directory. A single `.lean` file is also accepted. UTF-8 files may be up to 8 MiB each. Name searches also accept a TSV with fields `topic`, `module`, `line`, `name`, `status`, `axioms` in this order. Catalog line numbers refer to the original declaration. Catalog status is reported as supplied.
+- Save the source revision, query and output for comparison. `input_digest` covers the JSON query. Each coverage digest covers relative filenames and file hashes in deterministic traversal order. Each candidate includes the source hash. For a TSV this identifies the catalog itself.
+- The scanner recognizes common `theorem` and `lemma` headers up to 4,096 characters ending at an outer `:=`. It cannot resolve notation, surrounding section assumptions, generated declarations, private visibility, implicit types or semantic equivalence. It does not inspect proof validity. Even a declaration containing `sorry` can appear. Names with unparsed headers remain searchable with null binders and goal. The unparsed count only includes recognized declaration starts.
+- A hit requests manual review of the declaration and all premises. A miss yields `no_match_in_scope` or `incomplete` if recognized headers were skipped. Missing, empty or malformed inputs fail with exit 2. In all cases preserve unresolved gaps, check other names and equivalent formulations, and avoid claiming a new result based on this search alone.
