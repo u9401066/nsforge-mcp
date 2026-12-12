@@ -11,6 +11,7 @@ from typing import Any
 from nsforge import __version__
 from nsforge.application.strict_run import StrictRunService
 from nsforge.domain.clearance import analyze_clearance
+from nsforge.domain.measurement_design import design
 from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.domain.task_spec import DerivationTaskSpec, validate_strict_task_spec
 from nsforge.infrastructure.linear_inference import infer
@@ -53,7 +54,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Read one JSON object from stdin (max 64 KiB).")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
-        "command", choices=("derive", "clearance", "infer", "groups", "proof-search")
+        "command", choices=("derive", "clearance", "infer", "groups", "proof-search", "design")
     )
     parser.add_argument(
         "--source",
@@ -75,6 +76,8 @@ def main() -> int:
         digest = canonical_sha256(spec)
         if args.command == "derive":
             result = derive(spec)
+        elif args.command == "design":
+            result = design(spec)
         elif args.command == "proof-search":
             from nsforge.infrastructure.proof_search import search_proofs
 

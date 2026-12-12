@@ -4,6 +4,7 @@
 
 | 要做的工作 | 入口 | 解讀限制 |
 | --- | --- | --- |
+| 找出線性目標所需的最少新增量測 | [`nsforge design`](measurement-design.md) | 限指定候選、精確線性模型與無額外限制的實數狀態 |
 | 求解與驗算等價式 | `nsforge derive` | 另記參考式來源，避免拿同一推導當作獨立驗算 |
 | 從單位找出候選無因次群 | `nsforge groups` | 量綱相容仍需機制與資料支持 |
 | 檢查線性限制的正反命題 | `nsforge infer` | 需安裝 inference extra。保存反例與編碼假設，未決時停止推論 |

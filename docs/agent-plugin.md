@@ -18,6 +18,10 @@ Choose the integration your host supports.
 
 The Python distribution still installs the MCP SDK. The CLI needs no running server, authentication or network after installation. It uses an in-memory store. Save both request and response for replay. Use MCP's strict workflow for persistent evidence and resources.
 
+## Design measurements
+
+Use [`nsforge design`](measurement-design.md) for exact linear identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set.
+
 ## Verify a derivation
 
 ```sh

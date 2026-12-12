@@ -1,0 +1,142 @@
+"""Independent replay and exhaustive checks against SymPy matrix ranks."""
+
+import itertools
+import json
+import random
+import subprocess
+import sys
+from fractions import Fraction
+
+import pytest
+from sympy import Matrix
+
+from nsforge.domain.measurement_design import design
+
+HEAT = {
+    "variables": ["core", "skin", "external", "transfer"],
+    "laws": {
+        "core_balance": {"core": "1", "external": "-1", "transfer": "1"},
+        "skin_balance": {"skin": "1", "transfer": "-1"},
+    },
+    "observations": {"total": {"core": "1", "skin": "1"}},
+    "target": {"transfer": "1"},
+    "candidates": {
+        "core_probe": {"core": "1"},
+        "skin_probe": {"skin": "1"},
+        "external_meter": {"external": "1"},
+    },
+}
+
+
+def test_same_reading_different_transfer_and_two_best_additions():
+    result = design(HEAT)
+    assert result["status"] == "additional_measurements"
+    assert result["rank"] == 3 and result["unobserved_dimension"] == 1
+    assert result["invisible_delta"] == {
+        "core": "-1",
+        "skin": "1",
+        "external": "0",
+        "transfer": "1",
+    }
+    assert result["minimum_extra"] == 1
+    assert [p["add"] for p in result["plans"]] == [["core_probe"], ["skin_probe"]]
+    assert result["subsets_checked"] == 4
+    assert design({**HEAT, "target": {"external": "1"}})["minimum_extra"] == 0
+
+
+def test_rational_and_duplicate_measurements():
+    spec = {
+        "variables": ["x", "y"],
+        "target": {"x": "1/3"},
+        "observations": {"meter": {"x": "0.1"}, "repeat": {"x": "0.2"}},
+    }
+    result = design(spec)
+    assert result["status"] == "identified"
+    assert result["plans"] == [{"add": [], "coefficients": {"meter": "10/3"}}]
+    miss = design({**spec, "target": {"y": "2"}, "candidates": {"again": {"x": "2"}}})
+    assert miss["status"] == "insufficient_candidates"
+    assert miss["delta_even_with_all"] == {"x": "0", "y": "1/2"}
+    assert miss["minimum_extra"] is None
+
+
+def test_cli_two_channels_required():
+    spec = {
+        "variables": ["x", "y"],
+        "target": {"x": "1", "y": "-1"},
+        "candidates": {"a": {"x": "1"}, "b": {"y": "1"}},
+    }
+    proc = subprocess.run(
+        [sys.executable, "-m", "nsforge.cli", "design"],
+        input=json.dumps(spec),
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=True,
+    )
+    result = json.loads(proc.stdout)
+    assert result["minimum_extra"] == 2 and result["subsets_checked"] == 4
+    assert result["plans"][0]["coefficients"] == {"a": "1", "b": "-1"}
+    assert result["input_digest"]
+
+
+def test_random_small_systems_against_independent_rank_oracle():
+    rng = random.Random(571)
+    variables = ["x", "y", "z", "w"]
+    for _ in range(40):
+
+        def row():
+            return [rng.choice((-2, -1, 1, 2)) for _ in variables]
+
+        def encode(r):
+            return dict(zip(variables, map(str, r), strict=True))
+
+        target = row()
+        given = {f"m{i}": row() for i in range(rng.randrange(5))}
+        pool = {f"p{i}": row() for i in range(3)}
+        result = design(
+            {
+                "variables": variables,
+                "target": encode(target),
+                "observations": {k: encode(v) for k, v in given.items()},
+                "candidates": {k: encode(v) for k, v in pool.items()},
+            }
+        )
+        expected = []
+        for count in range(len(pool) + 1):
+            for choice in itertools.combinations(pool, count):
+                rows = list(given.values()) + [pool[k] for k in choice]
+                if Matrix(rows).rank() == Matrix([*rows, target]).rank():
+                    expected.append(list(choice))
+            if expected:
+                break
+        assert expected == [p["add"] for p in result["plans"]]
+        for p in result["plans"]:
+            used = given | {k: pool[k] for k in p["add"]}
+            assert [
+                sum(Fraction(w) * used[k][j] for k, w in p["coefficients"].items())
+                for j in range(4)
+            ] == target
+        for key, known in (("invisible_delta", given), ("delta_even_with_all", given | pool)):
+            if key in result:
+                delta = Matrix([Fraction(result[key][v]) for v in variables])
+                assert Matrix(target).dot(delta) == 1
+                assert all(Matrix(r).dot(delta) == 0 for r in known.values())
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"variables": ["x", "x"]},
+        {"target": {"other": "1"}},
+        {"target": {"core": 0.1}},
+        {"target": {"skin": "1/0"}},
+        {"target": {"skin": "0"}},
+        {"target": {"skin": "1e9"}},
+        {"candidates": {"total": {"skin": "1"}}},
+        {"candidates": {f"x{i}": {"core": "1"} for i in range(9)}},
+        {"unknown": True},
+    ],
+)
+def test_reject_invalid_models(change):
+    with pytest.raises(ValueError):
+        design({**HEAT, **change})

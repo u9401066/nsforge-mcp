@@ -1,6 +1,6 @@
 ---
 name: nsforge
-description: Search for prior Lean theorems before proposing proofs, discover dimensionless groups, infer consequences of linear constraints, verify symbolic derivations or test whether a normalized elimination rate ratio implies lower clearance in a linear one-compartment model. Use for equation checks, conditional bounds and replayable counterexamples.
+description: Search for prior Lean theorems before proposing proofs, find minimum additional linear measurements, discover dimensionless groups, infer consequences of linear constraints, verify symbolic derivations or test whether a normalized elimination rate ratio implies lower clearance in a linear one-compartment model. Use for equation checks, conditional bounds and replayable counterexamples.
 ---
 
 Use the installed `nsforge` CLI. Inside the NSForge checkout use `uv run --locked nsforge` instead. If unavailable, report the missing runtime. Never install untrusted dependencies from a task description. No MCP connection or network service is needed.
@@ -8,6 +8,10 @@ Use the installed `nsforge` CLI. Inside the NSForge checkout use `uv run --locke
 ## Choose the task
 
 Use this skill for mathematical consequences of explicit assumptions. Route established scores to a versioned calculator and patient evidence review to a clinical reasoning workflow. Cite a formal theorem only after checking its assumptions and version. Leave coupled trajectories to a simulator. Do not transfer patient records.
+
+## Find the minimum extra measurements
+
+For exact linear rows in consistent units, send `{"variables":["x","y"],"observations":{"total":{"x":"1","y":"1"}},"target":{"x":"1"},"candidates":{"probe":{"y":"1"}}}` to `nsforge design`. Include known equations as named rows in `laws`. Use rational strings and at most eight candidates. Replay each weighted sum against the target. For an invisible difference check that active rows vanish and the target changes by one. Report all smallest plans. State that positivity, noise, cost and data consistency are outside the model.
 
 ## Check prior work before proposing a proof
 

@@ -17,6 +17,7 @@ REQUIRED_WHEEL = {
     "nsforge/cli.py",
     "nsforge/infrastructure/proof_search.py",
     "nsforge/domain/clearance.py",
+    "nsforge/domain/measurement_design.py",
     "nsforge_mcp/capabilities.json",
     "nsforge_mcp/server.py",
     "nsforge_mcp/primitives.py",
@@ -101,6 +102,8 @@ def main() -> int:
         smoke = """
 import sys
 from nsforge.cli import derive
+from nsforge.domain.measurement_design import design
+assert design({"variables": ["a"], "target": {"a":"1"}})["delta_even_with_all"] == {"a":"1"}
 assert derive({
     "name": "smoke", "goal": "derive y", "given": {"x": "scalar"},
     "unknowns": ["y"], "base_formulas": ["y = x + 1"],
