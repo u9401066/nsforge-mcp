@@ -13,7 +13,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal
 
 from nsforge_mcp.tool_contract import TOOL_PROFILES, ToolProfile
 
@@ -136,7 +136,7 @@ def tool_profile() -> ToolProfile:
     if value not in TOOL_PROFILES:
         allowed = ", ".join(TOOL_PROFILES)
         raise ValueError(f"NSFORGE_TOOL_PROFILE must be one of: {allowed}")
-    return cast("ToolProfile", value)
+    return value
 
 
 def tenant_id() -> str:

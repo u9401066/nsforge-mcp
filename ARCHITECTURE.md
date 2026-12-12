@@ -9,7 +9,7 @@ NSForge 是一個 Domain-Driven Design（DDD）的神經符號推導系統。AI 
 ```mermaid
 flowchart TB
     HOST["MCP host / agent"]
-    MCP["MCPServer 2.1.1<br/>protocol 2026-07-28"]
+    MCP["MCPServer 2.3.0<br/>protocol 2026-07-28"]
     CONTRACT["ToolSpec + fixed profiles<br/>legacy 82 · workflow 17 · scientific 35<br/>interactive 35 · full 91"]
     PRIMITIVES["resources · ResourceLink · prompt<br/>progress · subscriptions"]
     APP["Application<br/>orchestrator · explorer · strict run service · UoW port"]
@@ -19,6 +19,9 @@ flowchart TB
     LEGACY[("JSON / YAML compatibility")]
     SOURCES["Wikidata · BioModels · SciPy"]
 
+    SKILL["Agent Skill / shell"] --> CLI["nsforge · JSON stdin/stdout"]
+    CLI -->|derive| APP
+    CLI -->|clearance| DOMAIN
     HOST --> MCP
     MCP --> CONTRACT
     MCP --> PRIMITIVES
@@ -77,7 +80,7 @@ flowchart TB
 
 ### MCP boundary（`src/nsforge_mcp/`）
 
-MCP Python SDK 2.1.1 的薄協議層。
+MCP Python SDK 2.3.0 的薄協議層。
 
 | 元件 | 責任 |
 | --- | --- |
@@ -98,7 +101,7 @@ MCP boundary → Application → Domain ← Infrastructure
 
 ## MCP 2.1 協議契約
 
-NSForge 0.4.0 精確 pin `mcp==2.1.1`，對應協議修訂版 `2026-07-28`。
+目前開發版精確 pin `mcp==2.3.0`，對應協議修訂版 `2026-07-28`。
 `legacy` 82 與 `full` 91 保留 v0.3 工具名稱與 payload；compact profiles
 另透過 server call boundary 拒絕未知欄位，並實作 enum／numeric constraints。
 
@@ -228,7 +231,7 @@ Thread cancellation 是已知 Python 限制：取消 `asyncio.to_thread` 的 awa
 worker，因此不在 `finally` 誤發 Finished。需要 hard timeout 時使用可 terminate
 的 process runner；該隔離路徑保存相同 phase events，但在 process 回傳後才重播
 progress，逐 phase 即時通知僅適用預設無 timeout 路徑。MCP Tasks extension 未由
-Python SDK 2.1.1 實作，本版不假裝支援。
+Python SDK 2.3.0 實作，本版不假裝支援。
 
 ## 典型資料流
 

@@ -5,17 +5,19 @@
 # 🔥 Neurosymbolic Forge (NSForge)
 
 **Turn *concepts* into verifiable, traceable *formulas*.**
-NSForge is an [MCP](https://modelcontextprotocol.io/) server that *forges* new formulas through deterministic, provenance-tracked derivation — the AI orchestrates, tools reify.
+NSForge gives agents a traceable symbolic derivation engine through a portable skill, a JSON CLI and an [MCP](https://modelcontextprotocol.io/) server.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-green.svg)](https://www.python.org/)
-[![MCP](https://img.shields.io/badge/MCP%20SDK-2.1.1-purple.svg)](https://modelcontextprotocol.io/)
+[![MCP](https://img.shields.io/badge/MCP%20SDK-2.3.0-purple.svg)](https://modelcontextprotocol.io/)
 [![Tools](https://img.shields.io/badge/MCP%20tools-91-8b5cf6.svg)](docs/tools-reference.md)
 [![Harness](https://img.shields.io/badge/verification-14%20gates-brightgreen.svg)](#-verification-harness)
 
 🌐 **English** | [繁體中文](README.zh-TW.md)
 
 </div>
+
+**Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
 
 ---
 
@@ -126,7 +128,7 @@ uv run python -c "import nsforge; print(nsforge.__version__)"
 
 ### MCP 2.1 contract and tool profiles
 
-NSForge 0.4.0 exactly pins the stable MCP Python SDK 2.1.1 and protocol revision
+This checkout exactly pins the stable MCP Python SDK 2.3.0 and protocol revision
 `2026-07-28`. The 91-tool catalog and legacy response dictionaries remain
 compatible. A fixed startup profile keeps discovery focused without deleting a
 capability:
@@ -208,7 +210,7 @@ requires shared state, artifact storage, and distributed coordination.
 `NSFORGE_MCP_HTTP_JSON_RESPONSE=1` is opt-in and cannot
 stream request-scoped progress; leave its default `0` for progress notifications.
 
-MCP Tasks is not implemented by Python SDK 2.1.1, so NSForge does not advertise
+MCP Tasks is not implemented by Python SDK 2.3.0, so NSForge does not advertise
 a private imitation. Cancelling an await around `asyncio.to_thread` cannot stop
 the worker thread; NSForge therefore never emits a false terminal progress event,
 while calls with `timeout_s` continue to use a terminable process. That isolated

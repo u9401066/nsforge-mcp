@@ -5,17 +5,19 @@
 # 🔥 Neurosymbolic Forge (NSForge)
 
 **把「概念」鍛造成可驗證、可溯源的「公式」。**
-NSForge 是一個 [MCP](https://modelcontextprotocol.io/) 伺服器，透過確定性、帶溯源的推導來**創造**新公式——AI 負責編排，工具負責實體化。
+NSForge 提供可追溯的符號推導核心。Agent 可透過外掛、JSON CLI 或 [MCP](https://modelcontextprotocol.io/) 伺服器執行驗證。
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-green.svg)](https://www.python.org/)
-[![MCP](https://img.shields.io/badge/MCP%20SDK-2.1.1-purple.svg)](https://modelcontextprotocol.io/)
+[![MCP](https://img.shields.io/badge/MCP%20SDK-2.3.0-purple.svg)](https://modelcontextprotocol.io/)
 [![Tools](https://img.shields.io/badge/MCP%20tools-91-8b5cf6.svg)](docs/tools-reference.md)
 [![Harness](https://img.shields.io/badge/verification-14%20gates-brightgreen.svg)](#-驗證-harness)
 
 🌐 [English](README.md) | **繁體中文**
 
 </div>
+
+**開發版** · [安裝 Agent 外掛及 CLI](docs/agent-plugin.md) · [v0.5 醫學研究規劃](docs/v0.5-plan.md) · [專案分工與相依原則](docs/responsibilities.md)
 
 ---
 
@@ -126,7 +128,7 @@ uv run python -c "import nsforge; print(nsforge.__version__)"
 
 ### MCP 2.1 契約與工具 profiles
 
-NSForge 0.4.0 精確 pin 穩定版 MCP Python SDK 2.1.1 與協議修訂版
+目前開發版精確 pin 穩定版 MCP Python SDK 2.3.0 與協議修訂版
 `2026-07-28`。91 個 catalog 能力與 legacy 回應字典維持相容；
 啟動時固定 profile 讓 discovery 更精準，不刪除任何能力：
 
@@ -201,7 +203,7 @@ SQLite store 都不會跨 replica 共享；水平擴展需要 shared state、art
 與 distributed coordination。`NSFORGE_MCP_HTTP_JSON_RESPONSE=1` 是 opt-in，無法串流
 request-scoped progress；需要進度通知時請保留預設值 `0`。
 
-Python SDK 2.1.1 尚未實作 MCP Tasks，因此 NSForge 不對外宣稱私有仿作。
+Python SDK 2.3.0 尚未實作 MCP Tasks，因此 NSForge 不對外宣稱私有仿作。
 取消 `asyncio.to_thread` 的 await 不會中止 worker thread，所以不會誤報 terminal
 progress；有 `timeout_s` 的呼叫仍使用可終止 process。隔離 process 會保存相同的
 canonical phase events，但只在 process 回傳後重播 progress；預設無 timeout 路徑才是

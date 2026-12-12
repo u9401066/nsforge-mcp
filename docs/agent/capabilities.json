@@ -4,7 +4,7 @@
   "north_star": "Every symbol, equation, value, and line of code in a result has a tool call as its birth certificate; the AI hand-derives nothing.",
   "mcp": {
     "protocol_revision": "2026-07-28",
-    "sdk_requirement": "==2.1.1",
+    "sdk_requirement": "==2.3.0",
     "transports": [
       "stdio",
       "streamable-http"
@@ -401,7 +401,7 @@
     },
     {
       "gate": "mcp",
-      "verifies": "MCP 2.1.1 discovery, schemas, metadata, payloads, resources, and prompts remain compatible",
+      "verifies": "MCP 2.3.0 discovery, schemas, metadata, payloads, resources, and prompts remain compatible",
       "command": "python scripts/mcp_contract.py"
     },
     {

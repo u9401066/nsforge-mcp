@@ -16,6 +16,8 @@ import functools
 import inspect
 import json
 import logging
+import sys
+import textwrap
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -234,6 +236,15 @@ class EnvelopeMCP:
             }
             if spec is not None and self._profile in {"workflow", "scientific", "interactive"}:
                 options["description"] = spec.description
+            elif spec is not None and sys.version_info >= (3, 13) and fn.__doc__:
+                # CPython 3.13 strips common indentation from docstrings. The legacy
+                # discovery contract includes the original nested functions' whitespace.
+                first, sep, rest = fn.__doc__.partition("\n")
+                if sep and rest.endswith("\n"):
+                    pad = " " * 8
+                    options.setdefault(
+                        "description", first + sep + textwrap.indent(rest, pad) + pad
+                    )
             register = self._mcp.tool(*args, **options)
             registered = cast(
                 "Callable[..., Any]", register(_with_protocol_envelope(fn, self._profile))

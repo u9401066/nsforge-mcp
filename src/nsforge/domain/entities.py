@@ -6,11 +6,11 @@ Entities are objects with identity that persist over time.
 
 import uuid
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class ExpressionType(str, Enum):
+class ExpressionType(StrEnum):
     """Type of mathematical expression."""
 
     ALGEBRAIC = "algebraic"

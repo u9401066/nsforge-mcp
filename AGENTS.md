@@ -42,7 +42,7 @@ bench, generic, provenance, package, harness, diff. Exit code 0 = green.
 generic = arbitrary unseen compositions derive correctly, proving NSForge is a
 derivation *calculus*, not a hand-built formula library; provenance = every
 benchmark derivation carries a complete tool-provenance ledger, no hand-derived leaks;
-mcp = MCP 2.1.1 discovery, schemas, metadata, payloads, resources, prompts, and
+mcp = MCP 2.3.0 discovery, schemas, metadata, payloads, resources, prompts, and
 legacy-client compatibility stay green;
 security = executable source has no high-severity Bandit finding;
 package = sdist/wheel build, isolated install, packaged assets, and installed MCP smoke stay green;
@@ -66,7 +66,7 @@ self-describing tools, and gate/doc parity — so agents can trust the signal.)
 - Never commit secrets or generated outputs (`dist/`, `.venv/`, `data/`).
 - After adding/removing an `@mcp.tool`, regenerate the manifest:
   `python scripts/gen_capabilities.py`.
-- MCP runtime baseline: exact SDK 2.1.1 pin, protocol `2026-07-28`, `MCPServer`, 91 catalog
+- MCP runtime baseline: exact SDK 2.3.0 pin, protocol `2026-07-28`, `MCPServer`, 91 catalog
   tools. Fixed startup profiles are legacy 82 (default), workflow 17,
   scientific 35, interactive 35, and full 91. Preserve legacy schemas and
   payloads; add protocol features through the central `ToolSpec` contract and
@@ -84,3 +84,11 @@ self-describing tools, and gate/doc parity — so agents can trust the signal.)
 - `scripts/gen_capabilities.py` — capability manifest generator
 - `.github/copilot-instructions.md` — Copilot rules
 - `memory-bank/activeContext.md` — current focus
+
+## 專案分工與開發準則
+
+先讀[分工與相依原則](docs/responsibilities.md)。
+
+- 新增推導先指明輸入、前提、輸出與反例。計算放在核心或相應的後端，CLI、Skill 與 MCP 共用同一結果語義。
+- 保留未知、矛盾與不可識別的差異。既有量表、病例歸因、長時間耦合模擬和 Lean 清冊由各自專案維護。
+- 選配後端要測試有安裝和缺少套件兩種路徑。更新鎖檔時核對 SDK、協定與工具雜湊，再跑全部 14 項檢查。

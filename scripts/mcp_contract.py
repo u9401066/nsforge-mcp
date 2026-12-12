@@ -42,7 +42,7 @@ MANIFEST = REPO / "docs" / "agent" / "capabilities.json"
 MUSIC_ENV = "NSFORGE_ENABLE_MUSIC"
 PROFILE_ENV = "NSFORGE_TOOL_PROFILE"
 RUN_DB_ENV = "NSFORGE_RUN_DB"
-EXPECTED_MCP_SDK = "2.1.1"
+EXPECTED_MCP_SDK = "2.3.0"
 EXPECTED_DEFAULT_COUNT = 82
 EXPECTED_FULL_COUNT = 91
 EXPECTED_CONTRACT_HASHES = {
@@ -843,7 +843,7 @@ def main() -> int:
         return 1
 
     print(
-        "MCP contract ok: SDK 2.1.1 / protocol 2026-07-28, "
+        "MCP contract ok: SDK 2.3.0 / protocol 2026-07-28, "
         "82 legacy + 91 full contracts preserved; strict profiles, structured "
         "payloads, progress, resources, prompts, and legacy mode verified"
     )

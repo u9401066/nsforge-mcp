@@ -1,0 +1,12 @@
+{
+  "name": "nsforge-tools",
+  "interface": { "displayName": "NSForge" },
+  "plugins": [
+    {
+      "name": "nsforge",
+      "source": { "source": "local", "path": "./plugins/nsforge" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 **ID**: `temp_corrected_elimination`  
 **Category**: `pharmacokinetics/temperature`  
-**Status**: ✅ Verified
+**Status**: Dimensional and reference-point checks only. Clinical validity unestablished.
 
 ## Formula
 
@@ -50,30 +50,31 @@ k_ref * exp((E_a / R) * (1/T_ref - 1/T))
 
 ## Clinical Context
 
-### When to Use
+### Research contexts
 
 - **Hypothermia**: Patient temperature < 35°C (therapeutic hypothermia, accidental)
 - **Hyperthermia**: Patient temperature > 38.5°C (fever, heat stroke)
-- **Drug dosing adjustments**: When standard PK parameters may not apply
+- This example does not establish a dosing adjustment.
 
-### Clinical Example
+### Illustrative calculation
 
-Patient in therapeutic hypothermia (33°C = 306.15 K) receiving propofol:
+Hypothetical inputs at 33°C (306.15 K). These values have not been validated for propofol.
 
 ```python
-# Standard parameters at 37°C
-k_ref = 0.3  # 1/h (propofol elimination)
-E_a = 50000  # J/mol (typical drug activation energy)
+# Illustrative parameters at 37°C
+from math import exp
+k_ref = 0.3  # 1/h (assumed)
+E_a = 50000  # J/mol (assumed)
 R = 8.314
 T_ref = 310.15  # K (37°C)
 T = 306.15  # K (33°C)
 
 # Temperature-corrected rate
 k_corrected = k_ref * exp((E_a/R) * (1/T_ref - 1/T))
-# k_corrected ≈ 0.22 /h (27% slower elimination)
+# k_corrected ≈ 0.23286 /h (22.38% lower rate constant)
 ```
 
-**Clinical implication**: Reduce maintenance dose by ~25% during hypothermia.
+**Inference limit**. A normalized decay curve alone cannot separate clearance from distribution volume in a linear one-compartment model. See the [conditional bounds example](../../../docs/agent-plugin.md).
 
 ## Assumptions
 

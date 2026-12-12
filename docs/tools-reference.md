@@ -26,7 +26,7 @@ Complete reference for all **91 MCP tools** across **11 modules**. The default
 
 ## MCP 2.1 discovery and result contract
 
-NSForge 0.4.0 exactly pins MCP Python SDK 2.1.1 with protocol revision
+This checkout exactly pins MCP Python SDK 2.3.0 with protocol revision
 `2026-07-28`. Every tool explicitly enables `structured_output=True` and advertises
 its `outputSchema`, human-readable
 title, NSForge icon, namespaced `org.nsforge/*` `_meta`, and the four standard
@@ -85,7 +85,7 @@ identity system, so an instance without a trusted IdP remains a single tenant
 boundary. OpenTelemetry spans/events correlate tool, session, and run IDs but do
 not attach complete expressions, generated code, or artifact bytes.
 
-The Python SDK 2.1.1 does not implement MCP Tasks. `task_run` is an ordinary
+The Python SDK 2.3.0 does not implement MCP Tasks. `task_run` is an ordinary
 NSForge domain tool with progress and immutable resources, not a Tasks extension.
 
 ---

@@ -1,0 +1,67 @@
+# NSForge for agents
+
+The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. The plugin provides instructions. Install the CLI separately for the host that runs commands. The published 0.4.0 wheel predates this interface.
+
+## Local setup
+
+Run from a trusted checkout with Python 3.12 or 3.13 and uv. For development, run `uv sync --locked --extra dev` and use `uv run --locked nsforge`. For a CLI available outside the checkout, run `uv tool install .` and put the uv tool bin directory on the host's PATH. The latter resolves dependencies from wheel metadata. Keep the checkout and use the locked command for exact dependency replay.
+
+Choose the integration your host supports.
+
+| Host | Setup from the repo root |
+| --- | --- |
+| Codex CLI with plugin support | Run `codex plugin marketplace add "$PWD"` followed by `codex plugin add nsforge@nsforge-tools` and start a fresh session. |
+| Claude Code | Run `claude --plugin-dir "$PWD/plugins/nsforge"` and invoke `/nsforge:nsforge`. |
+| Agent Skills compatible | Copy the complete `plugins/nsforge/skills/nsforge/` directory into the host's skills directory. |
+| Other shell agents or CI | Pass the JSON below to the CLI. |
+| MCP clients | Use `nsforge-mcp` as before. The CLI adds no MCP tools. |
+
+The Python distribution still installs the MCP SDK. The CLI needs no running server, authentication or network after installation. It uses an in-memory store. Save both request and response for replay. Use MCP's strict workflow for persistent evidence and resources.
+
+## Verify a derivation
+
+```sh
+uv run --locked nsforge derive <<'JSON'
+{"name":"relative_clearance","goal":"Solve for relative clearance","given":{"q":"rate ratio","v":"volume ratio"},"unknowns":["r"],"assumptions":["q>0","v>0"],"base_formulas":["q = r/v"],"acceptance":[{"kind":"equivalence","params":{"reference":"q*v"}}]}
+JSON
+```
+
+An equivalence check only verifies agreement with the supplied reference. Require independent justification of the equations and reference. The response includes `derived_expression`, `verification_status`, checks and provenance. The CLI never executes generated code. Use an external process time limit for expensive symbolic tasks.
+
+## Check a conditional claim
+
+```sh
+uv run --locked nsforge clearance <<'JSON'
+{"rate_ratio":"0.8","volume_ratio":["1","1.4"]}
+JSON
+```
+
+This synthetic example concerns a linear one-compartment model. Each ratio compares the same pair of conditions. The elimination rate constant ratio is fixed. The distribution volume ratio is known only within an inclusive interval. Supply positive decimal strings, at most 32 digits on either side of the decimal point, without scientific notation. Results use exact rational strings.
+
+| Volume ratio bounds | Clearance ratio bounds | Claim that clearance strictly decreased |
+| --- | --- | --- |
+| 1 to 1.2 | 4/5 to 24/25 | supported |
+| 1 to 1.4 | 4/5 to 28/25 | underdetermined |
+| 1.25 to 1.25 | 1 to 1 | refuted |
+
+Each endpoint gives the same rate ratio when its clearance ratio is divided by its volume ratio. Equality refutes a strict decrease at that point. The endpoints suffice because clearance is increasing in volume at a fixed positive rate ratio. These conclusions are conditional on the inputs. No clinical measurements, empirical validation, dosing recommendations or arbitrary model search are involved.
+
+Each invocation takes one UTF-8 JSON object up to 64 KiB on stdin. Exit 0 indicates a verified derivation or a completed conditional analysis. Inspect `claim_status` even on success. Exit 1 signals an unverified derivation and exit 2 rejected input. The SHA-256 digest identifies the canonical input. It does not authenticate external evidence.
+
+## Two other routes to a derivation
+
+Use `uv tool install '.[inference]'` for a standalone CLI with the optional Z3 backend. In this checkout use `uv run --locked --extra inference nsforge infer`. See the [skill](../plugins/nsforge/skills/nsforge/SKILL.md) for executable JSON examples of both routes.
+
+- **Discover** with `nsforge groups`. Supply a `units` object with 1–24 quantities. Use multiplicative unit names with `*` or `/`, for example `L/min`, `1/h`, `L`. Convert offsets to absolute units first. Pint's Buckingham π procedure returns exponent maps for dimensionless products. Each product is checked by reconstructing units. The basis need not be unique. Convert numerical inputs to consistent units separately.
+- **Infer** with `nsforge infer`. Supply 1–64 named linear constraints over at most 32 real variables and one claim. Each row contains a `terms` coefficient map, `op` from `< <= = >= >`, and `rhs`. Use signed decimal strings. Positivity and bounds must be explicit. The solver accepts no raw code or SMT text. It has a three-second timeout per polarity.
+
+| Claim feasible | Negation feasible | Verdict |
+|---|---|---|
+| yes | yes | underdetermined |
+| yes | no | supported |
+| no | yes | refuted |
+| no | no | inconsistent |
+
+A timeout or other undecided solver response yields `unknown`. Exit 0 means the analysis returned a verdict. Inspect the status. Each feasible branch includes an exact rational assignment replayed with Python Fraction. An infeasible branch returns the names of sufficient constraints, potentially redundant, conditional on that branch. This is solver evidence, not a Lean certificate. The CLI does not verify the mapping from clinical observations to constraints.
+
+**Example workflow.** Start with the units of clearance, volume and rate. Dimensional analysis suggests a dimensionless product. Choose a justified model before imposing an equation. Encode the measured rate ratio as a fixed coefficient, and test whether a clearance decrease follows. Change the allowed volume interval and rerun. Compare the conclusion with `nsforge clearance`, which uses a separate exact interval calculation. An unknown rate multiplied by an unknown volume would be nonlinear and lies outside this backend.

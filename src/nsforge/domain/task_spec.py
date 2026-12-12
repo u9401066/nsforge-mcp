@@ -20,11 +20,11 @@ Pure domain: no I/O. Build one from a plain ``dict`` (e.g. parsed JSON) via
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class AcceptanceKind(str, Enum):
+class AcceptanceKind(StrEnum):
     """Kinds of acceptance oracle used to verify a derived result."""
 
     DIMENSIONAL = "dimensional"  # dimensional consistency
@@ -116,3 +116,95 @@ class DerivationTaskSpec:
             acceptance=[AcceptanceCheck.from_dict(a) for a in data.get("acceptance", [])],
             metadata=dict(data.get("metadata", {})),
         )
+
+
+def validate_strict_task_spec(value: Any) -> list[dict[str, str]]:
+    """Validate a compact-profile DTS before SDK coercion or domain construction."""
+    issues: list[dict[str, str]] = []
+
+    def issue(path: str, message: str) -> None:
+        issues.append({"path": path, "message": message})
+
+    if not isinstance(value, dict):
+        issue("spec", "must be an object")
+        return issues
+
+    allowed = {
+        "name",
+        "goal",
+        "given",
+        "unknowns",
+        "assumptions",
+        "base_formulas",
+        "modifications",
+        "alternatives",
+        "acceptance",
+        "metadata",
+    }
+    for key in sorted(set(value) - allowed):
+        issue(f"spec.{key}", "unknown field")
+    for key in ("name", "goal"):
+        field_value = value.get(key)
+        if not isinstance(field_value, str) or not field_value.strip():
+            issue(f"spec.{key}", "must be a non-empty string")
+    for key in ("unknowns", "base_formulas"):
+        field_value = value.get(key)
+        if not isinstance(field_value, list) or not field_value:
+            issue(f"spec.{key}", "must be a non-empty array of strings")
+        elif any(not isinstance(item, str) for item in field_value):
+            issue(f"spec.{key}", "must contain only strings")
+    for key in ("assumptions",):
+        field_value = value.get(key, [])
+        if not isinstance(field_value, list) or any(
+            not isinstance(item, str) for item in field_value
+        ):
+            issue(f"spec.{key}", "must be an array of strings")
+    given = value.get("given", {})
+    if not isinstance(given, dict) or any(
+        not isinstance(key, str) or not isinstance(item, str) for key, item in given.items()
+    ):
+        issue("spec.given", "must be an object with string values")
+
+    modification_fields = {"id", "description", "expression", "target"}
+    for collection in ("modifications", "alternatives"):
+        entries = value.get(collection, [])
+        if not isinstance(entries, list):
+            issue(f"spec.{collection}", "must be an array")
+            continue
+        for index, entry in enumerate(entries):
+            path = f"spec.{collection}[{index}]"
+            if not isinstance(entry, dict):
+                issue(path, "must be an object")
+                continue
+            for key in sorted(set(entry) - modification_fields):
+                issue(f"{path}.{key}", "unknown field")
+            if not isinstance(entry.get("id"), str) or not entry["id"].strip():
+                issue(f"{path}.id", "must be a non-empty string")
+            for key in modification_fields - {"id"}:
+                if key in entry and not isinstance(entry[key], str):
+                    issue(f"{path}.{key}", "must be a string")
+
+    acceptance = value.get("acceptance", [])
+    if not isinstance(acceptance, list):
+        issue("spec.acceptance", "must be an array")
+    else:
+        acceptance_fields = {"kind", "description", "params"}
+        acceptance_kinds = {"dimensional", "boundary", "limit", "equivalence"}
+        for index, entry in enumerate(acceptance):
+            path = f"spec.acceptance[{index}]"
+            if not isinstance(entry, dict):
+                issue(path, "must be an object")
+                continue
+            for key in sorted(set(entry) - acceptance_fields):
+                issue(f"{path}.{key}", "unknown field")
+            if not isinstance(entry.get("kind"), str) or entry["kind"] not in acceptance_kinds:
+                issue(f"{path}.kind", "must be a supported acceptance kind")
+            if "description" in entry and not isinstance(entry["description"], str):
+                issue(f"{path}.description", "must be a string")
+            if "params" in entry and not isinstance(entry["params"], dict):
+                issue(f"{path}.params", "must be an object")
+
+    metadata = value.get("metadata", {})
+    if not isinstance(metadata, dict):
+        issue("spec.metadata", "must be an object")
+    return issues

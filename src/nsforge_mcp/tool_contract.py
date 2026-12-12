@@ -12,7 +12,7 @@ from types import MappingProxyType
 from typing import Any, Literal
 
 MCP_PROTOCOL_REVISION = "2026-07-28"
-MCP_SDK_REQUIREMENT = "==2.1.1"
+MCP_SDK_REQUIREMENT = "==2.3.0"
 MCP_TRANSPORTS = ("stdio", "streamable-http")
 
 NSFORGE_ICON_URL = (
@@ -609,98 +609,6 @@ def common_outcome_schema() -> dict[str, Any]:
             },
         },
     }
-
-
-def validate_strict_task_spec(value: Any) -> list[dict[str, str]]:
-    """Validate a compact-profile DTS before SDK coercion or domain construction."""
-    issues: list[dict[str, str]] = []
-
-    def issue(path: str, message: str) -> None:
-        issues.append({"path": path, "message": message})
-
-    if not isinstance(value, dict):
-        issue("spec", "must be an object")
-        return issues
-
-    allowed = {
-        "name",
-        "goal",
-        "given",
-        "unknowns",
-        "assumptions",
-        "base_formulas",
-        "modifications",
-        "alternatives",
-        "acceptance",
-        "metadata",
-    }
-    for field in sorted(set(value) - allowed):
-        issue(f"spec.{field}", "unknown field")
-    for field in ("name", "goal"):
-        field_value = value.get(field)
-        if not isinstance(field_value, str) or not field_value.strip():
-            issue(f"spec.{field}", "must be a non-empty string")
-    for field in ("unknowns", "base_formulas"):
-        field_value = value.get(field)
-        if not isinstance(field_value, list) or not field_value:
-            issue(f"spec.{field}", "must be a non-empty array of strings")
-        elif any(not isinstance(item, str) for item in field_value):
-            issue(f"spec.{field}", "must contain only strings")
-    for field in ("assumptions",):
-        field_value = value.get(field, [])
-        if not isinstance(field_value, list) or any(
-            not isinstance(item, str) for item in field_value
-        ):
-            issue(f"spec.{field}", "must be an array of strings")
-    given = value.get("given", {})
-    if not isinstance(given, dict) or any(
-        not isinstance(key, str) or not isinstance(item, str) for key, item in given.items()
-    ):
-        issue("spec.given", "must be an object with string values")
-
-    modification_fields = {"id", "description", "expression", "target"}
-    for collection in ("modifications", "alternatives"):
-        entries = value.get(collection, [])
-        if not isinstance(entries, list):
-            issue(f"spec.{collection}", "must be an array")
-            continue
-        for index, entry in enumerate(entries):
-            path = f"spec.{collection}[{index}]"
-            if not isinstance(entry, dict):
-                issue(path, "must be an object")
-                continue
-            for field in sorted(set(entry) - modification_fields):
-                issue(f"{path}.{field}", "unknown field")
-            if not isinstance(entry.get("id"), str) or not entry["id"].strip():
-                issue(f"{path}.id", "must be a non-empty string")
-            for field in modification_fields - {"id"}:
-                if field in entry and not isinstance(entry[field], str):
-                    issue(f"{path}.{field}", "must be a string")
-
-    acceptance = value.get("acceptance", [])
-    if not isinstance(acceptance, list):
-        issue("spec.acceptance", "must be an array")
-    else:
-        acceptance_fields = {"kind", "description", "params"}
-        acceptance_kinds = {"dimensional", "boundary", "limit", "equivalence"}
-        for index, entry in enumerate(acceptance):
-            path = f"spec.acceptance[{index}]"
-            if not isinstance(entry, dict):
-                issue(path, "must be an object")
-                continue
-            for field in sorted(set(entry) - acceptance_fields):
-                issue(f"{path}.{field}", "unknown field")
-            if entry.get("kind") not in acceptance_kinds:
-                issue(f"{path}.kind", "must be a supported acceptance kind")
-            if "description" in entry and not isinstance(entry["description"], str):
-                issue(f"{path}.description", "must be a string")
-            if "params" in entry and not isinstance(entry["params"], dict):
-                issue(f"{path}.params", "must be an object")
-
-    metadata = value.get("metadata", {})
-    if not isinstance(metadata, dict):
-        issue("spec.metadata", "must be an object")
-    return issues
 
 
 def _title(name: str) -> str:

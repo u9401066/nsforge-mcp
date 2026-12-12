@@ -1,0 +1,7 @@
+{
+  "name": "nsforge",
+  "version": "0.2.0",
+  "author": { "name": "NSForge Team" },
+  "description": "Check symbolic derivations, linear constraints and conditional pharmacokinetic claims with the local NSForge CLI.",
+  "skills": "./skills/"
+}

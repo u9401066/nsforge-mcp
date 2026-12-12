@@ -14,6 +14,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 REQUIRED_WHEEL = {
+    "nsforge/cli.py",
+    "nsforge/domain/clearance.py",
     "nsforge_mcp/capabilities.json",
     "nsforge_mcp/server.py",
     "nsforge_mcp/primitives.py",
@@ -25,6 +27,10 @@ REQUIRED_WHEEL = {
 }
 REQUIRED_SDIST_SUFFIXES = {
     "/pyproject.toml",
+    "/plugins/nsforge/skills/nsforge/SKILL.md",
+    "/plugins/nsforge/.codex-plugin/plugin.json",
+    "/plugins/nsforge/.claude-plugin/plugin.json",
+    "/.agents/plugins/marketplace.json",
     "/README.md",
     "/src/nsforge_mcp/server.py",
     "/docs/agent/capabilities.json",
@@ -89,7 +95,18 @@ def main() -> int:
         python = _venv_python(venv)
         _run([uv, "pip", "install", "--python", str(python), str(wheels[0])], cwd=workspace)
 
+        cli = python.with_name("nsforge.exe" if os.name == "nt" else "nsforge")
+        _run([str(cli), "--version"], cwd=workspace)
         smoke = """
+import sys
+from nsforge.cli import derive
+assert derive({
+    "name": "smoke", "goal": "derive y", "given": {"x": "scalar"},
+    "unknowns": ["y"], "base_formulas": ["y = x + 1"],
+    "acceptance": [{"kind": "equivalence", "params": {"reference": "1 + x"}}],
+})["verification_status"] == "verified"
+assert "mcp" not in sys.modules
+
 import asyncio
 import os
 from mcp import Client

@@ -17,6 +17,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, Icon, InputRequiredResult, TextContent, Tool
 
 from nsforge import __version__
+from nsforge.domain.task_spec import validate_strict_task_spec
 from nsforge_mcp.composition import Services, get_services
 from nsforge_mcp.config import SurfaceConfig, TransportConfig, surface_config, transport_config
 from nsforge_mcp.introspection import health_payload
@@ -31,7 +32,6 @@ from nsforge_mcp.tool_contract import (
     strict_input_description,
     strict_numeric_constraints,
     strict_task_spec_schema,
-    validate_strict_task_spec,
 )
 from nsforge_mcp.tools import register_all_tools
 

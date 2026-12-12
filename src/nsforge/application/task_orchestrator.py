@@ -20,7 +20,7 @@ import keyword
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from nsforge.domain.codegen import render_python_function
@@ -47,7 +47,7 @@ def _verdict(ok: bool) -> str:
     return "verified" if ok else "failed"
 
 
-class LadderPhase(str, Enum):
+class LadderPhase(StrEnum):
     """The four rungs of the reification ladder."""
 
     CONCEPT = "concept"
@@ -56,7 +56,7 @@ class LadderPhase(str, Enum):
     ALGORITHM = "algorithm"
 
 
-class PhaseStatus(str, Enum):
+class PhaseStatus(StrEnum):
     OK = "ok"  # executed deterministically
     PLANNED = "planned"  # reified into a plan; needs engine/tool execution
     SKIPPED = "skipped"

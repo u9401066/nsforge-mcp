@@ -6,6 +6,14 @@
 專案遵循 [語義化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+- 新增 `nsforge groups`（Pint 無因次群）與 `nsforge infer`（可選 Z3 線性實數推論、反例與矛盾前提），共用 Agent Skill。
+
+- 新增 NSForge Agent Skill、Codex 和 Claude Code 外掛描述檔，並提供本機 JSON CLI。
+  `derive` 使用嚴格驗證流程，`clearance` 檢查一室線性模型內的清除率方向。
+- 更新鎖檔與 MCP SDK 2.3.0，補列 NumPy、OpenTelemetry API 與測試用 Starlette。
+  CI 依鎖檔安裝，以 `uv audit` 取代未使用且限制 filelock 版本的 Safety。
+- 相容 Python 3.13 的 docstring 縮排變更，保留既有 MCP 契約。
+  Python 字串列舉改用 StrEnum，直接 str() 取得值。
 
 ## [0.4.0] - 2026-08-31
 
@@ -263,6 +271,14 @@
 ---
 
 ## [Unreleased]
+- 新增 `nsforge groups`（Pint 無因次群）與 `nsforge infer`（可選 Z3 線性實數推論、反例與矛盾前提），共用 Agent Skill。
+
+- 新增 NSForge Agent Skill、Codex 和 Claude Code 外掛描述檔，並提供本機 JSON CLI。
+  `derive` 使用嚴格驗證流程，`clearance` 檢查一室線性模型內的清除率方向。
+- 更新鎖檔與 MCP SDK 2.3.0，補列 NumPy、OpenTelemetry API 與測試用 Starlette。
+  CI 依鎖檔安裝，以 `uv audit` 取代未使用且限制 filelock 版本的 Safety。
+- 相容 Python 3.13 的 docstring 縮排變更，保留既有 MCP 契約。
+  Python 字串列舉改用 StrEnum，直接 str() 取得值。
 
 ### Added
 - 🎯 **NSForge Skills 系統** - 5 個專業推導工作流程

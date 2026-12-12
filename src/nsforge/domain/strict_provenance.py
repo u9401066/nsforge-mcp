@@ -11,7 +11,7 @@ import dataclasses
 import hashlib
 import json
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 
@@ -50,7 +50,7 @@ def content_sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-class RunStatus(str, Enum):
+class RunStatus(StrEnum):
     DRAFT = "draft"
     RUNNING = "running"
     VERIFYING = "verifying"
@@ -67,7 +67,7 @@ TERMINAL_RUN_STATUSES = frozenset(
 )
 
 
-class EvidenceOutcome(str, Enum):
+class EvidenceOutcome(StrEnum):
     PASS = "pass"
     FAIL = "fail"
     INCONCLUSIVE = "inconclusive"
@@ -75,7 +75,7 @@ class EvidenceOutcome(str, Enum):
     ASSERTED = "asserted"
 
 
-class EvidenceOrigin(str, Enum):
+class EvidenceOrigin(StrEnum):
     KERNEL = "kernel"
     CALLER_ASSERTION = "caller-assertion"
 

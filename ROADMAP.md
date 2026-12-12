@@ -2,12 +2,13 @@
 
 專案發展路線圖與功能規劃。
 
-## 🧭 北極星藍圖：泛公式探討
+## v0.5 提案 · 醫學研究主張能否由觀測支持？
 
-統一施工藍圖見 **[docs/general-formula-exploration-roadmap.md](docs/general-formula-exploration-roadmap.md)**：把「探索 → 提出 → 實體化 → 驗證 → 自我修正 → 存檔 → 評測」串成可驗證的探索迴圈（7 階段）。下方 v0.2.0 的「自動驗證器 / 推導建議器」對應該藍圖的階段 3–4。
+[分階段規劃與驗收條件](docs/v0.5-plan.md) · [Agent 外掛與 CLI](docs/agent-plugin.md)
 
-- 現況：階段 0 ✅（87 工具 + 自駕基座 L0–L3 + 實體化階梯方向）
-- 下一步：階段 1（接通 L3 引擎）→ 階段 2（推導評測 gate）
+[泛公式探討](docs/general-formula-exploration-roadmap.md) 的階段 1–6 已落地。
+接下來先以一室藥動學驗證條件界與反例，再決定是否擴大模型範圍。
+本頁以下保留早期版本的規劃記錄，實際發行狀態見 [CHANGELOG](CHANGELOG.md)。
 
 ## 已完成 ✅
 

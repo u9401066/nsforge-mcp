@@ -86,7 +86,7 @@ GATE_DOC: dict[str, str] = {
     "security": "Bandit reports no high-severity issue in the executable source tree",
     "import": "the MCP server imports cleanly",
     "manifest": "docs/agent/capabilities.json is in sync with the @mcp.tool set",
-    "mcp": "MCP 2.1.1 discovery, schemas, metadata, payloads, resources, and prompts remain compatible",
+    "mcp": "MCP 2.3.0 discovery, schemas, metadata, payloads, resources, and prompts remain compatible",
     "test": "the pytest suite passes",
     "bench": "known derivations reproduce correctly (benchmarks/*.json)",
     "generic": "unseen, randomly-composed formulas derive correctly (a calculus, not a library)",

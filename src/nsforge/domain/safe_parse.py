@@ -262,9 +262,8 @@ def _rejection_reason(text: str, *, check_complexity: bool) -> str | None:
         if char in _OPEN_TO_CLOSE:
             stack.append(char)
             max_depth = max(max_depth, len(stack))
-        elif char in _CLOSE_TO_OPEN:
-            if not stack or stack.pop() != _CLOSE_TO_OPEN[char]:
-                return "expression has unmatched or misordered brackets"
+        elif char in _CLOSE_TO_OPEN and (not stack or stack.pop() != _CLOSE_TO_OPEN[char]):
+            return "expression has unmatched or misordered brackets"
     if stack:
         return "expression has unmatched or misordered brackets"
     if check_complexity and max_depth > MAX_DEPTH:

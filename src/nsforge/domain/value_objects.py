@@ -6,11 +6,11 @@ They have no identity and are compared by value.
 """
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class SimplificationLevel(str, Enum):
+class SimplificationLevel(StrEnum):
     """Level of simplification to apply."""
 
     NONE = "none"
@@ -20,7 +20,7 @@ class SimplificationLevel(str, Enum):
     RADICAL = "radical"  # Simplify radicals
 
 
-class VerificationStatus(str, Enum):
+class VerificationStatus(StrEnum):
     """Status of a verification check."""
 
     VERIFIED = "verified"

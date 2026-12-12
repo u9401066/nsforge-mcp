@@ -52,7 +52,7 @@ def test_capability_v4_advertises_the_live_mcp_and_harness_contract() -> None:
 
     assert manifest["schema"] == "nsforge.capabilities/v4"
     assert manifest["mcp"]["protocol_revision"] == "2026-07-28"
-    assert manifest["mcp"]["sdk_requirement"] == "==2.1.1"
+    assert manifest["mcp"]["sdk_requirement"] == "==2.3.0"
     assert manifest["mcp"]["transports"] == ["stdio", "streamable-http"]
     assert manifest["mcp"]["resources"]
     assert manifest["mcp"]["prompts"]
