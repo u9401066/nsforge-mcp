@@ -269,6 +269,15 @@ In this [synthetic pulse](../examples/infer/cleft.json), the releasable pool fal
 
 The [exact checks](../tests/test_cleft_inference.py) find that `H > E` is underdetermined. Measuring H as 0 or 1 pmol refutes it, 2 supports it and 3 contradicts the inventories. Without the refill measurement, even release is undetermined. Separately assume constant post-pulse exit rates ln(2) and 3 ln(2) per second. Over ¼ second they remove ½ and 1½ pmol respectively. Swapping the rates preserves the cleft trajectory and reverses the dominant exit. These rates are synthetic. The linear solver checks only the balance equations and supplied ratios.
 
+### Do saturation and a local pressure slope identify five oxygen states?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/adair.json`.
+The [synthetic example](../examples/infer/adair.json) gives the first four raw moments, including normalization, as 1, 2, 5 and 14. Here xⱼ is the fraction carrying j oxygen molecules. All feasible vectors are `[(1,4,6,4,1) + t(1,−4,6,−4,1)]/16` for −1 ≤ t ≤ 1. The claim x₂ = 3/8 is underdetermined. Given all four moments, measuring any one fraction fixes the other four.
+
+At effective pressure p = 64 mmHg the synthetic Adair weights wⱼ = binom(4,j)·(p/64)ʲ give t = 0. With fixed material coefficients, saturation S = mean(j)/4 and p·dS/dp = variance(j)/4. An alternative material giving t = 1/2 has the same S and local slope there. At 32 mmHg their saturations differ, 1/3 versus 53/163. The [exact checks](../tests/test_adair_inference.py) reuse the [oxygen balance](../examples/formal/variant-oxygen.json) to count dissolved oxygen once.
+
+For 8 functional sites in equivalent units, the five tetramer amounts are yⱼ = 2xⱼ. At 64 mmHg, imposing |j·yⱼ − (5−j)·yⱼ₋₁| ≤ 1/8 for j = 1…4 gives the sharp bound 23 ≤ 192y₄ ≤ 25. These limits assume the four supplied moments and the first material's ratios. They are synthetic checks with externally fixed pressure, without a closed oxygen inventory or clinical thresholds.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
