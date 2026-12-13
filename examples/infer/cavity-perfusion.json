@@ -1,0 +1,63 @@
+{
+  "constraints": {
+    "totalBlood": {
+      "terms": {
+        "organ": "1",
+        "reserved": "1",
+        "other": "1"
+      },
+      "rhs": "100",
+      "op": "="
+    },
+    "assigned": {
+      "terms": {
+        "organ": "1"
+      },
+      "rhs": "80",
+      "op": "="
+    },
+    "cavity": {
+      "terms": {
+        "request": "1"
+      },
+      "rhs": "20",
+      "op": "="
+    },
+    "organMinimum": {
+      "terms": {
+        "organ": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "reservedMinimum": {
+      "terms": {
+        "reserved": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "otherMinimum": {
+      "terms": {
+        "other": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "requestMinimum": {
+      "terms": {
+        "request": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    }
+  },
+  "claim": {
+    "terms": {
+      "reserved": "1",
+      "request": "-1"
+    },
+    "rhs": "0",
+    "op": ">="
+  }
+}

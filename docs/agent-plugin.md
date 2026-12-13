@@ -243,6 +243,13 @@ In the [synthetic two-gas example](../examples/infer/bidirectional-gas.json), on
 
 The claim `q > 4` is underdetermined. Outbound readings of 25, 50 and 75 mL BTPS give 2, 4 and 6 mL STPD respectively. A reading of 101 contradicts the range. [Exact checks](../tests/test_bidirectional_gas.py) show how the other gas offsets the oxygen transfer and why equal meter errors can cancel in a net balance. Retain both directions. Transfer at one port alone cannot establish uptake.
 
+### Can one named bed supply a closed cavity?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/cavity-perfusion.json`.
+In this [synthetic window](../examples/infer/cavity-perfusion.json), tissue uses 80 of 100 mL of blood. A 20 mL request is `underdetermined` because the designated bed might carry only 19.5 mL. A 30 mL request exceeds even the aggregate remainder. Measure the designated flow over the same window.
+
+The [exact checks](../tests/test_cavity_perfusion.py) also use a 15 mL bed with a 10 mL request. Its unused 5 mL and another 5 mL return unchanged. Count the 10 mL of perfusion once across gases. For each species in mL STPD, check uptake against its incoming load and release against local opening stock. A simultaneous release elsewhere cannot fund an uptake. Zero net transfer alone cannot establish zero flow.
+
 ### What can a point on an isobole tell us about interaction?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/stimulus-isobole.json`.
