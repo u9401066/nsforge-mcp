@@ -1,0 +1,65 @@
+{
+  "constraints": {
+    "actualUse": {
+      "terms": {
+        "hydrolysis": "4"
+      },
+      "rhs": "1",
+      "op": "="
+    },
+    "atpChange": {
+      "terms": {
+        "oxidative": "1",
+        "glycolytic": "1",
+        "hydrolysis": "-1",
+        "netStored": "-1"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "stableStores": {
+      "terms": {
+        "netStored": "1"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "heatEquivalent": {
+      "terms": {
+        "oxidative": "4",
+        "glycolytic": "4",
+        "netStored": "-4"
+      },
+      "rhs": "1",
+      "op": "="
+    },
+    "oxidativeMinimum": {
+      "terms": {
+        "oxidative": "16"
+      },
+      "rhs": "1",
+      "op": ">="
+    },
+    "oxidativeMaximum": {
+      "terms": {
+        "oxidative": "16"
+      },
+      "rhs": "3",
+      "op": "<="
+    },
+    "glycolyticMinimum": {
+      "terms": {
+        "glycolytic": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    }
+  },
+  "claim": {
+    "terms": {
+      "oxidative": "8"
+    },
+    "rhs": "1",
+    "op": "<="
+  }
+}

@@ -128,6 +128,15 @@ The [synthetic example](../examples/infer/regional-oxygen.json) uses mL of O₂ 
 
 An independent measurement of net oxygen transfer into muscle gives `m + d = 6`. Both `(m, o, d) = (5, 21, 1)` and `(4, 22, 2)` fit, so `m = 5` is `underdetermined`. Measuring `d = 1` supports the claim. With a release of one unit (`d = −1`), consumption is 7. A model that assumes constant local stores supplies no independent evidence for `d = 0`.
 
+### Can local heat and stable ATP stores identify oxidative synthesis?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/muscle-turnover.json`.
+The [synthetic interval](../examples/infer/muscle-turnover.json) counts actual hydrolysis H, oxidative synthesis O and glycolytic synthesis G in mmol ATP. The [net change](../examples/formal/atp-recovery.json) is n = O + G − H = 0 with H = 1/4. At a fixed respiratory quotient and yield, let c be respiratory heat per mmol of oxidative synthesis divided by stored energy E per mmol ATP. With no clipping, local heat satisfies Q/E = cO + G − n = H + (c−1)O.
+
+At c = 1, (O, G) = (1/16, 3/16) and (3/16, 1/16) both give Q/E = 1/4 mmol. The claim O ≤ 1/8 is underdetermined. Measuring G or actual local oxygen uptake with a known yield resolves the split. At c = 2, known H and Q/E = 3/8 give O = 1/8. If H is unknown, heat alone can still leave multiple solutions.
+
+The [exact checks](../tests/test_muscle_turnover_inference.py) also enforce ATP, ADP and phosphate limits and show how opposite errors in two magnesium complexes cancel. Each binding equation needs its own check using free ligand concentrations. These assumptions concern a single local interval and do not establish whole-body heat attribution.
+
 ### Does total oxygen delivery establish a site's minimum average rate?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/oxygen-window.json`.
