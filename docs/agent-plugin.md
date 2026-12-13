@@ -406,6 +406,12 @@ R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `availabl
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 
+### 同一空位下的配體競爭
+
+用 `nsforge derive < examples/formal/binding-vacancy.json` 求[步末空位](../examples/formal/binding-vacancy.json)。期初空位 F 和各占有 Bᵢ 皆非負，F + ΣBᵢ = 1。一步 h 秒內固定非負游離濃度，令 rᵢ = Cᵢ/Kdᵢ（同單位，Kdᵢ > 0），zᵢ = h·koffᵢ ≥ 0，aᵢ = zᵢ/(1+zᵢ)。由呼叫端提供 opening = F、released = ΣaᵢBᵢ、weight = Σaᵢrᵢ。解得 F′ = (F + released)/(1 + weight)。各 Bᵢ′ = Bᵢ − aᵢBᵢ + aᵢrᵢF′。後兩項合計為淨變化，不能據以推算實測單向通量或扣減配體庫。
+
+用 `uv run --locked --extra inference nsforge infer < examples/infer/dual-binding.json` 以[雙配體原式](../examples/infer/dual-binding.json)核對。h = 1/4 秒、koff = (1,4) 每秒、r = (1,1)，從 (F,B₁,B₂) = (1/2,1/2,0) 得 (6/17,8/17,3/17)。若錯用期初空位，(1/4,1/2,1/4) 仍守恆，卻違反 Bᵢ′ − Bᵢ = zᵢ(rᵢF′ − Bᵢ′)。[合成選測](../tests/test_binding_vacancy.py)另將兩者各自放到起初全空的單配體系統，第一步占有分別為 1/6 與 1/3，平衡占有都為 1/2。平衡讀值無法辨識解離速率。
+
 ### 訓練前的共同縮放檢查
 
 `formal.common_scale` 在所有輸入同乘一個正數的條件下，檢查輸出、代回原式與每個前提的齊次性。乘法加上次數、除法減去次數、`["pow", base, n]` 將次數乘 n，加減要求兩端同次。若無法確認前提在縮放下仍成立就回傳 `unknown`。整份輸入與結果最多接受 256 個待轉換節點。

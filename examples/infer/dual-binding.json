@@ -1,0 +1,11 @@
+{
+  "constraints": {
+    "sites": {"terms": {"f":"1","u":"1","v":"1"}, "op":"=", "rhs":"1"},
+    "first": {"terms": {"u":"5","f":"-1"}, "op":"=", "rhs":"2"},
+    "second": {"terms": {"v":"2","f":"-1"}, "op":"=", "rhs":"0"},
+    "free": {"terms":{"f":"1"}, "op":">=", "rhs":"0"},
+    "firstBound": {"terms":{"u":"1"}, "op":">=", "rhs":"0"},
+    "secondBound": {"terms":{"v":"1"}, "op":">=", "rhs":"0"}
+  },
+  "claim": {"terms":{"f":"17"}, "op":"=", "rhs":"6"}
+}
