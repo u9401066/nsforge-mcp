@@ -26,6 +26,18 @@ uv run --locked nsforge design < examples/design/foot.json
 
 在這份候選清單內，唯一最小方案同時需要時鐘同步量測 `sync` 與裝置校正量測 `calibration`。把合成讀值代入回傳係數，得到 `vascular = foot − sync − calibration = 18 − 4 − 3 = 11 ms`。對調通道後，結果為 −11 ms。若時鐘已校正，就不能再扣一次偏移差。若能直接獨立量到兩種偏移的總和，只需新增一項量測，見[重播案例](../tests/test_foot_design.py)。工具不檢查兩處是否同搏，也不提供裝置校正資料。
 
+## 總肺血量變化能辨識通過肺血管床的血量嗎？
+
+[肺循環合成案例](../examples/design/bed.json)只考慮同一時段內的兩個血液分庫，假設沒有其他支路。所有量均為 mL。`right`、`bed`、`left` 分別為右室射出量、通過肺血管床的血量及左室射出量。肺動脈庫變化量 `pa = right − bed`，肺靜脈庫變化量 `pv = bed − left`。
+
+```sh
+uv run --locked nsforge design < examples/design/bed.json
+```
+
+若右室射出 8、左室射出 7，總肺血量增加 1。當 `bed` 從 5 增至 6，兩庫變化量由 (+3, −2) 變成 (+2, −1)，總和仍為 1。這正是工具回傳的不可觀測方向。
+
+任選一個分庫量測其變化即可還原 `bed`。量得 `pa` 就用 `left + lung_change − pa`，量得 `pv` 就用 `left + pv`。[重播案例](../tests/test_bed_design.py)核對兩種最小方案，也驗證重測總量仍無法區分兩組狀態。跨時段的讀值不能直接套用。
+
 ## 如何獨立驗算
 
 令 x 為實向量，每列是線性函數。A 疊合已知定律、已有量測和選用的候選量測，t 是目標列。若 A x = b 有解，任兩個解的差 d 滿足 A d = 0。
