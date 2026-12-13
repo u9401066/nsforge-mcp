@@ -900,3 +900,62 @@ def test_erythrocyte_residual_at_tissue_water_solution() -> None:
             assert inside == outside
         else:
             assert delta * (inside - outside) > 0
+
+
+def test_venous_cohorts_withdraw_before_inlet_across_steps() -> None:
+    replay(
+        "venous-cohorts",
+        "mmol",
+        ["earlier", "fresh", "kept", "opening"],
+        "1153529539467b4d2bfae1beb93a1d76ac46bad0e730e185ed97e28bfeaf05b4",
+        boundaries=(("kept", "0"),),
+    )
+    engine = SymPyEngine()
+    step = derived_rhs(engine, "venous-cohorts")
+    withdrawal = derived_rhs(engine, "carrier-share")
+    initial = 6
+    surviving = [initial]
+    added = removed = 0
+    # Each row gives the actual opening volume, withdrawal volume and fresh amount.
+    # Only surviving cohorts participate in the withdrawal, including a full emptying.
+    for volume, draw, fresh in [(3, 2, 4), (2, 1, 2), (1, 1, 5), (1, 0, 0)]:
+        kept = 1 - Rational(draw, volume)
+        inputs = {
+            "opening": surviving[0],
+            "earlier": sum(surviving[1:]),
+            "fresh": fresh,
+            "kept": kept,
+        }
+        remaining = engine.substitute(step, inputs).sympy_expr
+        drawn = engine.substitute(
+            withdrawal,
+            {"stock": sum(surviving), "volume": volume, "draw": draw, "fraction": Rational(1, 2)},
+        ).sympy_expr
+        surviving = [stock * kept for stock in surviving] + [fresh]
+        added += fresh
+        removed += drawn
+        assert remaining == sum(surviving)
+        assert remaining + removed == initial + added
+        assert min(surviving) >= 0
+        if draw == volume:
+            assert remaining == fresh
+
+
+def test_same_draw_after_mixing_changes_venous_outlet() -> None:
+    engine = SymPyEngine()
+    first = engine.substitute(
+        derived_rhs(engine, "venous-cohorts"),
+        {"opening": 6, "earlier": 0, "fresh": 4, "kept": Rational(1, 3)},
+    ).sympy_expr
+    # With the same 2 L draw, admitting 1 L first changes the withdrawal fraction to 2/4.
+    mixed_draw = engine.substitute(
+        derived_rhs(engine, "carrier-share"),
+        {"stock": 10, "volume": 4, "draw": 2, "fraction": Rational(1, 2)},
+    ).sympy_expr
+    excess = engine.substitute(
+        derived_rhs(engine, "mixing-order"),
+        {"volume": 3, "draw": 2, "inlet": 1, "opening": 2, "incoming": 4},
+    ).sympy_expr
+    assert first == 6
+    assert 10 - mixed_draw == 5
+    assert first - (10 - mixed_draw) == excess == 1

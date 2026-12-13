@@ -1,0 +1,42 @@
+{
+  "name": "venous_cohorts",
+  "goal": "Find the post-step inventory of a mixed venous pool when ejection acts on surviving initial and earlier incoming stocks before this row adds fresh material",
+  "given": {
+    "opening": "mmol",
+    "earlier": "mmol",
+    "fresh": "mmol",
+    "kept": "1"
+  },
+  "unknowns": [
+    "remaining"
+  ],
+  "assumptions": [
+    "opening >= 0",
+    "earlier >= 0",
+    "fresh >= 0",
+    "kept >= 0",
+    "kept <= 1"
+  ],
+  "base_formulas": [
+    "remaining + (1-kept)*(opening+earlier) = opening+earlier+fresh"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "kept*opening+kept*earlier+fresh"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "kept",
+        "at": "0",
+        "expected": "fresh"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

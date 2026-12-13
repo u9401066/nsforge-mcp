@@ -211,6 +211,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 
 C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS + g²[(P + R − bU − aV)² + 4(aR + bP)(U + V)]，呼叫端須提供正根 discroot = √Δ。[合成反例](../tests/test_physiology_exports.py) 取 a = b = 1/2，P = V = 0，R = U = 2，g = 1。若只檢查 discroot ≥ 1，代入 1 會得到 8/5，無法滿足兩相交換式。代入正根 4 時通量為 1 mmol/L 全血。此算例不驗證跨步的血氣平衡或水量變化。
 | W4 [紅血球過床水交換](../examples/formal/erythrocyte-transit.json)，alpha ∈ [0, 1]，cell、plasma、water、inside、outside 及 pool 皆正 | defect = (1 − alpha) × pool × (trial − prior) − alpha × water × cell × plasma × (inside − outside)，單位 mOsm/L 全血。零接觸時殘差為零要求出口座標等於入口座標 | 呼叫端須由同一候選出口提供兩相水量、滲透濃度及總量。只驗算候選殘差，未證明水合、氣體與滲透物聯立解的存在或唯一性 |
+| C7 [靜脈庫分批留存](../examples/formal/venous-cohorts.json)，earlier、fresh、opening 皆非負（mmol），kept ∈ [0, 1] | remaining = kept × (opening + earlier) + fresh。完全抽空後只剩本列流入量 | opening 是原始來源的剩餘量，earlier 是之前流入批次的剩餘量合計。先在步初混勻庫抽取，才加入 fresh。只適用相同時序的被動物質 |
+
+C7 在步初血量 V > 0、實際抽取量 D ∈ [0,V] 時用 kept = 1 − D/V。若 V = 0，僅允許 opening、earlier、D 都為零，取 kept = 1。每列結算後將原始來源與前期流入各乘 kept，再把 fresh 併入下一列的 earlier。本列新量只受後續抽取影響。相間轉移和反應另行入帳。
+
+[跨步與次序驗算](../tests/test_physiology_exports.py) 以 P4 核對累積移出，以 P5 核對先後差異。起始 3 L 含 6 mmol，抽取 2 L 後再加入 1 L 含 4 mmol，留存 6 mmol。若先流入再混勻，抽出同樣 2 L 後只剩 5 mmol。兩者總帳都閉合，仍需核對時間順序。
 
 W4 每升全血的參考血漿水 p 和細胞水 r 皆正，water = p + r。入口 prior 與出口 trial 使用同一座標。對座標 x，血漿水為 p × (1 − xr / water)，細胞水為 r × (1 + xp / water)。兩端水量都須為正。plasma 和 cell 是出口兩相水量各除以自己的參考水量。inside 和 outside 分別以每升細胞水及每升血漿水的 mOsm 計。pool = r × cell × inside + p × plasma × outside，以每升全血的 mOsm 計。
 
