@@ -158,6 +158,13 @@ The [synthetic wet absorber](../examples/infer/absorber-heat.json) starts with 2
 
 Unchanged NaOH gives `x = y`. With synthetic heat coefficients of 3 and 2 J/mmol, `q = 3x + 2y` can be zero or positive. Measuring a **1 mmol increase** in CaCO₃ fixes both extents at 1 mmol and the heat release at 5 J. A 3 mmol increase contradicts the available calcium hydroxide. The [exact checks](../tests/test_absorber_heat.py) cover these material balances. The constraints alone cannot establish which extents a finite contact time permits or predict a device temperature.
 
+### Can charge distinguish calcium citrate from magnesium citrate?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/citrate-pairs.json`.
+In this [synthetic equilibrium sample](../examples/infer/citrate-pairs.json), total calcium, magnesium and citrate are each 1 mmol/L. There are no protein binding sites. Free citrate `l = 1/2` leaves `a + b = 1/2` mmol/L in CaCit⁻ and MgCit⁻. With free metals `c` and `m`, their [partial charge balance](../examples/formal/citrate-charge.json) gives `q = 2c + 2m − 3l − a − b = 1` mEq/L.
+
+The claim `a = 1/6` is `underdetermined`. Both `(a,b) = (1/6,1/3)` and `(1/3,1/6)` fit. The [exact checks](../tests/test_citrate_pairs.py) recover different conditional dissociation constants `(lc/a,lm/b)` of (5/2,1) and (1,5/2) mmol/L. Measuring free calcium in the same sample distinguishes them at 5/6 and 2/3 mmol/L respectively. These alternatives assume unknown affinities. The charge calculation covers only the listed species and counts each complex once.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
