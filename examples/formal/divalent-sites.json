@@ -1,0 +1,43 @@
+{
+  "name": "divalent_sites",
+  "goal": "Compute unoccupied sites from one finite shared pool at given free calcium and magnesium concentrations. Each site binds at most one ion under ideal conditional equilibria.",
+  "given": {
+    "total": "mmol/L",
+    "calcium": "mmol/L",
+    "magnesium": "mmol/L",
+    "kc": "mmol/L",
+    "km": "mmol/L"
+  },
+  "unknowns": [
+    "free"
+  ],
+  "assumptions": [
+    "total >= 0",
+    "calcium >= 0",
+    "magnesium >= 0",
+    "kc > 0",
+    "km > 0"
+  ],
+  "base_formulas": [
+    "free*(kc*km+calcium*km+magnesium*kc)=total*kc*km"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "total/(1+calcium/kc+magnesium/km)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "total",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

@@ -1238,3 +1238,46 @@ def test_endplate_voltage_can_recover_before_slow_availability() -> None:
             assert shift == 0 and fast == 1
             assert 0 < fast * (1 - slow) < 1
         prior, previous_shift = slow, shift
+
+
+def test_divalent_metals_share_sites_and_free_levels_across_two_pools() -> None:
+    replay(
+        "divalent-sites",
+        "mmol/L",
+        ["calcium", "kc", "km", "magnesium", "total"],
+        "5f3e6ee52aee3973820153d7d3f3d65a58e6c02b8a038a752aa3883baf84199b",
+        boundaries=(("total", "0"),),
+    )
+    engine = SymPyEngine()
+    sites = derived_rhs(engine, "divalent-sites")
+    unpaired = derived_rhs(engine, "citrate-pair")
+    # Synthetic (total, kc, km) in mmol/L for protein and citrate, respectively.
+    protein, citrate = (3, 1, 2), (2, 4, 1)
+    totals = {}
+    for calcium, magnesium in [(0, 0), (1, 0), (0, 2), (1, 2), (2, 1), (3, 4)]:
+        ca_total, mg_total = calcium, magnesium
+        for total, kc, km in (protein, citrate):
+            inputs = {
+                "total": total,
+                "kc": kc,
+                "km": km,
+                "calcium": calcium,
+                "magnesium": magnesium,
+            }
+            vacant = engine.substitute(sites, inputs).sympy_expr
+            bound_ca = vacant * calcium / kc
+            bound_mg = vacant * magnesium / km
+            assert min(vacant, bound_ca, bound_mg) >= 0
+            assert vacant + bound_ca + bound_mg == total
+            if (total, kc, km) == citrate and magnesium == 0:
+                pair = {"total": total, "paired": bound_ca}
+                assert vacant == engine.substitute(unpaired, pair).sympy_expr
+            ca_total += bound_ca
+            mg_total += bound_mg
+        totals[calcium, magnesium] = ca_total, mg_total
+
+    # Treat each synthetic point as an exact reference for the other candidates.
+    for (c, m), (tc, tm) in totals.items():
+        for (x, y), (tx, ty) in totals.items():
+            residual = abs(tc - tx) + abs(tm - ty)
+            assert abs(c - x) + abs(m - y) <= residual

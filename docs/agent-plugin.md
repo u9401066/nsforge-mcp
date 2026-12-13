@@ -219,6 +219,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | C9 [組織 KCl 同向轉運](../examples/formal/tissue-kcl.json)，細胞內鉀、氯量 a、b 與間質鉀、氯量 c、d 均為非負 mmol，N = a + b + c + d > 0。r = weight ∈ [0,1]，α = fraction ∈ [0,1) | D = r × a × b − (1 − r) × c × d，transfer = α × D / N（mmol）。正值代表兩種離子各從細胞移至間質相同的量，負值代表反向 | 固定細胞與間質體積 Vi、Ve > 0，r = Ve² / (Vi² + Ve²)。四庫全空時由呼叫端直接回傳零，避免除以零 |
 | R8 [濾過後的血漿母藥總濃度變化](../examples/formal/renal-parent.json)，母藥量 M ≥ 0（μmol），血漿量 V、濾過量 F、實際尿水量 W 均為 mL，0 ≤ W ≤ F ≤ V 且 W < V。游離比例 f、回收率 r ∈ [0,1] | 尿排母藥量 U = M × f × F × (1 − r) / V。Δ = (M − U) / (V − W) − M / V（μmol/mL）。M = 0 時 Δ = 0 | 只計單步濾過與回收，不含分泌。f 取自步前血漿的游離比例，不能用電中性分子比例代替。W = 0 時尿濃度無定義，呼叫端需排除無水卻有尿排母藥的組合 |
 | N5 [運動終板穩態電位移](../examples/formal/endplate-shift.json)，span = Erev − Vrest ≥ 0（mV），電導比 gain ≥ 0，有效開放比例 opening 與慢不可用比例 slow 均在 [0,1] | 令 w = gain × opening × (1 − slow)，由電流平衡 shift = w × (span − shift) 得 shift = span × w / (1 + w)（mV）。在開放比例及電導比固定時，慢不可用比例升高不會增加電位移 | 開放比例由外部提供。不可直接把實驗 EC50 當作單一結合位點的 Kd。此式只描述局部穩態電位 |
+| C10 [鈣鎂競爭共用位點](../examples/formal/divalent-sites.json)，位點總濃度 T、游離鈣 c、游離鎂 m 均非負，條件解離常數 Kc、Km 皆為正，單位均為 mmol/L | 未占用位點 f = T / (1 + c/Kc + m/Km)。結合鈣為 f × c/Kc，結合鎂為 f × m/Km。三者合計為 T | 每個位點最多結合一個離子。輸入 c、m 必須是游離濃度。輸出 free 指空位濃度，不能當作游離金屬濃度 |
+
+C10 的[合成選測](../tests/test_physiology_exports.py)對蛋白和檸檬酸鹽各呼叫一次同一公式，兩池共用游離鈣、鎂濃度，各有自己的位點總量與解離常數。沒有鎂時，檸檬酸鹽的空位量與 C5 一致。若已知的是兩種金屬的總濃度，須另解兩個收支方程。每種金屬的殘差為游離濃度加上兩池結合濃度，再減去給定總濃度。測例以精確有理數核對兩種游離濃度的絕對誤差之和不超過兩個殘差的絕對值之和。這項檢查無法保證數值求解收斂，也未校準人體的解離常數。
 
 N5 的[合成選測](../tests/test_physiology_exports.py)先以 entry = k × opening 更新 N1，再用新慢態求電位移。測例另取 h(V) = 1 / (1 + exp((V − Vhalf) / slope))，slope > 0，計算快通道相對可用率 q = h(Vrest + shift) / h(Vrest)。激動劑洗出後，電位可回到基線且 q = 1，慢態仍讓 q × (1 − slow) 低於 1。快通道曲線未納入 N5 匯出式，這組合成數值無法預測人體肌力。
 
