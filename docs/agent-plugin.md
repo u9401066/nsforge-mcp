@@ -319,6 +319,13 @@ With unknown rates, both states can release and rebind the same amount t. The im
 
 At equal affinities, charged fraction 1/2 and volume 1/100 L, start with 1 µmol free drug. Repeat on an independently prepared sample with the same initial site amounts and rates, changing only the initial free drug to zero. Released drug remains available. Per-state net binding in µmol is then −t/(1 + 2t + 8t²), using numerical amounts in µmol. This falls strictly from −2/37 to −1/11 on the stated interval, so the second measurement distinguishes the candidates under these assumptions.
 
+### Can identical μ receptor fractions hide different recycling?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/mor-cycle.json`.
+The [synthetic example](../examples/infer/mor-cycle.json) starts with all sites competent. After 1/4 s, the competent, uncoupled surface and internalized fractions are (100, 10, 1)/111. In units of 1/111 of the population, uncoupling is known to be 12. Resensitization, internalization and recycling can then be 1 − t, 1 + t and t for any assumed 0 ≤ t ≤ 1/4. The claim 11t > 1 remains open. Measuring any one of these three transfers resolves it.
+
+The [exact checks](../tests/test_mor_cycle_inference.py) use an implicit update that permits newly received sites to move again within the step. They reuse a [two-state limit](../examples/formal/junction-state.json) and a [retention ratio](../examples/formal/vesicle-retention.json). Holding the same preparation at zero ligand for another 1/4 s gives the same competent fraction 10/11 for t = 0 and t = 7/37. Either of the other two fractions distinguishes the candidates under these assumptions. The linear input covers only the first step. The example makes no prediction of analgesia or tolerance.
+
 ### Can three normalized site measurements hide a swap?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/held-sites.json`.
