@@ -158,6 +158,15 @@ In this [synthetic 0.25 s window](../examples/infer/sweat-loss.json), the airway
 
 With supplied Na, K and Cl concentrations of 50, 5 and 55 mmol/L of sweat water, the claim that sodium loss exceeds 0.3 µmol is `underdetermined`. Independent total losses of 10, 12 and 14 mg imply 0.2, 0.3 and 0.4 µmol of sodium respectively. Both 9 and 15 mg contradict the model. [Exact checks](../tests/test_sweat_loss.py) cover charge balance and concentration changes before cell exchange. The model excludes skin storage, other ions and sensible heat carried by liquid water.
 
+### Which region could supply a full loss window?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/regional-evaporation.json`.
+The [synthetic example](../examples/infer/regional-evaporation.json) fixes 10 µL of evaporation and 2 µL of runoff. Total sodium, potassium and chloride losses are 300, 30 and 330 nmol. Two of four regions have no available potassium. For the other two, the linear relaxation allows splits at this window’s composite ratio of 5/2 nmol potassium per µL lost. The claim that skin supplies more than 6 µL remains open.
+
+A fixed single donor must supply all 12 µL. Test each assignment separately. With 20 nmol available in each candidate region, a 6/6 µL split passes the linear constraints but neither assignment works. Reserve the minimum water inventory and concurrent returns before testing the local balance. Fresh filtration cannot cover a shortfall in opening stock.
+
+The [exact checks](../tests/test_regional_evaporation.py) reuse the [filtration budget](../examples/formal/bed-grant.json) and [cell water exchange](../examples/graph/tissue-water.jsonl). A 12 µL fall in regional water can also arise from movement into cells. Measure the region before that movement or subtract the independently known signed cell uptake.
+
 ### When does a Figge charge balance determine phosphate?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/figge-phosphate.json`.

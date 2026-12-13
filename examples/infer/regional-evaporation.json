@@ -1,0 +1,71 @@
+{
+  "constraints": {
+    "totalWater": {
+      "terms": {
+        "skinWater": "1",
+        "otherWater": "1"
+      },
+      "rhs": "12",
+      "op": "="
+    },
+    "totalPotassium": {
+      "terms": {
+        "skinPotassium": "1",
+        "otherPotassium": "1"
+      },
+      "rhs": "30",
+      "op": "="
+    },
+    "skinRatio": {
+      "terms": {
+        "skinPotassium": "2",
+        "skinWater": "-5"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "otherRatio": {
+      "terms": {
+        "otherPotassium": "2",
+        "otherWater": "-5"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "skinWaterLow": {
+      "terms": {
+        "skinWater": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "otherWaterLow": {
+      "terms": {
+        "otherWater": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "skinPotassiumLow": {
+      "terms": {
+        "skinPotassium": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "otherPotassiumLow": {
+      "terms": {
+        "otherPotassium": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    }
+  },
+  "claim": {
+    "terms": {
+      "skinWater": "1"
+    },
+    "rhs": "6",
+    "op": ">"
+  }
+}
