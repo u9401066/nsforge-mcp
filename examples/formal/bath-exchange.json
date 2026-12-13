@@ -1,0 +1,39 @@
+{
+  "name": "bath_exchange",
+  "goal": "Mix thermal reservoirs in absolute temperature using a nonnegative ratio of heat capacities for one contact",
+  "given": {
+    "prior": "K",
+    "target": "K",
+    "exposure": "1"
+  },
+  "unknowns": [
+    "current"
+  ],
+  "assumptions": [
+    "prior >= 0",
+    "target >= 0",
+    "exposure >= 0"
+  ],
+  "base_formulas": [
+    "current - prior = exposure*(target-current)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "prior+exposure*(target-prior)/(1+exposure)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "exposure",
+        "at": "0",
+        "expected": "prior"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "K"
+  }
+}

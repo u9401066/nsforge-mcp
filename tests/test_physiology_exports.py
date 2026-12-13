@@ -242,7 +242,14 @@ def test_two_state_derivations_share_formal_definition() -> None:
         )
         for name in ("junction-state", "met-redox", "storage-retention")
     ]
-    assert len(set(exports)) == 1
+    sealed = replay(
+        "wound-seal",
+        "1",
+        ["dt", "entry", "prior", "recovery"],
+        "c4aaf84ac342270658aac078696b475c164dd6bdf00544bf91d063e4023d9a72",
+        boundaries=(("dt", "0"),),
+    )
+    assert all(export == sealed for export in exports)
 
 
 def test_storage_retention_specializes_general_update_to_one_way_loss() -> None:
@@ -352,8 +359,12 @@ def test_wet_volume_uses_absolute_temperatures() -> None:
     )
 
 
-def test_capillary_and_coronary_steps_use_dimensionless_exposure() -> None:
-    for name, unit in [("capillary-hydration", "mmol/L"), ("coronary-site", "umol/L")]:
+def test_capillary_coronary_and_bath_steps_use_dimensionless_exposure() -> None:
+    for name, unit in [
+        ("capillary-hydration", "mmol/L"),
+        ("coronary-site", "umol/L"),
+        ("bath-exchange", "K"),
+    ]:
         given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
         assert given["exposure"] == "1"
         assert given["prior"] == given["target"] == unit
@@ -371,7 +382,14 @@ def test_capillary_and_coronary_steps_use_dimensionless_exposure() -> None:
         "b70a794f24ff5a33f7399f3f9d7849466c9274e53dd486369345f2d739362067",
         boundaries=(("exposure", "0"),),
     )
-    assert capillary == coronary
+    bath = replay(
+        "bath-exchange",
+        "K",
+        ["exposure", "prior", "target"],
+        "1cb079045c6733a26b0cf6388406f865edd91f51ed067d94b3c785f302ccb81a",
+        boundaries=(("exposure", "0"),),
+    )
+    assert capillary == coronary == bath
 
 
 def test_fetal_saturation_pure_capacity_endpoints() -> None:
@@ -400,18 +418,26 @@ def test_perfused_exchange_same_equation_and_lean_distinct_units() -> None:
         "e2be7f48a1348ca3f1b9cc938aa23cc6dffc13742a796a3808f2d2b33f3a68f7",
         boundaries=(("contact", "0"),),
     )
-    assert gas == drug
-    gas_spec, drug_spec = [
+    material = replay(
+        "membrane-sorption",
+        "mg",
+        args,
+        "df9c368e435d0aa32a44abc5d38e506516209459728f69ad54b69370dd002993",
+        boundaries=(("contact", "0"),),
+    )
+    assert gas == drug == material
+    gas_spec, drug_spec, material_spec = [
         json.loads((EXAMPLES / f"{name}.json").read_text())
-        for name in ("organ-gas", "regional-pass")
+        for name in ("organ-gas", "regional-pass", "membrane-sorption")
     ]
     for key in ("base_formulas", "assumptions", "unknowns"):
-        assert gas_spec[key] == drug_spec[key]
+        assert gas_spec[key] == drug_spec[key] == material_spec[key]
     assert [gas_spec["given"][key] for key in args] == ["mL", "mL", "1", "mL", "mL"]
     assert [drug_spec["given"][key] for key in args] == ["mg", "L", "1", "L", "mg"]
+    assert [material_spec["given"][key] for key in args] == ["mg", "mL", "1", "mL", "mg"]
 
 
-def test_metabolism_depot_hme_and_apl_spill_reuse_same_equation() -> None:
+def test_nonnegative_drive_transfers_reuse_same_equation() -> None:
     metabolic = replay(
         "saturable-pass",
         "mg",
@@ -446,11 +472,19 @@ def test_metabolism_depot_hme_and_apl_spill_reuse_same_equation() -> None:
         "764b01539fd0ad9acb36a57e8ce49ddcdc81930ce7f4bb268a7a32387b4c8bd6",
         boundaries=(("drive", "0"),),
     )
-    assert metabolic == depot == hme == spill
+    activated = replay(
+        "calcium-activation",
+        "nmol",
+        ["available", "drive", "load"],
+        "88e8a53f9d76f417ab68db228e9559fb048310b8f290b0cfdb898781888eb4a1",
+        boundaries=(("drive", "0"),),
+    )
+    assert metabolic == depot == hme == spill == activated
     for name, unit in [
         ("saturable-pass", "mg"),
         ("subcutaneous-release", "1"),
         ("hme-release", "1"),
+        ("calcium-activation", "1"),
         ("apl-spill", "1"),
     ]:
         given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]

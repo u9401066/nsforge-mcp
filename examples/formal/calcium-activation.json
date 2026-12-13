@@ -1,0 +1,39 @@
+{
+  "name": "calcium_activation",
+  "goal": "Compute activated factor X in an implicit step with a frozen free calcium signal, dimensionless drive and unit load",
+  "given": {
+    "available": "nmol",
+    "load": "1",
+    "drive": "1"
+  },
+  "unknowns": [
+    "activated"
+  ],
+  "assumptions": [
+    "available >= 0",
+    "load > 0",
+    "drive >= 0"
+  ],
+  "base_formulas": [
+    "load*activated = drive*(available-activated)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "available*drive/(load+drive)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "drive",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "nmol"
+  }
+}

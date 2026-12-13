@@ -1,0 +1,44 @@
+{
+  "name": "membrane_sorption",
+  "goal": "Compute signed reversible drug sorption into a material store in contact with a finite membrane blood volume",
+  "given": {
+    "blood": "mg",
+    "tissue": "mg",
+    "parcel": "mL",
+    "capacity": "mL",
+    "contact": "1"
+  },
+  "unknowns": [
+    "uptake"
+  ],
+  "assumptions": [
+    "blood >= 0",
+    "tissue >= 0",
+    "parcel >= 0",
+    "capacity > 0",
+    "contact >= 0",
+    "contact <= 1"
+  ],
+  "base_formulas": [
+    "uptake*(capacity+contact*parcel) = contact*(blood*capacity-tissue*parcel)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "contact*(blood*capacity-tissue*parcel)/(capacity+contact*parcel)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "contact",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mg"
+  }
+}

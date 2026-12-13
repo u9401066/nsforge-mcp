@@ -1,0 +1,42 @@
+{
+  "name": "wound_seal",
+  "goal": "Compute a fraction of sealed wound area after implicit formation and reopening with nonnegative rates",
+  "given": {
+    "prior": "1",
+    "dt": "s",
+    "entry": "1/s",
+    "recovery": "1/s"
+  },
+  "unknowns": [
+    "sealed"
+  ],
+  "assumptions": [
+    "prior >= 0",
+    "prior <= 1",
+    "dt >= 0",
+    "entry >= 0",
+    "recovery >= 0"
+  ],
+  "base_formulas": [
+    "sealed = prior + dt*(entry*(1-sealed) - recovery*sealed)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(prior+dt*entry)/(1+dt*(entry+recovery))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "dt",
+        "at": "0",
+        "expected": "prior"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

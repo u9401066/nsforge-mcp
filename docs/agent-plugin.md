@@ -183,6 +183,12 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | I1 [光學雙點校正](../examples/formal/optical-span.json)，0 ≤ zero ≤ observed ≤ span，zero < span，0 < reference ≤ 1 | fraction = reference × (observed − zero) / (span − zero)。兩端分別回傳零與標準氣乾分率 | zero、observed、span 均為吸光度，reference 是獨立已知的乾氣分率。只允許區間內插，未驗證感測器線性或交叉干擾 |
 | H4 [熱濕交換器釋水](../examples/formal/hme-release.json)，available ≥ 0（mg），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。零驅動時不釋水 | 固定 load = 1，drive 為吸氣量除以正有效交換容積。僅計算額外蓄水中可蒸發的上限，實際釋水還受濕度需求限制 |
 | T2 [溫降基線漂移](../examples/formal/baseline-drift.json)，moment ≥ 0（s²），observed（K·s）與 rate（K/s）可正可負 | corrected = observed − rate × moment。漂移率為零時保留原面積 | 線性漂移疊加在量測溫降上，moment 為各取樣右端時間乘該段時長再加總。反算前需另查校正後面積為正。此步未補上 T1 的窗外尾面積 |
+| M3 [膜材吸附](../examples/formal/membrane-sorption.json)，blood、tissue 皆非負（mg），capacity > 0、parcel ≥ 0（mL），contact ∈ [0, 1] | 沿用 G2 的有號交換。零接觸時不轉移，正值移入材料，負值釋回血液 | tissue 在此代表材料內藥量。吸附只改變存放位置，不能直接當成消除。容量為等效容積，未指定飽和質量 |
+| H5 [浴槽熱交換](../examples/formal/bath-exchange.json)，exposure ≥ 0，prior、target 皆非負（K） | current = (prior + exposure × target) / (1 + exposure)。零接觸保留原溫度 | 第一次以熱容量比混合入口和膜內血液。第二次以浴槽溫度為目標，接觸量為熱導乘時間再除以混合熱容量。單步界未驗證累積能量平衡 |
+| X1 [凝血因子 X 活化](../examples/formal/calcium-activation.json)，available ≥ 0（nmol），drive ≥ 0、load > 0（無因次） | activated = available × drive / (load + drive)。零驅動時沒有新增 Xa | 固定 load = 1 和當步游離鈣訊號，drive 為活化速率乘步長。此式未計鈣消耗或 Xa 抑制 |
+| W3 [傷口封閉比例](../examples/formal/wound-seal.json)，dt ≥ 0（秒），entry、recovery ≥ 0（每秒），prior ∈ [0, 1] | 沿用 N1 的隱式兩態式，零步長保留原比例 | entry 是封閉形成率，recovery 是再開啟率。比例本身不能推得纖維蛋白量或實際失血量 |
+
+M3 和 P3 皆用 mg 計藥量，但前者容量用 mL，後者用 L。H5、X1、W3 分別重用 C2、M2、N1 的 Lean 定義。下游仍需核對各題的參數、單位及輸出名稱。
 
 H4 和 K1 共用相同實數模型與單位，但 H4 的 mg 代表水量，K1 的 mg 代表藥量。兩題的 `formal.model_sha256` 相同，交接須再核對 `input_digest` 及物質名稱。
 
