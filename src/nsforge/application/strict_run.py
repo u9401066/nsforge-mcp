@@ -522,9 +522,11 @@ class StrictRunService:
         event_sink: PhaseEventSink | None = None,
         isolator: Isolator | None = None,
     ) -> StrictTaskExecution:
-        if (spec.metadata.get("derivation_backend", "sympy") != "sympy") != (isolator is not None):
+        if spec.metadata.get("derivation_backend", "sympy") != (
+            isolator.backend if isolator else "sympy"
+        ):
             raise ValueError("missing or inconsistent derivation backend")
-        producer = "cortex/v1" if isolator else "engine.simplify"
+        producer = isolator.backend if isolator else "engine.simplify"
         recorder = self._start(spec_payload, event_sink)
         result = TaskOrchestrator(
             spec,

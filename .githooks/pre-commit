@@ -22,6 +22,14 @@ with ZipFile(sys.argv[1]) as wheel:
 PYTHON
     exit
 fi
+if [[ "${1:-}" == "--adapter-types" ]]; then
+    MYPYPATH=plugins/nsforge/skills/nsforge/scripts uv run --locked --extra dev mypy --follow-imports=silent src/nsforge/{application/{graph,batch,routes,scalars,derive},domain/formula_graph,infrastructure/cortex,cli}.py
+    exit
+fi
+if [[ "${1:-}" == "--graph" ]]; then
+    uv run --locked --extra dev pytest -s -q --tb=short -o addopts= tests/test_graph.py tests/test_routes.py tests/test_scalars.py
+    exit
+fi
 if [[ "${1:-}" == "--batch" ]]; then
     uv run --locked --extra dev pytest -s -q --tb=short -o addopts= tests/test_batch.py tests/test_pk.py
     exit
@@ -43,17 +51,23 @@ git diff --cached --check
 files=$(git diff --cached --name-only --diff-filter=ACMR)
 changed() { grep -Eq "$1" <<<"$files"; }
 if changed '^(uv.lock|pyproject\.toml)$'; then uv lock --check; fi
+if changed '^(pyproject.toml|scripts/sync_version.py|src/(nsforge|nsforge_mcp)/__init__.py|plugins/.+/plugin.json|CITATION[.](bib|cff)|CITING.md|docs/agent/capabilities.json)$'; then
+    python3 scripts/sync_version.py
+fi
 python_files=()
 tests=()
-if changed '^(src/nsforge/(application/(batch|derive|pk)|cli|infrastructure/cortex)\.py|examples/batch/)'; then
+if changed '^(src/nsforge/(application/(graph|batch|routes|scalars)|domain/formula_graph|cli)[.]py|examples/graph/)'; then
+    tests+=(tests/test_graph.py tests/test_routes.py)
+fi
+if changed '^(src/nsforge/(application/(batch|routes|scalars|derive|pk)|cli|infrastructure/cortex)\.py|examples/batch/)'; then
     tests+=(tests/test_batch.py tests/test_pk.py)
 fi
 if changed '^(src/nsforge/cli.py|plugins/nsforge/skills/nsforge/(SKILL.md|references/))'; then
     tests+=(tests/test_agent_cli.py::test_installer_contracts_and_examples tests/test_agent_cli.py::test_duplicate_keys_are_rejected)
 fi
 if changed 'plugins/.*/julia/'; then tests+=(tests/test_julia.py); fi
-if changed '^(plugins/.*/(cortex.mts|package(-lock)?.json)|examples/equations/|src/nsforge/(infrastructure/cortex|application/(task_orchestrator|strict_run))\.py|src/nsforge_mcp/tools/task.py)'; then
-    tests+=(tests/test_cortex.py tests/test_strict_run_kernel.py::test_verified_run_persists_canonical_events_evidence_and_artifacts)
+if changed '^(plugins/.*/(cortex.mts|package(-lock)?.json)|examples/equations/|src/nsforge/(infrastructure/cortex|application/(task_orchestrator|strict_run|scalars|derive))\.py|src/nsforge_mcp/tools/task.py)'; then
+    tests+=(tests/test_scalars.py tests/test_cortex.py tests/test_strict_run_kernel.py::test_verified_run_persists_canonical_events_evidence_and_artifacts)
     if [[ "${NSFORGE_TEST_CORTEX:-}" = 1 ]]; then check_cortex_types; fi
 fi
 while read -r name; do
@@ -61,7 +75,7 @@ while read -r name; do
         *.py) python_files+=("$name") ;;
     esac
     case "$name" in
-        plugins/nsforge/*|src/nsforge/cli.py) tests+=(tests/test_proof_search.py) ;;
+        plugins/nsforge/skills/nsforge/scripts/nsforge_discovery/search.py|plugins/nsforge/skills/nsforge/references/proofs.md|src/nsforge/cli.py) tests+=(tests/test_proof_search.py) ;;
         tests/test_server.py|src/nsforge_mcp/server.py) tests+=(tests/test_server.py::test_server_instance_is_configured) ;;
         tests/test_*.py) tests+=("$name") ;;
         src/*.py)

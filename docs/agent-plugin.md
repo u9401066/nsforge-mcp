@@ -1,6 +1,10 @@
 # NSForge for agents
 
-The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.5.0 adds [streamed JSONL jobs, compact replies, local history comparisons and two-compartment PK](batch-and-pk.md). It includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
+The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. The plugin supports [streamed JSONL jobs, compact replies, local history comparisons and two-compartment PK](batch-and-pk.md). It includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
+
+## Select the smallest workflow
+
+Use `nsforge engines` for local prerequisites. For a connected set with explicitly declared external inputs and output units, see [linked formulas](formula-graph.md). Run `nsforge graph --store first.sqlite3 < examples/graph/clearance.jsonl`. Use `--reuse first.sqlite3` with a new output path for a revised file. Check the original assumptions even if two outputs share an expression. See [adapter maintenance](adapter-maintenance.md) for backend contracts and version updates.
 
 ## Start with a file
 

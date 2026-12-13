@@ -12,4 +12,4 @@ contact:
 repository-code: "https://github.com/u9401066/nsforge-mcp"
 license: Apache-2.0
 abstract: "NSForge provides deterministic derivation, identifiability checks, minimal measurement plans and replayable counterexamples for AI agents via CLI, skills and MCP."
-version: "0.5.0"
+version: "0.6.0"

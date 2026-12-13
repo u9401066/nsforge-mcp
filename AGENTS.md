@@ -80,6 +80,9 @@ Success = the amount the AI computes by hand approaches zero.
 
 ## 批次推導與長期追蹤
 
+- 依[轉接器維護策略](docs/adapter-maintenance.md)選擇標量 Worker 或專項 Route，優先重用現有契約與輸入檔。新增引擎先列獨特能力、可重現失敗與退出方法。僅調整開發版本時，改 pyproject.toml 再執行 `python scripts/sync_version.py --write`。
+- 明確屬於同一符號空間的相連公式使用 [graph](docs/formula-graph.md)。只在明示的可信快照中重用驗收通過的未變更結果。保留前提與各自來源。
+
 - 有已審閱的公式檔時，優先使用 [batch](docs/batch-and-pk.md)，先讀摘要和問題列，按需查單筆證據。僅當需要驗證或先前紀錄不適用時重算。明示 recorded 與 compute，禁止以歷史結果冒充本次實算。
 - 更換求解器或鎖檔時，用 pre-commit 重播受影響的固定案例。分開記錄相異公式與重複列、模型判定、封裝版本、啟動與後續成本。保存經覆核的公開合成摘要，保留舊版紀錄。拒絕率、未決與假設差異先於速度排名。不得用位元組數宣稱實際 token 用量。
 

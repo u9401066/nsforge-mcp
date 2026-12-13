@@ -9,28 +9,9 @@ from threading import Timer
 from typing import Any
 
 import nsforge_discovery
-from nsforge.application.task_orchestrator import Isolator
-from nsforge.domain.formal_export import candidate_model, equation_task
-from nsforge.domain.strict_provenance import canonical_sha256, content_sha256
-from nsforge.domain.task_spec import DerivationTaskSpec
+from nsforge.domain.strict_provenance import content_sha256
 
 SCRIPT = Path(nsforge_discovery.__file__).with_name("cortex.mts")
-
-
-def select_isolator(spec: dict[str, Any]) -> Isolator | None:
-    backend = spec.get("metadata", {}).get("derivation_backend", "sympy")
-    if backend == "sympy":
-        return None
-    if backend != "cortex/v1":
-        raise ValueError("unknown derivation_backend")
-    return isolate
-
-
-def isolate(spec: DerivationTaskSpec) -> tuple[str, dict[str, Any]]:
-    from contextlib import closing
-
-    with closing(CortexSession()) as session:
-        return session.solve(spec)
 
 
 class CortexSession:
@@ -82,39 +63,54 @@ class CortexSession:
         finally:
             deadline.cancel()
             deadline.join()
+        if not isinstance(report, dict):
+            raise ValueError("invalid Cortex response")
         if "error" in report:
             raise ValueError(report["error"])
         return report
 
-    def solve(self, spec: DerivationTaskSpec) -> tuple[str, dict[str, Any]]:
-        task = equation_task(spec)
-        if not spec.acceptance:
-            raise ValueError("cortex/v1 in task_run requires an explicit acceptance check")
+    def request(self, task: dict[str, Any]) -> dict[str, Any]:
         try:
             report = self._request(task)
         except (OSError, json.JSONDecodeError) as exc:
             self.close()
             raise ValueError("cortex/v1 unavailable or invalid reply") from exc
-        return _checked(spec, task, report)
+        return {**report, "source": content_sha256(SCRIPT.read_bytes())}
 
+    def metrics(self) -> dict[str, int]:
+        return {"node_starts": self.starts}
 
-def _checked(
-    spec: DerivationTaskSpec, task: dict[str, Any], report: dict[str, Any]
-) -> tuple[str, dict[str, Any]]:
-    derived = report["derived_expression"]
-    # Check lossless transport before the separate acceptance oracles run.
-    expected = candidate_model(spec, derived)
-    if (
-        report["input_digest"] != canonical_sha256(task)
-        or report["backend"] != "cortex/v1"
-        or expected != report["formal"]["model"]
-        or canonical_sha256(expected) != report["formal"]["model_sha256"]
-    ):
-        raise ValueError("isolation result does not round-trip through real/v1")
-    return derived, {
-        "backend": report["backend"],
-        "source": content_sha256(SCRIPT.read_bytes()),
-        "input_digest": report["input_digest"],
-        "steps": report["steps"],
-        "model_sha256": canonical_sha256(expected),
-    }
+    @staticmethod
+    def prerequisites() -> dict[str, Any]:
+        return {
+            "node": bool(shutil.which("node")),
+            "cortex_local": (
+                SCRIPT.parent / "node_modules/@cortex-js/compute-engine/package.json"
+            ).is_file(),
+        }
+
+    @staticmethod
+    def versions() -> dict[str, str]:
+        versions: dict[str, str] = {}
+        versions["cortex"] = json.loads(SCRIPT.with_name("package.json").read_bytes())[
+            "dependencies"
+        ]["@cortex-js/compute-engine"]
+        versions["cortex_adapter_sha256"] = content_sha256(SCRIPT.read_bytes())
+        versions["node_lock_sha256"] = content_sha256(
+            SCRIPT.with_name("package-lock.json").read_bytes()
+        )
+        node = shutil.which("node")
+        if node:
+            try:
+                versions["node"] = (
+                    subprocess.check_output(
+                        [node, "--version"],
+                        timeout=5,
+                        env={k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ},
+                    )
+                    .decode()
+                    .strip()
+                )
+            except (OSError, subprocess.SubprocessError):
+                versions["node"] = "unknown"
+        return versions

@@ -20,11 +20,11 @@ from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context, Resolve
 
+from nsforge.application.scalars import select_isolator
 from nsforge.application.strict_run import PhaseEventSink, StrictRunService
 from nsforge.application.task_orchestrator import TaskOrchestrator
 from nsforge.domain.strict_provenance import PhaseEvent
 from nsforge.domain.task_spec import DerivationTaskSpec
-from nsforge.infrastructure.cortex import select_isolator
 from nsforge.infrastructure.sqlite_run_store import get_run_store
 from nsforge.infrastructure.timeout import ComputationTimeout, run_with_timeout
 from nsforge_mcp.composition import get_services

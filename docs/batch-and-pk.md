@@ -2,6 +2,8 @@
 
 一次交給工具一份已審閱的本機 JSONL，Agent 只讀需要判斷的部分。CLI 與可攜式 Skill 提供新功能。既有 MCP `task_run` 的單題契約與 91 個工具維持原樣。本文所有範例只用模型定義與合成公式。
 
+後續版本加入[相連公式與增量推導](formula-graph.md)。以下 batch 操作處理獨立任務。現在也能以 `units` 識別 groups，以 `rate_ratio` 識別 clearance。用 `nsforge engines` 查看當前登錄。
+
 ## 從一個檔案開始
 
 在已執行 `uv sync --locked --extra dev` 的工作樹中使用以下命令。每次指定新的 SQLite 檔。已安裝本版 CLI 時可省略 `uv run --locked`。

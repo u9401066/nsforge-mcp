@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- 0.6.0 開發版加入 [graph 與增量推導](docs/formula-graph.md)，保留獨立驗收與前提。公開 [engines、後端契約與版本同步](docs/adapter-maintenance.md)。CLI 與批次共用專項登錄，標量求解器共用嚴格驗算與 MCP 來源追蹤。
+
 - 0.5.0 開發版加入 [batch、inspect 與雙室 PK](docs/batch-and-pk.md)，以 SQLite 保存逐題結果、比較同一份工作檔的判定與成本。Skill 按任務載入說明。Cortex 可共用程序，Julia 的 StructuralIdentifiability.jl 可選現算或查閱明示的歷史紀錄。
 - 新增 `nsforge groups`（Pint 無因次群）與 `nsforge infer`（可選 Z3 線性實數推論、反例與矛盾前提），共用 Agent Skill。
 

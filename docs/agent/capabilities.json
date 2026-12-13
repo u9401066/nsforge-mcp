@@ -1,6 +1,6 @@
 {
   "schema": "nsforge.capabilities/v4",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "north_star": "Every symbol, equation, value, and line of code in a result has a tool call as its birth certificate; the AI hand-derives nothing.",
   "mcp": {
     "protocol_revision": "2026-07-28",

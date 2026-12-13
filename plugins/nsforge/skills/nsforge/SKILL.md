@@ -7,6 +7,8 @@ Use the installed `nsforge` CLI or `uv run --locked nsforge` in a trusted checko
 
 ## Start with the least output
 
+Check `nsforge engines` for local prerequisites when needed. Use [graph](references/graph.md) only for linked equations with a shared symbol space and declared units.
+
 For a reviewed JSONL file run `nsforge batch --store run.sqlite3 < jobs.jsonl` once. Keep reports local. Exit 0 means no flagged rows, 1 means inspect issues, 2 means invocation failure. Use `nsforge inspect --store run.sqlite3 --after 0` for a page of issues or `--row N` for one full record. Use a new path per run. See [routing, comparison and replay](references/batch.md).
 
 ## Single tasks

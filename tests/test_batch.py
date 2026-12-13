@@ -136,14 +136,14 @@ def test_issue_cursor_and_linear_design(tmp_path):
 
 
 def test_different_model_is_reviewed(monkeypatch, tmp_path):
-    def different(_task, *, cortex):
-        assert cortex is not None
+    def different(_task, *, pool):
+        assert pool is not None
         return {
             "verification_status": "verified",
             "formal": {"model_sha256": _task["metadata"]["derivation_backend"]},
         }
 
-    monkeypatch.setattr("nsforge.application.batch.derive", different)
+    monkeypatch.setattr("nsforge.application.routes.derive", different)
     out = batch(stream(FIRST), tmp_path / "diff", "compare")
     assert out["outcomes"] == {"different_models": 1} and out["attention"] == 1
 

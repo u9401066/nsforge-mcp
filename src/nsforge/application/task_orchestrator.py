@@ -39,7 +39,12 @@ from nsforge.domain.value_objects import MathContext, VerificationStatus
 # Names that must NOT be declared as symbols (SymPy functions / constants).
 _FUNCTION_NAMES = SYMPY_RESERVED_NAMES
 
-type Isolator = Callable[[DerivationTaskSpec], tuple[str, dict[str, Any]]]
+
+@dataclass(frozen=True)
+class Isolator:
+    backend: str
+    solve: Callable[[DerivationTaskSpec], tuple[str, dict[str, Any]]]
+
 
 type ExecutionEventSink = Callable[[str, str, str, dict[str, object]], None]
 
@@ -119,7 +124,7 @@ class TaskRunResult:
     def backend_receipt(self) -> dict[str, Any]:
         for phase in self.phases:
             for step in phase.steps:
-                if step.tool == "cortex/v1" and "steps" in step.args:
+                if step.tool == step.args.get("backend") and "steps" in step.args:
                     return {"derivation_receipt": step.args}
         return {}
 
@@ -429,14 +434,14 @@ class TaskOrchestrator:
 
         backend = self.spec.metadata.get("derivation_backend", "sympy")
         if backend != "sympy":
-            if backend != "cortex/v1" or self.isolator is None:
+            if self.isolator is None or self.isolator.backend != backend:
                 raise ValueError("unsupported derivation backend for this operation")
-            derived, receipt = self.isolator(self.spec)
+            derived, receipt = self.isolator.solve(self.spec)
             self._emit("derivation", "ok", backend, receipt)
             step = PlannedStep(
                 LadderPhase.DERIVATION,
                 backend,
-                "solve the unsolved MathJSON residual using Cortex",
+                "isolate the scalar target with the selected backend",
                 receipt,
             )
             return PhaseResult(LadderPhase.DERIVATION, PhaseStatus.OK, derived, [step]), derived
@@ -674,7 +679,7 @@ class TaskOrchestrator:
             entries.append(
                 ProvenanceEntry(
                     entity=derived,
-                    tool="cortex/v1" if self.isolator else "engine.simplify",
+                    tool=self.isolator.backend if self.isolator else "engine.simplify",
                     source="derivation",
                 )
             )

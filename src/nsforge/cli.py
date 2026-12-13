@@ -9,10 +9,8 @@ from pathlib import Path
 from nsforge import __version__
 from nsforge.application.batch import batch, brief, compare_history, inspect, unique_fields
 from nsforge.application.derive import derive
-from nsforge.domain.clearance import analyze_clearance
-from nsforge.domain.measurement_design import design
+from nsforge.application.routes import COMMANDS, MODES, inventory
 from nsforge.domain.strict_provenance import canonical_sha256
-from nsforge.infrastructure.linear_inference import infer
 
 _MAX_BYTES = 65536
 
@@ -22,18 +20,7 @@ def main() -> int:
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
         "command",
-        choices=(
-            "batch",
-            "inspect",
-            "pk-ode",
-            "pk",
-            "derive",
-            "clearance",
-            "infer",
-            "groups",
-            "proof-search",
-            "design",
-        ),
+        choices=("batch", "graph", "inspect", "derive", "proof-search", "engines", *COMMANDS),
     )
     parser.add_argument(
         "--source",
@@ -45,25 +32,37 @@ def main() -> int:
         "--store", type=Path, help="new local SQLite path for batch or existing path for inspect"
     )
     parser.add_argument("--row", type=int, help="inspect a 1-based row instead of the summary")
-    parser.add_argument(
-        "--engine", choices=("auto", "sympy", "cortex/v1", "compare"), help="batch derivation mode"
-    )
+    parser.add_argument("--engine", choices=MODES, help="batch derivation mode")
     parser.add_argument("--after", type=int, help="page unique issues after this row, start with 0")
     parser.add_argument(
         "--against",
         type=Path,
         help="compare with an earlier store or inspect JSON of the same workload",
     )
+    parser.add_argument(
+        "--reuse",
+        type=Path,
+        help="graph only, reuse unchanged accepted rows in a trusted earlier graph",
+    )
+    parser.add_argument(
+        "--schedule", action="store_true", help="inspect graph operations and guards"
+    )
     args = parser.parse_args()
     try:
         if args.source and args.command != "proof-search":
             raise ValueError("--source requires proof-search")
-        selectors = sum(v is not None for v in (args.row, args.against, args.after))
+        if args.reuse and args.command != "graph":
+            raise ValueError("--reuse requires graph")
+        selectors = int(args.schedule) + sum(
+            v is not None for v in (args.row, args.against, args.after)
+        )
         if selectors > 1 or (selectors and args.command != "inspect"):
-            raise ValueError("choose at most one of --row, --after or --against with inspect")
-        if args.engine and args.command != "batch":
-            raise ValueError("--engine requires batch")
-        if args.command in ("inspect", "batch"):
+            raise ValueError(
+                "choose at most one of --row, --after, --schedule or --against with inspect"
+            )
+        if args.engine and args.command not in ("batch", "graph"):
+            raise ValueError("--engine requires batch or graph")
+        if args.command in ("inspect", "batch", "graph"):
             if not args.store:
                 raise ValueError("--store is required")
             if args.command == "inspect":
@@ -72,14 +71,26 @@ def main() -> int:
                     print(json.dumps(delta))
                     return int(delta["decisions_changed"])
                 print(
-                    json.dumps(inspect(args.store, args.row, after=args.after), ensure_ascii=False)
+                    json.dumps(
+                        inspect(args.store, args.row, after=args.after, schedule=args.schedule),
+                        ensure_ascii=False,
+                    )
                 )
                 return 0
-            summary = batch(sys.stdin.buffer, args.store, args.engine or "auto")
+            summary = batch(
+                sys.stdin.buffer,
+                args.store,
+                args.engine or "auto",
+                linked=args.command == "graph",
+                reuse=args.reuse,
+            )
             print(json.dumps(brief(summary), separators=(",", ":")))
             return int(summary["attention"] > 0)
         if args.store:
-            raise ValueError("--store requires batch or inspect")
+            raise ValueError("--store requires batch, graph or inspect")
+        if args.command == "engines":
+            print(json.dumps(inventory(), separators=(",", ":")))
+            return 0
         raw = sys.stdin.buffer.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             raise ValueError("input exceeds 64 KiB")
@@ -90,28 +101,12 @@ def main() -> int:
         digest = canonical_sha256(spec)
         if args.command == "derive":
             result = derive(spec)
-        elif args.command == "pk-ode":
-            from nsforge.infrastructure.julia import identify_ode
-
-            result = identify_ode(spec)
-        elif args.command == "pk":
-            from nsforge.application.pk import identify
-
-            result = identify(spec)
-        elif args.command == "design":
-            result = design(spec)
         elif args.command == "proof-search":
             from nsforge_discovery.search import search_proofs
 
             result = search_proofs(spec, args.source or [])
-        elif args.command == "groups":
-            from nsforge.infrastructure.dimension_groups import groups
-
-            result = groups(spec)
-        elif args.command == "infer":
-            result = infer(spec)
         else:
-            result = analyze_clearance(spec)
+            result = COMMANDS[args.command].solve(spec)
         print(
             json.dumps({"version": __version__, "input_digest": digest, **result}, allow_nan=False)
         )
