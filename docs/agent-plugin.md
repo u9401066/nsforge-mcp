@@ -202,6 +202,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | M4 [肌肉需求分配](../examples/formal/muscle-share.json)，muscle ∈ [0, 1]，0 ≤ weight ≤ others，others > 0，均無因次 | 非肌肉區域的 fraction = (1 − muscle) × weight / others。肌肉份額為一時，其他區域皆為零 | 呼叫端須以所有非肌肉區域的權重總和作為共同的 others，才能保證各區與肌肉份額合計為一。需求份額不代表實測灌流 |
 | M5 [ATP 淨儲存變化](../examples/formal/atp-recovery.json)，glycolytic、hydrolysis、oxidative 皆非負（mmol ATP） | stored = oxidative + glycolytic − hydrolysis。零水解時為兩路再生量之和，水解超過再生量時為負 | 僅計已實際交付的單步轉移。要限制回補不得超過原缺額，需另驗兩路再生總量不超過當步水解加原缺額。未從此式推估轉化效率或產熱 |
 | O4 [新增氧缺額](../examples/formal/bed-recovery.json)，deferred、request、uptake 皆非負，uptake + deferred ≤ request，均為 mL STPD | fresh = request − uptake − deferred。若全部未供量來自重複回補請求，新增缺額為零 | request 包含本步回補請求 R，且 0 ≤ R ≤ request。先供應當期需求，呼叫端另取 deferred = min(R, request − uptake)。未用的供應能力不能抵銷舊欠量 |
+| O5 [動靜脈路由殘差](../examples/formal/route-residual.json)，common、contrast 均非負（mL STPD） | worst = (common + contrast) / 2。總量相符時仍有 contrast / 2 的最大單庫誤差 | 對同一氣體、同一已完成時步，各庫以期末量減期初量，加預期抽出量、減預期回流量，得到有號誤差 a、v。預期路由須由拓撲獨立指定 |
+
+O5 的呼叫端要取 `common = abs(a + v)`、`contrast = abs(a - v)` 才能把 worst 解讀為兩庫絕對誤差的最大值。[合成案例](../tests/test_physiology_exports.py) 中，兩庫分別多出和少了 3 mL STPD，合計為零，最大單庫誤差仍為 3 mL STPD。這個指標無法單獨定位哪條路由出錯。
 
 O4 逐區以同段體積記帳。若上游為 O2 的速率，先按相同區域和時段積分。M5 的回補量以 mmol ATP 計，沒有經驗證的轉換關係時，不可直接從氧欠量扣除。
 

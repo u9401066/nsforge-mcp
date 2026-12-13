@@ -1,0 +1,37 @@
+{
+  "name": "route_residual",
+  "goal": "Recover the larger absolute compartment discrepancy from absolute total and differential errors for one gas",
+  "given": {
+    "common": "mL",
+    "contrast": "mL"
+  },
+  "unknowns": [
+    "worst"
+  ],
+  "assumptions": [
+    "common >= 0",
+    "contrast >= 0"
+  ],
+  "base_formulas": [
+    "2*worst = common+contrast"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(common+contrast)/2"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "common",
+        "at": "0",
+        "expected": "contrast/2"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}

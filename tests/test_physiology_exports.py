@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from nsforge.application.derive import derive
+from nsforge.domain.entities import Expression
 from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.domain.value_objects import MathContext
 from nsforge.infrastructure.sympy_engine import SymPyEngine
@@ -625,6 +626,16 @@ def test_vascular_gain_preserves_baseline_at_zero_gain() -> None:
     )
 
 
+def derived_rhs(engine: SymPyEngine, name: str) -> Expression:
+    spec = json.loads((EXAMPLES / f"{name}.json").read_text())
+    equation = derive(spec)["derived_expression"]
+    assert isinstance(equation, str)
+    context = MathContext(assumptions={key: {} for key in spec["given"]})
+    result = engine.parse(equation.split("=")[1], context)
+    assert result.is_valid
+    return result
+
+
 def test_oxygen_uptake_and_pooling_require_matched_regional_inputs() -> None:
     replay(
         "bed-uptake",
@@ -643,16 +654,7 @@ def test_oxygen_uptake_and_pooling_require_matched_regional_inputs() -> None:
 
     engine = SymPyEngine()
 
-    def expression(name: str):
-        spec = json.loads((EXAMPLES / f"{name}.json").read_text())
-        equation = derive(spec)["derived_expression"]
-        assert isinstance(equation, str)
-        context = MathContext(assumptions={key: {} for key in spec["given"]})
-        result = engine.parse(equation.split("=")[1], context)
-        assert result.is_valid
-        return result
-
-    uptake = expression("bed-uptake")
+    uptake = derived_rhs(engine, "bed-uptake")
     # A zero mismatch is within the exported range but is wrong for D=3 and C=1.
     inconsistent = engine.substitute(uptake, {"demand": 3, "capacity": 1, "mismatch": 0})
     assert inconsistent.sympy_expr > 1
@@ -665,7 +667,9 @@ def test_oxygen_uptake_and_pooling_require_matched_regional_inputs() -> None:
         assert actual == min(demand, capacity)
         local += actual
     pooled = min(sum(d for d, _ in beds), sum(c for _, c in beds))
-    bias = engine.substitute(expression("pooling-bias"), {"local": local, "pooled": pooled})
+    bias = engine.substitute(
+        derived_rhs(engine, "pooling-bias"), {"local": local, "pooled": pooled}
+    )
     assert bias.sympy_expr == 2
 
 
@@ -715,3 +719,20 @@ def test_unserved_recovery_is_not_new_oxygen_debt() -> None:
         }
     )
     assert derive(task)["verification_status"] == "verified"
+
+
+def test_route_residual_detects_equal_and_opposite_errors() -> None:
+    replay(
+        "route-residual",
+        "mL",
+        ["common", "contrast"],
+        "328730001d38a4530ba5d3f3a5454addf091e181d6219ffece891353ecd365da",
+        boundaries=(("common", "0"),),
+    )
+    engine = SymPyEngine()
+    worst = derived_rhs(engine, "route-residual")
+    for arterial, venous in [(0, 0), (3, -3), (-2, 4), (1, 2), (-3, -4)]:
+        inputs = {"common": abs(arterial + venous), "contrast": abs(arterial - venous)}
+        actual = engine.substitute(worst, inputs).sympy_expr
+        assert actual == max(abs(arterial), abs(venous))
+        assert (actual == 0) == (arterial == venous == 0)
