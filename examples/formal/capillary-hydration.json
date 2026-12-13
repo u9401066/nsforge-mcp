@@ -1,0 +1,39 @@
+{
+  "name": "capillary_hydration",
+  "goal": "Compute a single implicit bicarbonate relaxation toward the current two-phase target during finite contact, using dimensionless catalytic exposure",
+  "given": {
+    "prior": "mmol/L",
+    "target": "mmol/L",
+    "exposure": "1"
+  },
+  "unknowns": [
+    "current"
+  ],
+  "assumptions": [
+    "prior >= 0",
+    "target >= 0",
+    "exposure >= 0"
+  ],
+  "base_formulas": [
+    "current - prior = exposure*(target-current)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "prior+exposure*(target-prior)/(1+exposure)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "exposure",
+        "at": "0",
+        "expected": "prior"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

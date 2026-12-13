@@ -46,13 +46,17 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         "132b6a13ec0a64554b3f4fb8a4063c4df1cc461d3acc9f35aad1a2b56d25ea20",
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
-    solute = replay(
-        "renal-solute",
-        "mmol",
-        args,
-        "7b2a127c000972d09af8d68d866ac5ff31548daee03e9cfed247400c28846650",
-        boundaries=(("fraction", "0"), ("fraction", "1")),
-    )
+    solute_digest = "7b2a127c000972d09af8d68d866ac5ff31548daee03e9cfed247400c28846650"
+    solute, bicarbonate = [
+        replay(
+            name,
+            "mmol",
+            args,
+            solute_digest,
+            boundaries=(("fraction", "0"), ("fraction", "1")),
+        )
+        for name in ("renal-solute", "urinary-bicarbonate")
+    ]
     flow = replay(
         "supply-split",
         "L/s",
@@ -81,7 +85,7 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         "0bd62900f563d23c6a5435b9b6714e18a88082eb0f99e5a1f3f73a5a4858cac8",
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
-    assert water == solute == flow == resistance == insulin == upper
+    assert water == solute == bicarbonate == flow == resistance == insulin == upper
 
 
 def test_thermal_window_relative_bias() -> None:
@@ -279,4 +283,28 @@ def test_unbound_lidocaine_positive_dissociation_constant() -> None:
         ["free", "kd"],
         "c14e62eade49880f67e0f165d23cef644c98558a668eea664d6916d6c2e1b66b",
         boundaries=(("free", "0"),),
+    )
+
+
+def test_wet_volume_uses_absolute_temperatures() -> None:
+    given = json.loads((EXAMPLES / "wet-volume.json").read_text())["given"]
+    assert given["temperature"] == given["reference"] == "K"
+    replay(
+        "wet-volume",
+        "mL",
+        ["dry", "pressure", "reference", "standard", "temperature", "vapour"],
+        "f1c9009fd93ee4cede66e030c343eee755ee4850d77cc0fb5845e7b3011ad748",
+        boundaries=(("dry", "0"),),
+    )
+
+
+def test_capillary_hydration_uses_dimensionless_exposure() -> None:
+    given = json.loads((EXAMPLES / "capillary-hydration.json").read_text())["given"]
+    assert given["exposure"] == "1"
+    replay(
+        "capillary-hydration",
+        "mmol/L",
+        ["exposure", "prior", "target"],
+        "39eb1b010c01608b9a00051b7d4c572ad8d80a44e35cca8f7643571ab2eadc3b",
+        boundaries=(("exposure", "0"),),
     )

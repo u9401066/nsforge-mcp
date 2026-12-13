@@ -1,0 +1,45 @@
+{
+  "name": "wet_volume",
+  "goal": "Convert dry standard gas volume to the same dry amount in a humid gas sample at supplied temperature and pressure",
+  "given": {
+    "dry": "mL",
+    "pressure": "mmHg",
+    "vapour": "mmHg",
+    "temperature": "K",
+    "standard": "mmHg",
+    "reference": "K"
+  },
+  "unknowns": [
+    "wet"
+  ],
+  "assumptions": [
+    "dry >= 0",
+    "pressure > vapour",
+    "vapour >= 0",
+    "temperature > 0",
+    "standard > 0",
+    "reference > 0"
+  ],
+  "base_formulas": [
+    "wet*(pressure-vapour)*reference = dry*standard*temperature"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "dry*(temperature/reference)*standard/(pressure-vapour)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "dry",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}

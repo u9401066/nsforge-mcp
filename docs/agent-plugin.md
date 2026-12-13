@@ -162,6 +162,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | D2 [受者的 2,3-DPG](../examples/formal/recipient-dpg.json)，amount ≥ 0（µmol），base > 0、extra ≥ 0（g Hb） | level = amount / (base + extra)，單位 µmol/g Hb。無新增 Hb 時為 amount / base | amount 已含失血後留存與輸入的 2,3-DPG，分母為留存與輸入的 Hb 質量。不能直接相加兩個來源的每克含量 |
 | P2 [血漿磷酸鹽](../examples/formal/plasma-phosphate.json)，available ≥ 0（mmol），final > 0、outflow ≥ 0（L） | level = available / (final + outflow)，單位 mmol/L。無流出時為 available / final | available 包含本步輸入。終末體積與流出等效體積共用混合濃度。已經從可用量扣除的損失不可再計入 outflow |
 | L3 [利多卡因游離分率](../examples/formal/unbound-lidocaine.json)，free ≥ 0、kd > 0（µmol/L） | level = kd / (free + kd)。競爭後無空位時，游離分率為一 | kd 是解離常數，free 是尚未被占用的結合位點濃度。需另行求解位點競爭，不能由此推估毒性 |
+| A2 [濕氣體積](../examples/formal/wet-volume.json)，dry ≥ 0（mL），pressure > vapour ≥ 0、standard > 0（mmHg），reference、temperature 皆為正的絕對溫度（K） | wet = dry × (temperature / reference) × standard / (pressure − vapour)。乾氣體積為零時輸出零 | 固定乾氣物質量。標準及樣本溫度均以 K 代入，不能直接使用攝氏度。水汽分壓須另給，沒有假定飽和 |
+| C2 [毛細血管內水合](../examples/formal/capillary-hydration.json)，exposure ≥ 0，prior、target 皆非負（mmol/L） | current = (prior + exposure × target) / (1 + exposure)。零接觸時保留入口的碳酸氫根濃度 | 接觸量 exposure 是催化速率（每秒）乘接觸時間（秒），無因次。單步採用當下目標，未驗證兩相迭代收斂 |
+| R3 [尿中碳酸氫根](../examples/formal/urinary-bicarbonate.json)，filtered ≥ 0（mmol），fraction ∈ [0, 1] | excreted = filtered × (1 − fraction)。零回收時全排，完全回收時無排出 | 假設排出等莫耳量的鈉。下游須另核對鈉存量、電荷與碳收支，公式未包含尿銨或可滴定酸 |
 
 D2 的 `amount, base, extra` 和 P2 的 `available, final, outflow` 共用逐字相同的 Lean 定義。下游必須核對兩者各自的單位及模型摘要。L3 可將同一比例式的三個位置依序代入 `kd, kd, free`。L3 自己的 Lean 匯出依序接收 `free, kd`，分率無量綱。
 
@@ -169,7 +172,7 @@ E1 與 V1 的 Lean 定義相同，事件每秒和呼吸每分鐘的語意及時�
 
 V2 的份額和 L1 的肺區開放比例共用完全相同的 `formal.model_sha256` 與 Lean 定義。兩者的問題、驗收條件及觀測量仍不同，交接時須另保留各自的 `input_digest`。
 
-R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。V2 的容積式也可代入 `available`、`fraction`、`upper`。選測逐字比對六份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
+R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。V2 的容積式也可代入 `available`、`fraction`、`upper`。R3 共用 R1 的溶質模型摘要，兩題以輸入摘要區分。選測逐字比對七份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 
