@@ -331,6 +331,13 @@ At effective pressure p = 64 mmHg the synthetic Adair weights wⱼ = binom(4,j)�
 
 For 8 functional sites in equivalent units, the five tetramer amounts are yⱼ = 2xⱼ. At 64 mmHg, imposing |j·yⱼ − (5−j)·yⱼ₋₁| ≤ 1/8 for j = 1…4 gives the sharp bound 23 ≤ 192y₄ ≤ 25. These limits assume the four supplied moments and the first material's ratios. They are synthetic checks with externally fixed pressure, without a closed oxygen inventory or clinical thresholds.
 
+### Can functional oxygen capacity locate blocked haemoglobin?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/variant-blockade.json`.
+The [synthetic sample](../examples/infer/variant-blockade.json) has three rows of 1 g Hb equivalent each, with functional amounts ½, ½ and 1 g. Assume each blocked amount belongs exclusively to CO or Met. Both labels total ½ g. The first row can carry 0 to ½ g of CO, so the claim that it exceeds ¼ g is underdetermined. Measuring Met in the second row resolves it.
+
+For blocked row amounts Bᵢ, total B and total CO C, the sharp individual bounds are `max(0, C + Bᵢ − B) ≤ Cᵢ ≤ min(C, Bᵢ)`. Check all margins together before accepting an allocation. When B is zero all entries vanish. The [exact checks](../tests/test_variant_blockade.py) reuse the [oxygen balance](../examples/formal/variant-oxygen.json) after converting functional mass to oxygen capacity. At fixed material curves, swapping the labels leaves the entire oxygen curve unchanged. Row names are synthetic identifiers and cannot establish preparation identity.
+
 ### Can mixed carbamate readings distinguish two oxygenation states?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/carbamate.json`.
