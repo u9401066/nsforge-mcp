@@ -736,3 +736,39 @@ def test_route_residual_detects_equal_and_opposite_errors() -> None:
         actual = engine.substitute(worst, inputs).sympy_expr
         assert actual == max(abs(arterial), abs(venous))
         assert (actual == 0) == (arterial == venous == 0)
+
+
+def test_shared_carrier_retains_fraction_guard_after_cancellation() -> None:
+    replay(
+        "carrier-share",
+        "mmol",
+        ["draw", "fraction", "stock", "volume"],
+        "7c2adcbc28a227378e5da70e0ee202109979d6921113fd1a57e3b3d0f5f40615",
+        boundaries=(("draw", "0"),),
+    )
+    task = json.loads((EXAMPLES / "carrier-share.json").read_text())
+    task["acceptance"].append(
+        {"kind": "boundary", "params": {"variable": "draw", "at": "volume", "expected": "stock"}}
+    )
+    report = derive(task)
+    assert report["verification_status"] == "verified"
+    formal = report["formal"]
+    assert isinstance(formal, dict)
+    assert [">", ["input", "fraction"], ["int", 0]] in formal["model"]["requires"]
+
+
+def test_mixing_order_signed_difference_from_opening_concentration() -> None:
+    replay(
+        "mixing-order",
+        "mmol",
+        ["draw", "incoming", "inlet", "opening", "volume"],
+        "acdc4dcda7dffc2144362a98281fe85eff466d92df228bf485739ccb4259063b",
+        boundaries=(("inlet", "0"),),
+    )
+    engine = SymPyEngine()
+    difference = derived_rhs(engine, "mixing-order")
+    for incoming in (0, 2, 4):
+        inputs = {"volume": 3, "inlet": 1, "draw": 2, "opening": 2, "incoming": incoming}
+        excess = engine.substitute(difference, inputs).sympy_expr
+        mixed = (3 * 2 + incoming) / 4
+        assert float(excess) == 2 * mixed - 2 * 2

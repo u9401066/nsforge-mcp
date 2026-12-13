@@ -1,0 +1,43 @@
+{
+  "name": "carrier_share",
+  "goal": "Find the amount exported from a homogeneous blood chamber by a plasma-only solute",
+  "given": {
+    "stock": "mmol",
+    "fraction": "1",
+    "volume": "L",
+    "draw": "L"
+  },
+  "unknowns": [
+    "exported"
+  ],
+  "assumptions": [
+    "stock >= 0",
+    "fraction > 0",
+    "fraction <= 1",
+    "volume > 0",
+    "draw >= 0",
+    "draw <= volume"
+  ],
+  "base_formulas": [
+    "exported*fraction*volume = stock*fraction*draw"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "stock*draw/volume"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "draw",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

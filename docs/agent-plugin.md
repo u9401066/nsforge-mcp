@@ -203,6 +203,10 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | M5 [ATP 淨儲存變化](../examples/formal/atp-recovery.json)，glycolytic、hydrolysis、oxidative 皆非負（mmol ATP） | stored = oxidative + glycolytic − hydrolysis。零水解時為兩路再生量之和，水解超過再生量時為負 | 僅計已實際交付的單步轉移。要限制回補不得超過原缺額，需另驗兩路再生總量不超過當步水解加原缺額。未從此式推估轉化效率或產熱 |
 | O4 [新增氧缺額](../examples/formal/bed-recovery.json)，deferred、request、uptake 皆非負，uptake + deferred ≤ request，均為 mL STPD | fresh = request − uptake − deferred。若全部未供量來自重複回補請求，新增缺額為零 | request 包含本步回補請求 R，且 0 ≤ R ≤ request。先供應當期需求，呼叫端另取 deferred = min(R, request − uptake)。未用的供應能力不能抵銷舊欠量 |
 | O5 [動靜脈路由殘差](../examples/formal/route-residual.json)，common、contrast 均非負（mL STPD） | worst = (common + contrast) / 2。總量相符時仍有 contrast / 2 的最大單庫誤差 | 對同一氣體、同一已完成時步，各庫以期末量減期初量，加預期抽出量、減預期回流量，得到有號誤差 a、v。預期路由須由拓撲獨立指定 |
+| P4 [均勻載體抽取](../examples/formal/carrier-share.json)，stock ≥ 0（mmol），0 < fraction ≤ 1，volume > 0 且 0 ≤ draw ≤ volume（L） | exported = stock × draw / volume。零抽取時為零，完整排空時等於原存量 | 只在腔內與抽出血液具有相同正血漿分率時才可約去 fraction。即使簡式中沒有此符號，仍須核對分率及混勻條件 |
+| P5 [混合順序差](../examples/formal/mixing-order.json)，volume > 0，inlet ≥ 0，0 ≤ draw ≤ volume + inlet（L），incoming、opening 皆非負（mmol/L 全血） | excess = draw × inlet × (incoming − opening) / (volume + inlet)。無入口時差額為零 | 先混勻再抽出的量減去按期初濃度計算的量。draw 超過原體積時，後者僅為比較基準。差額不可再入帳一次 |
+
+[順序差案例](../tests/test_physiology_exports.py) 採期初體積 3 L、濃度 2 mmol/L，流入 1 L 後抽出 2 L。入口濃度依序為 0、2 和 4 mmol/L 時，差額分別為 −1、0 和 1 mmol。P4 的共同血漿分率假設不會自動決定 P5 的取樣時序。
 
 O5 的呼叫端要取 `common = abs(a + v)`、`contrast = abs(a - v)` 才能把 worst 解讀為兩庫絕對誤差的最大值。[合成案例](../tests/test_physiology_exports.py) 中，兩庫分別多出和少了 3 mL STPD，合計為零，最大單庫誤差仍為 3 mL STPD。這個指標無法單獨定位哪條路由出錯。
 
