@@ -152,8 +152,14 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | G1 [乳酸回收](../examples/formal/lactate-recycling.json)，fraction ∈ [0, 1]，removed ≥ 0（mmol） | glucose = fraction × removed / 2（mmol）。回收比例為零時無新增葡萄糖，為一時每兩份乳酸換一份葡萄糖 | 只分配已扣除的乳酸，避免重複扣帳。碳當量不含轉化能耗，也無法決定實際回收比例 |
 | H1 [入肝混合](../examples/formal/hepatic-inlet.json)，absorbed ≥ 0（mmol），arterial ≥ 0（L），baseline ≥ 0（mmol/L），portal > 0（L） | inlet = baseline + absorbed / (arterial + portal)。無吸收時維持基準，動脈體積為零時只按門脈體積稀釋 | 兩路血漿基準相同，門脈只加一筆吸收量。總體積相同時混合濃度無法區分兩路比例。門脈斷流不在適用域 |
 | H2 [胰島素首渡](../examples/formal/insulin-pass.json)，available ≥ 0（mU），fraction ∈ [0, 1] | retained = available × (1 − fraction)。零清除時全數保留，完全清除時沒有留存量 | 僅扣除內源性門脈胰島素的首次肝清除。靜脈注入量或已扣首渡的全身淨值不可再扣 |
+| V2 [下腔靜脈區份額](../examples/formal/caval-share.json)，dt ≥ 0（秒），prior、target ∈ [0, 1]，tau > 0（秒） | 沿用 L1 的隱式鬆弛更新。步長為零或目標等於原值時，份額不變 | 目標來自外部靜水平衡模型，未校準姿勢影響或時間常數 |
+| V2 [上腔靜脈區應力容積](../examples/formal/caval-volume.json)，available ≥ 0（mL），fraction ∈ [0, 1] | 令 fraction 為當步下腔區份額，upper = available × (1 − fraction)。份額為零時全歸上腔區，為一時歸零 | 兩區共用當步總量。當總量為零，任何份額都得到零，不能反推分配比例 |
+| V3 [室間隔位移](../examples/formal/septal-shift.json)，gain ∈ [0, 1]，gradient 為右減左壓差（mmHg），left、right 皆正（mL/mmHg） | shift = gain × gradient / (1/right + 1/left)。零壓差或零增益時為零，增益為一時採完整壓差 | 正值使右側平衡容積增加、左側減少。仍須按可用容積截斷。此位移不涉及跨隔血流 |
+| V4 [低剪切黏度](../examples/formal/low-shear.json)，gain ≥ 0，hematocrit ∈ [0, 1]，0 ≤ shear ≤ threshold（每秒），threshold > 0 | ratio = 1 + gain × hematocrit × (1 − shear / threshold)。靜止時為 1 + gain × hematocrit，交界處為一 | 僅供低剪切段使用。超出交界值直接外推可能低於一。交界值與增益需另行估計 |
 
-R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。選測逐字比對五份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
+V2 的份額和 L1 的肺區開放比例共用完全相同的 `formal.model_sha256` 與 Lean 定義。兩者的問題、驗收條件及觀測量仍不同，交接時須另保留各自的 `input_digest`。
+
+R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。V2 的容積式也可代入 `available`、`fraction`、`upper`。選測逐字比對六份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 

@@ -72,7 +72,14 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         "e995e54583c9718d999f33a90c697f7a69f2af500d890e330d04c02c08159a54",
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
-    assert water == solute == flow == resistance == insulin
+    upper = replay(
+        "caval-volume",
+        "mL",
+        ["available", "fraction"],
+        "0bd62900f563d23c6a5435b9b6714e18a88082eb0f99e5a1f3f73a5a4858cac8",
+        boundaries=(("fraction", "0"), ("fraction", "1")),
+    )
+    assert water == solute == flow == resistance == insulin == upper
 
 
 def test_thermal_window_relative_bias() -> None:
@@ -115,14 +122,18 @@ def test_chemical_recruitment() -> None:
     )
 
 
-def test_lung_recruitment_implicit_step() -> None:
-    replay(
-        "lung-recruitment",
+def test_lung_recruitment_and_caval_share_same_implicit_step() -> None:
+    args = ["dt", "prior", "target", "tau"]
+    digest = "92223a7de3e9aa1528a60675d028f1f573d23b7b79d023c0d2bd0b3aba365fed"
+    lung = replay("lung-recruitment", "1", args, digest, boundaries=(("dt", "0"),))
+    caval = replay(
+        "caval-share",
         "1",
-        ["dt", "prior", "target", "tau"],
-        "92223a7de3e9aa1528a60675d028f1f573d23b7b79d023c0d2bd0b3aba365fed",
-        boundaries=(("dt", "0"),),
+        args,
+        digest,
+        boundaries=(("dt", "0"), ("target", "prior")),
     )
+    assert lung == caval
 
 
 def test_lung_patency_endpoints() -> None:
@@ -182,4 +193,24 @@ def test_hepatic_inlet_no_absorption_and_portal_only() -> None:
         ["absorbed", "arterial", "baseline", "portal"],
         "9927ed0ebac6c09ff7e35493413ba7c66f9cc034ba6bf5e7afb42d1172fa7409",
         boundaries=(("absorbed", "0"), ("arterial", "0")),
+    )
+
+
+def test_septal_shift_zero_gradient_and_gain_endpoints() -> None:
+    replay(
+        "septal-shift",
+        "mL",
+        ["gain", "gradient", "left", "right"],
+        "654d866660e89d6279d6d0e42ee8e8e2fdb891308052f0ca35e7fa27b8d09a03",
+        boundaries=(("gradient", "0"), ("gain", "0"), ("gain", "1")),
+    )
+
+
+def test_low_shear_viscosity_at_transition_and_rest() -> None:
+    replay(
+        "low-shear",
+        "1",
+        ["gain", "hematocrit", "shear", "threshold"],
+        "35a94480ebbe7b87fd9f430358ab0bc3c4d0a877f7bc74d7617a15e722ee441b",
+        boundaries=(("shear", "threshold"), ("shear", "0")),
     )

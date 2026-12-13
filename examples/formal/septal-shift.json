@@ -1,0 +1,57 @@
+{
+  "name": "septal_shift",
+  "goal": "Solve the signed diastolic equilibrium volume shift for a right minus left pressure difference before local limits",
+  "given": {
+    "gradient": "mmHg",
+    "right": "mL/mmHg",
+    "left": "mL/mmHg",
+    "gain": "1"
+  },
+  "unknowns": [
+    "shift"
+  ],
+  "assumptions": [
+    "right > 0",
+    "left > 0",
+    "gain >= 0",
+    "gain <= 1"
+  ],
+  "base_formulas": [
+    "shift*(right+left) = gain*gradient*right*left"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "gain*gradient/(1/right+1/left)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "gradient",
+        "at": "0",
+        "expected": "0"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "gain",
+        "at": "0",
+        "expected": "0"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "gain",
+        "at": "1",
+        "expected": "gradient/(1/right+1/left)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}
