@@ -1,0 +1,41 @@
+{
+  "name": "delivery_offset",
+  "goal": "Find the signed difference between delivered and newly supplied solute mass in one offline replay interval of an ideally mixed fixed-volume line. Exclude direct injections and keep historical inventory.",
+  "given": {
+    "opening": "mg",
+    "supplied": "mg",
+    "volume": "mL",
+    "displaced": "mL"
+  },
+  "unknowns": [
+    "offset"
+  ],
+  "assumptions": [
+    "opening >= 0",
+    "supplied >= 0",
+    "volume > 0",
+    "displaced >= 0"
+  ],
+  "base_formulas": [
+    "(offset+supplied)*(volume+displaced) = displaced*(opening+supplied)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(displaced*opening-supplied*volume)/(volume+displaced)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "supplied",
+        "at": "0",
+        "expected": "displaced*opening/(volume+displaced)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mg"
+  }
+}

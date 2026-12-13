@@ -1607,3 +1607,54 @@ def test_series_capacity_scales_both_paths_once_without_a_denominator_floor() ->
     assert exact == 5 * tiny / 10
     assert floored == tiny / 10
     assert floored / exact == 2 * tiny / epsilon
+
+
+def test_line_delivery_offset_tracks_inventory_across_supply_and_washout() -> None:
+    replay(
+        "delivery-offset",
+        "mg",
+        ["displaced", "opening", "supplied", "volume"],
+        "cd0f33bf11277923ead0ace4220d4a56946bd9cd86034ba409733f9d6f21eb03",
+        boundaries=(("supplied", "0"),),
+    )
+    engine = SymPyEngine()
+    difference = derived_rhs(engine, "delivery-offset")
+    withdrawal = derived_rhs(engine, "carrier-share")
+    initial, volume = 4, 2
+    for cap_estimate in (False, True):
+        opening = initial
+        cumulative = 0
+        for supplied, displaced, direct in [(2, 1, 0), (6, 1, 2), (0, 5, 1), (0, 0, 0)]:
+            inputs = {
+                "opening": opening,
+                "supplied": supplied,
+                "volume": volume,
+                "displaced": displaced,
+            }
+            offset = engine.substitute(difference, inputs).sympy_expr
+            available = opening + supplied
+            # P4 gives the withdrawn fraction of a unit stock after mixing.
+            parcel = {
+                "stock": 1,
+                "fraction": 1,
+                "volume": Rational(volume + displaced, 1000),
+                "draw": Rational(displaced, 1000),
+            }
+            exact = available * engine.substitute(withdrawal, parcel).sympy_expr
+            assert -supplied <= offset == exact - supplied <= opening
+            assert offset * (volume + displaced) == displaced * opening - supplied * volume
+            estimate = exact
+            if supplied == 0 and displaced > 0:
+                assert exact > 0
+                if cap_estimate:
+                    # Deliberately inject an overestimate to check the actual ledger.
+                    estimate = available + 1
+            delivered = min(estimate, available)
+            if estimate > available:
+                assert delivered == available and delivered - supplied != offset
+            actual = (delivered + direct) - (supplied + direct)
+            closing = available - delivered
+            assert closing >= 0 and actual == opening - closing
+            cumulative += actual
+            assert cumulative == initial - closing
+            opening = closing
