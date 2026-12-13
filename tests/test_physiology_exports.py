@@ -1794,3 +1794,51 @@ def test_intermediate_hydrolysis_preserves_two_structural_units_per_parent() -> 
                     assert formed == 0 and moved > 0
                 opening = 2 * parent + a + b + product
                 assert opening == 2 * (remaining + other) + a_next + b_next + product_next
+
+
+def test_tubular_exchange_uses_the_unfiltered_donor_only_once() -> None:
+    replay(
+        "tubular-exchange",
+        "umol",
+        ["available", "backward", "filtered", "forward", "peritubular", "secreted", "urine"],
+        "73065eb9e0789062b80c4e3da502b6131a43e95a222cd118d4c7a749bbe975e4",
+        boundaries=(("forward", "0"),),
+    )
+    engine = SymPyEngine()
+    outlet = derived_rhs(engine, "tubular-exchange")
+    exchange = derived_rhs(engine, "phase-transfer")
+    half = Rational(1, 2)
+    for filtered, available, secreted, plasma, urine, forward in [
+        (1, 1, half, 1, half, half),
+        (0, 2, 2, 4, 1, 3),
+        (2, 0, 0, 1, 2, 0),
+        (0, 0, 0, 2, 1, 0),
+        (1, 3, 1, 2, 1, 4),
+    ]:
+        donor = available - secreted
+        receiver = filtered + secreted
+        previous = filtered + available
+        for backward in [0, half, 2]:
+            inputs = {
+                "peritubular": plasma,
+                "urine": urine,
+                "backward": backward,
+                "forward": forward,
+                "filtered": filtered,
+                "available": available,
+                "secreted": secreted,
+            }
+            excreted = engine.substitute(outlet, inputs).sympy_expr
+            baseline = engine.substitute(outlet, {**inputs, "secreted": 0}).sympy_expr
+            a, b = Rational(backward, urine), Rational(forward, plasma)
+            phases = {"donor": donor, "receiver": receiver, "forward": b, "reverse": a}
+            moved = engine.substitute(exchange, phases).sympy_expr
+            assert -receiver <= moved <= donor
+            assert excreted == receiver + moved
+            assert excreted + (donor - moved) == filtered + available
+            assert 0 <= excreted <= previous
+            assert 0 <= excreted - baseline == secreted / (1 + a + b) <= secreted
+            previous = excreted
+            if secreted == half and backward == half:
+                assert moved == -half
+                assert excreted == filtered

@@ -1,0 +1,48 @@
+{
+  "name": "tubular_exchange",
+  "goal": "Find the final liquid outlet amount after finite secretion and two-way passive exchange with a shared limited plasma donor. Use positive volumes and separate contact volumes on both sides.",
+  "given": {
+    "peritubular": "mL",
+    "urine": "mL",
+    "backward": "mL",
+    "forward": "mL",
+    "filtered": "umol",
+    "available": "umol",
+    "secreted": "umol"
+  },
+  "unknowns": [
+    "excreted"
+  ],
+  "assumptions": [
+    "peritubular > 0",
+    "urine > 0",
+    "backward >= 0",
+    "forward >= 0",
+    "filtered >= 0",
+    "available >= 0",
+    "secreted >= 0",
+    "secreted <= available"
+  ],
+  "base_formulas": [
+    "excreted*(peritubular*urine+peritubular*backward+urine*forward) = urine*(peritubular*(filtered+secreted)+forward*(filtered+available))"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(filtered+secreted+(forward/peritubular)*(filtered+available))/(1+backward/urine+forward/peritubular)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "forward",
+        "at": "0",
+        "expected": "urine*(filtered+secreted)/(urine+backward)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol"
+  }
+}
