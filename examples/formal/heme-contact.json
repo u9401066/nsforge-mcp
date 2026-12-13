@@ -1,0 +1,41 @@
+{
+  "name": "heme_contact",
+  "goal": "Find signed CO transfer to a single closed blood sample during one finite gas contact. Pressure is the final blood-side free partial pressure from competitive equilibrium with effective capacity, not an opening value. Amounts are normalized by fixed blood volume.",
+  "given": {
+    "gas": "mmol/L",
+    "capacity": "mmol/(L*mmHg)",
+    "contact": "mmol/(L*mmHg)",
+    "pressure": "mmHg"
+  },
+  "unknowns": [
+    "transfer"
+  ],
+  "assumptions": [
+    "gas >= 0",
+    "capacity > 0",
+    "contact >= 0",
+    "pressure >= 0"
+  ],
+  "base_formulas": [
+    "transfer*(capacity+contact) = contact*(gas-capacity*pressure)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "contact*(gas-capacity*pressure)/(capacity+contact)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "contact",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

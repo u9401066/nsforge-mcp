@@ -1976,3 +1976,59 @@ def test_pressure_pair_detects_cancellation_at_two_prespecified_times() -> None:
             assert (actual <= tolerance) == (abs(a) <= tolerance and abs(v) <= tolerance)
         if a == -v and a != 0:
             assert Rational(a + v, 2) == 0 and actual == 4
+
+
+def test_heme_contact_reconstructs_physical_stores_from_effective_competition() -> None:
+    replay(
+        "heme-contact",
+        "mmol/L",
+        ["capacity", "contact", "gas", "pressure"],
+        "28cb611a5bc7807671afddb17c489ac8ecdd60c1292fa6d9470ea90bfa0ad86e",
+        boundaries=(("contact", "0"),),
+    )
+    engine = SymPyEngine()
+    competition = derived_rhs(engine, "heme-competition")
+    transfer = derived_rhs(engine, "heme-contact")
+    # Synthetic normalized quantities with M*S/Po = 1. The first two samples
+    # have identical end binding and blood-side CO pressure but opposite transfers.
+    readings = []
+    for blood, gas, liquid, capacity, contact, sites in [
+        (0, 5, 1, 1, 1, 2),
+        (Rational(5, 2), 0, 1, 1, 1, 2),
+        (2, 4, 1, 1, 0, 2),
+        (2, 1, 1, 1, 1, 2),
+        (2, 1, 1, 1, 3, 2),
+        (0, 0, 1, 1, 2, 2),
+        (1, 4, 2, 3, 2, 0),
+    ]:
+        alpha = Rational(contact, capacity + contact)
+        effective = blood + alpha * gas
+        combined = liquid + alpha * capacity
+        g = 1 / combined
+        root = sqrt(1 + 2 * g * (effective + sites) + g**2 * (effective - sites) ** 2)
+        sample = {"sites": sites, "total": effective, "g": g, "discroot": root}
+        bound = engine.substitute(competition, sample).sympy_expr
+        pressure = (effective - bound) / combined
+        inputs = {"gas": gas, "capacity": capacity, "contact": contact, "pressure": pressure}
+        moved = engine.substitute(transfer, inputs).sympy_expr
+        effective_gas = alpha * capacity * pressure
+        gas_end = (1 - alpha) * gas + effective_gas
+        blood_end = liquid * pressure + bound
+        assert -blood <= moved <= gas
+        assert gas_end == gas - moved and blood_end == blood + moved
+        assert gas_end + blood_end == gas + blood
+        assert bound == pressure * (sites - bound)
+        gap = gas_end / capacity - pressure
+        assert moved == contact * gap
+        if gap:
+            assert moved / gap == contact
+        else:
+            assert moved == 0
+        if contact == 0:
+            assert gas_end == gas and blood_end == blood
+        readings.append((bound, pressure, moved, effective_gas, gas_end))
+
+    half = Rational(1, 2)
+    assert readings[:2] == [(1, 1, 2, half, 3), (1, 1, -half, half, half)]
+    assert readings[3] == (1, 1, 0, half, 1)
+    assert readings[4] == (1, 1, 0, Rational(3, 4), 1)
