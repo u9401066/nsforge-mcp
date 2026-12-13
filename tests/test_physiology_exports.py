@@ -1024,3 +1024,42 @@ def test_phosphate_charge_from_mixed_plasma_at_shared_hydrogen_level() -> None:
             values = {**constants, "h": h, "baseline": 1, "current": current}
             extra = engine.substitute(charge, values).sympy_expr
             assert extra == (current - 1) * mean
+
+
+def test_renal_filtration_follows_paired_blood_and_hemoglobin_delivery() -> None:
+    replay(
+        "renal-capacity",
+        "mL",
+        ["blood", "density", "hb", "limit", "share"],
+        "90b4f8f57a5dddc8b3c270aaef8a491e4ef0b329876723719bad43b988a48711",
+        boundaries=(("hb", "blood*density"),),
+    )
+    engine = SymPyEngine()
+    supply = derived_rhs(engine, "renal-capacity")
+    # Use the algebra of the minimum in mL here, not oxygen flow observations.
+    minimum = derived_rhs(engine, "bed-uptake")
+    excretion = derived_rhs(engine, "renal-water")
+    density = Rational(1, 3)
+    for blood, hb in [(0, 0), (12, 4), (12, 2), (12, 0)]:
+        inputs = {
+            "blood": blood,
+            "hb": hb,
+            "density": density,
+            "share": Rational(1, 2),
+            "limit": Rational(1, 3),
+        }
+        capacity = engine.substitute(supply, inputs).sympy_expr
+        renal_plasma = inputs["share"] * (blood - hb / density)
+        assert 0 <= capacity <= renal_plasma <= blood * inputs["share"]
+        for requested in (0, 1, 3):
+            demand = {
+                "demand": requested,
+                "capacity": capacity,
+                "mismatch": abs(requested - capacity),
+            }
+            filtered = engine.substitute(minimum, demand).sympy_expr
+            assert filtered == min(requested, capacity)
+            for fraction in (0, Rational(1, 2), 1):
+                urine = engine.substitute(excretion, {"filtered": filtered, "fraction": fraction})
+                assert 0 <= urine.sympy_expr <= filtered <= renal_plasma
+                assert urine.sympy_expr + fraction * filtered == filtered
