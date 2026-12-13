@@ -233,6 +233,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | R10 [腎小管雙向交換](../examples/formal/tubular-exchange.json)，已濾過量 H、未濾過血漿的可用游離量 B 與分泌量 J 均為非負 μmol，J ≤ B。血側與尿側體積 P、W 皆為正，正向與反向接觸體積 p、u 非負，均為 mL | 令 b = p/P、a = u/W，最後尿排量 U = [H + J + b(H + B)] / (1 + a + b)。固定其他條件，分泌使尿排量增加 J / (1 + a + b)。增加反向接觸量不會提高 U | 僅 U 離開系統。分泌與被動交換共用 B，不得再扣一次 J。接觸體積由外部提供。未電離比例與蛋白游離分率須分開。無尿或缺少血側載體時不可套用此式 |
 | J.1 [理想氣源的供應上限](../examples/formal/source-capacity.json)，可用壓頭 H ≥ 0（mmHg），線性壓降係數 r > 0、二次阻力係數 k ≥ 0，分別以 mmHg/(L/min)、mmHg/(L/min)² 表示 | 流量上限 q = 2H/(r + D)，以 L STPD/min 表示。呼叫端須核對 D = √(r² + 4kH)，才能用 H = rq + kq²。零壓頭時 q = 0，k = 0 時 q = H/r | 匯出式只要求 D > 0，未輸入 k。實送流量 x 會受需求與可用存量限制，0 ≤ x ≤ q，故 rx + kx² ≤ H。此式限於合成氣源，未校準實機 |
 | J.11 [合成混合氣的氧量餘差](../examples/formal/source-margin.json)，兩個標示端實送 x、y，空氣 A、直接氧量 F、另加蒸氣 E，皆為非負 mL STPD。空氣氧分率 f ∈ [0,1]，比較基準 θ ∈ (0,1] | T = x + y + A + F + E，實際餘量 G = x + s(y − x) + F + fA − θT。T > 0 時，G ≥ 0 等價於本筆混合氣的氧分率至少為 θ。T = 0 時分率無定義 | 匯出式允許 s ∈ [0,1]。若代表兩種離散物種映射，呼叫端只接受 s = 0 或 1。x、y 為供應與存量限制後的實送量。此式未描述下游儲氣或人體吸入 |
+| S5 [兩時點平均動脈壓差](../examples/formal/shock-pressure-pair.json)，在事先指定的兩個時點，以相同方向計算兩組的有號壓差 a、v（mmHg） | common = abs(a + v)，contrast = abs(a − v)。worst = (common + contrast) / 2 = max(abs(a), abs(v))。兩刻都符合預設容差 ε ≥ 0，等價於 worst ≤ ε | 沿用 O5 的實數恆等式。S5 的輸入和輸出均為 mmHg，O5 為 mL，兩者的模型摘要不同。這個比較不涵蓋整段時間，也無法由此推論灌流或病因 |
+
+S5 的[合成選測](../tests/test_physiology_exports.py)逐字核對兩份 Lean 匯出，並分別檢查單位。若兩組的平均動脈壓依序為 (84, 76) 與 (80, 80) mmHg，兩刻有號壓差的平均為零，但兩刻的絕對壓差都是 4 mmHg。設定 3 mmHg 容差時，僅比較平均值會誤判為符合條件。
 
 J.11 的[合成選測](../tests/test_physiology_exports.py)取 y = min(y₀, x(1 − θ)/θ)，使標示餘量 x − θ(x + y) 非負，並保留未用的供應量。令 x = 2、y = 1、θ = 2/3，其餘量為零時，標示餘量為零。若 s = 1，實際餘量為 −1 mL。即使 s = 0，另加 1 mL 蒸氣也會使實際餘量成為 −2/3 mL。這兩個反例只核對合成物種與體積收支。
 

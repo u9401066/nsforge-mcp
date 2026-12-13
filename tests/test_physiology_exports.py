@@ -724,14 +724,29 @@ def test_unserved_recovery_is_not_new_oxygen_debt() -> None:
     assert derive(task)["verification_status"] == "verified"
 
 
+def test_pressure_pair_reuses_route_identity_with_distinct_units() -> None:
+    exports = []
+    for name, unit, digest in [
+        (
+            "route-residual",
+            "mL",
+            "328730001d38a4530ba5d3f3a5454addf091e181d6219ffece891353ecd365da",
+        ),
+        (
+            "shock-pressure-pair",
+            "mmHg",
+            "d23413c19b6ae1fcfb52ff876cbc48a3fef7a2dc6153c602960302cbe5a9218c",
+        ),
+    ]:
+        task = json.loads((EXAMPLES / f"{name}.json").read_text())
+        assert task["given"] == {"common": unit, "contrast": unit}
+        exports.append(
+            replay(name, unit, ["common", "contrast"], digest, boundaries=(("common", "0"),))
+        )
+    assert exports[0] == exports[1]
+
+
 def test_route_residual_detects_equal_and_opposite_errors() -> None:
-    replay(
-        "route-residual",
-        "mL",
-        ["common", "contrast"],
-        "328730001d38a4530ba5d3f3a5454addf091e181d6219ffece891353ecd365da",
-        boundaries=(("common", "0"),),
-    )
     engine = SymPyEngine()
     worst = derived_rhs(engine, "route-residual")
     for arterial, venous in [(0, 0), (3, -3), (-2, 4), (1, 2), (-3, -4)]:
@@ -1940,3 +1955,24 @@ def test_labelled_share_is_not_the_actual_fresh_mixture_margin() -> None:
                     assert (actual >= 0) == (oxygen_total / total >= target)
                 if first == 2 and second == 1 and labelled == 0 and air == direct == 0:
                     assert (actual < 0) == bool(swap or vapour)
+
+
+def test_pressure_pair_detects_cancellation_at_two_prespecified_times() -> None:
+    engine = SymPyEngine()
+    worst = derived_rhs(engine, "shock-pressure-pair")
+    # Synthetic arm A minus arm B at the same two times, in mmHg.
+    for arm_a, arm_b in [
+        ((80, 82), (80, 82)),
+        ((84, 76), (80, 80)),
+        ((78, 82), (80, 78)),
+        ((81, 81), (80, 80)),
+        ((76, 79), (80, 80)),
+    ]:
+        a, v = (left - right for left, right in zip(arm_a, arm_b, strict=True))
+        inputs = {"common": abs(a + v), "contrast": abs(a - v)}
+        actual = engine.substitute(worst, inputs).sympy_expr
+        assert actual == max(abs(a), abs(v))
+        for tolerance in [0, 1, 3, 4]:
+            assert (actual <= tolerance) == (abs(a) <= tolerance and abs(v) <= tolerance)
+        if a == -v and a != 0:
+            assert Rational(a + v, 2) == 0 and actual == 4
