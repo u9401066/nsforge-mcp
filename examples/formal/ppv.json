@@ -1,0 +1,9 @@
+{
+  "name": "pulse_variation",
+  "goal": "Compute variation in percent for two positive pulse pressures",
+  "given": {"hi": "mmHg", "lo": "mmHg"},
+  "unknowns": ["ppv"],
+  "assumptions": ["0 < lo", "lo <= hi"],
+  "base_formulas": ["hi = lo + ppv*(hi+lo)/200"],
+  "acceptance": [{"kind": "equivalence", "params": {"reference": "(hi-lo)/((hi+lo)/2)*100"}}]
+}

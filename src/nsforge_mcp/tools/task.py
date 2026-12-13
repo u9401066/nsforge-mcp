@@ -117,6 +117,7 @@ def _execute_task_run(
         "success": result.ok,
         "spec": result.spec_name,
         "derived_expression": result.derived_expression,
+        "formal": execution.formal,
         "generated_code": result.generated_code,
         "verified": result.verified,
         "attempts": [

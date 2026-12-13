@@ -38,6 +38,7 @@ def derive(spec: dict[str, Any]) -> dict[str, object]:
     return {
         "verification_status": execution.verification_status,
         "derived_expression": result.derived_expression,
+        "formal": execution.formal,
         "checks": [asdict(check) for check in result.acceptance],
         "provenance": [asdict(entry) for entry in result.provenance.entries],
     }

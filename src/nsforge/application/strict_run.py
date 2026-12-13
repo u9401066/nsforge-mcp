@@ -11,6 +11,7 @@ from typing import Any
 from nsforge.application.explorer import ExploreCandidate, Explorer, ExploreResult
 from nsforge.application.run_store import RunStore
 from nsforge.application.task_orchestrator import TaskOrchestrator, TaskRunResult
+from nsforge.domain.formal_export import formal_export
 from nsforge.domain.services import SymbolicEngine, Verifier
 from nsforge.domain.strict_provenance import (
     Artifact,
@@ -105,6 +106,7 @@ class ResourceReference:
 
 @dataclass(frozen=True, slots=True)
 class StrictTaskExecution:
+    formal: dict[str, Any]
     result: TaskRunResult
     bundle: RunBundle
     resources: tuple[ResourceReference, ...]
@@ -664,6 +666,7 @@ class StrictRunService:
         stored_run = self.store.save_bundle(bundle)
         bundle = replace(bundle, run=stored_run)
         return StrictTaskExecution(
+            formal=formal_export(spec, result.derived_expression, verification_status),
             result=result,
             bundle=bundle,
             resources=_resources(stored_run, artifacts),
