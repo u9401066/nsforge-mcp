@@ -294,6 +294,15 @@ This [synthetic pool](../examples/infer/hydrolysis.json) starts with 12 µmol of
 
 The [exact replay](../tests/test_hydrolysis_inference.py) uses the [implicit hydrolysis formula](../examples/formal/intermediate-hydrolysis.json). Each transfer equals its dimensionless load times its donor’s closing amount. Set both parent loads to 1 and the three intermediate loads to e, 3 − e and e − 1. Values e = 3/2 and 5/2 reverse the ordering while preserving all four inventories. With unchanged loads, no further input and one backward Euler step per equal window, alcohol after the second window is 7/12 + 1/e µmol, respectively 5/4 or 59/60. Inferring a load from a transfer requires a positive closing donor amount. This example assumes fixed material, pH and temperature and excludes other product losses.
 
+### Can all pairwise measurements verify receptor equilibrium?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/gaba-states.json`.
+The [synthetic table](../examples/infer/gaba-states.json) groups receptors by open or shut conformation (o, s), bound GABA count (0, 1, 2) and one mutually exclusive site (empty e, midazolam m, flumazenil f). Free concentrations and dissociation constants are all 1 µM, with equal conformation weights before binding. Two equivalent GABA sites give multiplicities (1, 2, 1). The equilibrium fractions are those multiplicities divided by 24.
+
+All pairwise margins together leave four degrees of freedom. Fixing o1m, o1f and o0e to their equilibrium fractions still leaves one. In units of 1/24, add t to o0m and o2f and subtract t from o0f and o2m. Reverse these changes for the shut states. Any −1 ≤ t ≤ 1 preserves all the readings. Measuring any one of these eight cells determines t. The other ten cells convey no additional information.
+
+The [exact checks](../tests/test_gaba_states_inference.py) show that t = 1/2 preserves positive fractions and open probability 1/2 while violating GABA binding, modulator binding and conformation ratios. They also replay the [two-weight gate](../examples/formal/gaba-gate.json) with unequal affinities and zero free ligand limits. The 33 cross products test conditional equilibrium only, without estimating rates or receptor abundance.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
