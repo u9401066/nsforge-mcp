@@ -319,6 +319,15 @@ With unknown rates, both states can release and rebind the same amount t. The im
 
 At equal affinities, charged fraction 1/2 and volume 1/100 L, start with 1 µmol free drug. Repeat on an independently prepared sample with the same initial site amounts and rates, changing only the initial free drug to zero. Released drug remains available. Per-state net binding in µmol is then −t/(1 + 2t + 8t²), using numerical amounts in µmol. This falls strictly from −2/37 to −1/11 on the stated interval, so the second measurement distinguishes the candidates under these assumptions.
 
+### Can three normalized site measurements hide a swap?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/held-sites.json`.
+The [synthetic panel](../examples/infer/held-sites.json) uses three independent preparations. Central and vascular α₂ sites have fixed free dexmedetomidine concentrations. NET has fixed free atomoxetine. The respective pairs of free concentration X and effective constant K are (12, 4), (4, 4), (4, 12) in nmol/L. Each row uses the [single-site vacancy formula](../examples/formal/net-availability.json) f = K/(K + X), with occupancy p = 1 − f.
+
+If only the row sums, total occupancy sum and summed residual are checked, reported occupancies can be (3/4 + t, 1/2, 1/4 − t) for −3/4 ≤ t ≤ 1/4. Swapping the outer rows gives Kp − Xf residuals of −8, 0, +8 nmol/L. Checking either outer row separately detects the swap. The vascular reading alone adds no information. The sums serve only as diagnostics across separate samples.
+
+The [exact checks](../tests/test_held_sites_inference.py) distinguish these incomplete checks from the unique per-row equilibrium. At X = 0 every positive K gives an empty site. Treating an inhibition constant as K requires independent justification. Static fractions do not establish kinetic rates, drug consumption or neural effects.
+
 ### Can the first NMDA endpoint identify both transition rates?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/nmda-cycle.json`.

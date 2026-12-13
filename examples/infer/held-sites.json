@@ -1,0 +1,98 @@
+{
+  "constraints": {
+    "centralSum": {
+      "terms": {
+        "centralFree": "1",
+        "centralBound": "1"
+      },
+      "op": "=",
+      "rhs": "1"
+    },
+    "centralBoundLow": {
+      "terms": {
+        "centralBound": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "centralFreeLow": {
+      "terms": {
+        "centralFree": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "vascularSum": {
+      "terms": {
+        "vascularFree": "1",
+        "vascularBound": "1"
+      },
+      "op": "=",
+      "rhs": "1"
+    },
+    "vascularBoundLow": {
+      "terms": {
+        "vascularBound": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "vascularFreeLow": {
+      "terms": {
+        "vascularFree": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "netSum": {
+      "terms": {
+        "netFree": "1",
+        "netBound": "1"
+      },
+      "op": "=",
+      "rhs": "1"
+    },
+    "netBoundLow": {
+      "terms": {
+        "netBound": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "netFreeLow": {
+      "terms": {
+        "netFree": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "totalBound": {
+      "terms": {
+        "centralBound": "2",
+        "vascularBound": "2",
+        "netBound": "2"
+      },
+      "op": "=",
+      "rhs": "3"
+    },
+    "residualSum": {
+      "terms": {
+        "centralBound": "4",
+        "centralFree": "-12",
+        "vascularBound": "4",
+        "vascularFree": "-4",
+        "netBound": "12",
+        "netFree": "-4"
+      },
+      "op": "=",
+      "rhs": "0"
+    }
+  },
+  "claim": {
+    "terms": {
+      "centralBound": "4"
+    },
+    "op": "=",
+    "rhs": "3"
+  }
+}
