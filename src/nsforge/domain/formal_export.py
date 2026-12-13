@@ -25,6 +25,47 @@ def _parse(text: str) -> ast.expr:
     return ast.parse(text.strip(), mode="eval").body
 
 
+def _scale_degree(tree: Tree, result_degree: int | None = None) -> int | None:
+    """Sufficient syntactic homogeneity check for simultaneous positive rescaling."""
+    op = tree[0]
+    if op == "input":
+        return 1
+    if op == "result":
+        return result_degree
+    if op == "int":
+        return 0
+    a = _scale_degree(tree[1], result_degree)
+    if a is None:
+        return None
+    if op == "pow":
+        return a * int(tree[2])
+    b = _scale_degree(tree[2], result_degree)
+    if b is None:
+        return None
+    if op in ("+", "-"):
+        return a if a == b else None
+    if op == "*":
+        return a + b
+    if op == "/":
+        return a - b
+    raise ValueError
+
+
+def _common_scale(tree: Tree, conditions: list[Tree], equation: Tree) -> dict[str, object]:
+    degree = _scale_degree(tree)
+    if degree is None:
+        return {"status": "unknown"}
+    for _, left, right in [*conditions, equation]:
+        a, b = _scale_degree(left, degree), _scale_degree(right, degree)
+        if a is None or b is None or (a != b and ["int", 0] not in (left, right)):
+            return {"status": "unknown"}
+    return {
+        "status": "invariant" if degree == 0 else "homogeneous",
+        "degree": degree,
+        "scope": "Scale every input by the same positive factor. Requires a feasible nonzero input and no additional fixed observations. No uniqueness claim.",
+    }
+
+
 def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
     if (
         len(spec.unknowns) != 1
@@ -45,8 +86,13 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
     names = {name: f"x{i}" for i, name in enumerate(inputs)}
     binders = " ".join(names.values())
     denominators: list[Tree] = []
+    remaining = 256
 
     def lower(node: ast.expr, allow_output: bool = False) -> Tree:
+        nonlocal remaining
+        remaining -= 1
+        if remaining < 0:
+            raise ValueError
         if isinstance(node, ast.Name):
             if node.id in names:
                 return ["input", node.id]
@@ -60,6 +106,15 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
             return ["int", node.value]
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return ["-", ["int", 0], lower(node.operand, allow_output)]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            exponent = node.right
+            if (
+                not isinstance(exponent, ast.Constant)
+                or type(exponent.value) is not int
+                or not 1 <= exponent.value <= 8
+            ):
+                raise ValueError
+            return ["pow", lower(node.left, allow_output), exponent.value]
         if isinstance(node, ast.BinOp) and type(node.op) in OPS:
             a, b = lower(node.left, allow_output), lower(node.right, allow_output)
             if isinstance(node.op, ast.Div) and b not in denominators:
@@ -72,6 +127,8 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
             return names[t[1]]
         if t[0] == "result":
             return f"(value {binders})"
+        if t[0] == "pow":
+            return f"({lean(t[1])} ^ ({t[2]} : ℕ))"
         if t[0] == "int":
             return f"({t[1]} : ℝ)"
         return f"({lean(t[1])} {t[0]} {lean(t[2])})"
@@ -84,7 +141,7 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
     ):
         raise ValueError
     equation = ["=", *(lower(side, True) for side in sides)]
-    conditions = []
+    conditions: list[Tree] = []
     for text in spec.assumptions:
         cmp = _parse(text)
         if not isinstance(cmp, ast.Compare) or len(cmp.ops) != 1 or type(cmp.ops[0]) not in REL:
@@ -113,6 +170,7 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
         "model_sha256": canonical_sha256(model),
         "lean": source,
         "arguments": inputs,
+        "common_scale": _common_scale(tree, conditions, equation),
     }
 
 
