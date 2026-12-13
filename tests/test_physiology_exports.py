@@ -1842,3 +1842,46 @@ def test_tubular_exchange_uses_the_unfiltered_donor_only_once() -> None:
             if secreted == half and backward == half:
                 assert moved == -half
                 assert excreted == filtered
+
+
+def test_source_capacity_needs_a_certified_radical_and_is_not_delivery() -> None:
+    replay(
+        "source-capacity",
+        "L/min",
+        ["droop", "head", "radical"],
+        "834594c87201809fbaa75fd03df6c16a090550fe25f045717b1993ebb7b30a74",
+        boundaries=(("head", "0"),),
+    )
+    engine = SymPyEngine()
+    capacity = derived_rhs(engine, "source-capacity")
+    droop = 2
+    for restriction in (0, 1, Rational(1, 3)):
+        previous = -1
+        for head in (0, 1, 3, 8):
+            radical = sqrt(droop**2 + 4 * restriction * head)
+            inputs = {"head": head, "droop": droop, "radical": radical}
+            limit = simplify(engine.substitute(capacity, inputs).sympy_expr)
+            assert previous < limit <= Rational(head, droop)
+            assert simplify(droop * limit + restriction * limit**2) == head
+            if restriction == 0:
+                assert limit == Rational(head, droop)
+            if head == 0:
+                assert limit == 0
+            previous = limit
+
+    # For H = 8, r = 2 and k = 1, a positive but incorrect root exceeds the budget.
+    wrong = {"head": 8, "droop": droop, "radical": 2}
+    candidate = engine.substitute(capacity, wrong).sympy_expr
+    assert droop * candidate + candidate**2 > 8
+    limit = engine.substitute(capacity, {**wrong, "radical": sqrt(droop**2 + 4 * 8)}).sympy_expr
+    assert limit == 2
+
+    # Convert L STPD/min to mL STPD for a single 3-second interval.
+    scale = Rational(1000 * 3, 60)
+    for demand, usable, expected in [(150, 150, 100), (50, 150, 50), (150, 25, 25), (150, 0, 0)]:
+        delivered = min(demand, usable, limit * scale)
+        assert delivered == expected
+        flow = delivered / scale
+        drop = droop * flow + flow**2
+        assert 0 <= drop <= 8
+        assert (drop == 8) == (flow == limit)

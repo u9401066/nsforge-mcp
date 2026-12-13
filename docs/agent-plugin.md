@@ -231,6 +231,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | E4 [競爭抑制造成的單步移除差額](../examples/formal/inhibition-loss.json)，同一步可用母藥量 A、驅動量 G、額外負荷 J 均非負，基礎負荷 L > 0，皆為 mg | 基準移除量 R₀ = AG/(L + G)，受抑制時 Rᵢ = AG/(L + G + J)。差額 Δ = R₀ − Rᵢ = AGJ/((L + G)(L + G + J))。固定 A、G、L 時，Δ 隨 J 增加而不減 | 兩組分別沿用 M2。Δ 只作對照，不從母藥庫另外扣除。競爭作用本身不消耗抑制劑。任一 A、G、J 為零時差額為零 |
 | E5 [中間體單步水解](../examples/formal/intermediate-hydrolysis.json)，P 為期初母體加本步實際輸入，A 為期初中間體，均為非負 μmol。母體兩出口的暴露 h、n 和中間體兩出口的暴露 e、x 都是非負無因次量 | 本步新增中間體 H = hP/(1 + h + n)，水解量 J = e(A + H)/(1 + e + x)。e 為零時不水解。即使 h 為零，只要 A、e 都為正仍有水解 | 採單步後向 Euler，兩出口共用同一期末留存量。水解只取用中間體，固定 P、h、n 時，改變 e 不會改變母體留存量或 H |
 | R10 [腎小管雙向交換](../examples/formal/tubular-exchange.json)，已濾過量 H、未濾過血漿的可用游離量 B 與分泌量 J 均為非負 μmol，J ≤ B。血側與尿側體積 P、W 皆為正，正向與反向接觸體積 p、u 非負，均為 mL | 令 b = p/P、a = u/W，最後尿排量 U = [H + J + b(H + B)] / (1 + a + b)。固定其他條件，分泌使尿排量增加 J / (1 + a + b)。增加反向接觸量不會提高 U | 僅 U 離開系統。分泌與被動交換共用 B，不得再扣一次 J。接觸體積由外部提供。未電離比例與蛋白游離分率須分開。無尿或缺少血側載體時不可套用此式 |
+| J.1 [理想氣源的供應上限](../examples/formal/source-capacity.json)，可用壓頭 H ≥ 0（mmHg），線性壓降係數 r > 0、二次阻力係數 k ≥ 0，分別以 mmHg/(L/min)、mmHg/(L/min)² 表示 | 流量上限 q = 2H/(r + D)，以 L STPD/min 表示。呼叫端須核對 D = √(r² + 4kH)，才能用 H = rq + kq²。零壓頭時 q = 0，k = 0 時 q = H/r | 匯出式只要求 D > 0，未輸入 k。實送流量 x 會受需求與可用存量限制，0 ≤ x ≤ q，故 rx + kx² ≤ H。此式限於合成氣源，未校準實機 |
+
+J.1 的[合成選測](../tests/test_physiology_exports.py)取 H = 8、r = 2、k = 1。若誤傳 D = 2，所得 q = 4 會超出壓頭預算。正根 D = 6 對應 q = 2 L STPD/min，3 秒最多送出 100 mL STPD。若存量充足但只需 50 mL，實送流量為 1 L STPD/min，壓降只有 3 mmHg。以此實送量當作上限回推壓降係數會得到錯誤的校準條件。
 
 R10 的[合成選測](../tests/test_physiology_exports.py)沿用 L4，分泌後以 B − J、H + J 作為兩側庫存。當 H = B = 1 μmol、J = 1/2 μmol，P = 1 mL、W = p = u = 1/2 mL，淨被動轉移為 −1/2 μmol，恰好抵銷分泌。即使尿排量等於濾過量，也無法認定分泌量為零。此式僅核對單步收支，未推算尿液酸鹼度或人體清除率。
 
