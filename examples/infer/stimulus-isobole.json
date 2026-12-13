@@ -1,0 +1,9 @@
+{
+  "constraints": {
+    "nonnegative":{"terms":{"y":"1"},"op":">=","rhs":"0"},
+    "interactionMin":{"terms":{"b":"1"},"op":">=","rhs":"0"},
+    "interactionMax":{"terms":{"b":"1","y":"-40"},"op":"<=","rhs":"0"},
+    "fixedDrive":{"terms":{"y":"2","b":"1"},"op":"=","rhs":"1"}
+  },
+  "claim":{"terms":{"y":"4"},"op":"<=","rhs":"1"}
+}

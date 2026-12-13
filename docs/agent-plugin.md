@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### What can a point on an isobole tell us about interaction?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/stimulus-isobole.json`.
+An isobole connects points with the same response for one endpoint. The [dimensionless example](../examples/infer/stimulus-isobole.json) fixes the drive `u = x + y + αxy = 1`, coordinate `x = 1/2` and synthetic range `0 ≤ α ≤ 40`. Writing `b = αy` gives `2y + b = 1` with `0 ≤ b ≤ 40y`. Thus `1/42 ≤ y ≤ 1/2`, so each witness recovers `α = b/y`.
+
+The claim `4y ≤ 1` is underdetermined. Fixing α at 0, 2, 4 or 40 gives y of 1/2, 1/4, 1/6 or 1/42 respectively. A reading of 1/50 would require α = 48. [Exact checks](../tests/test_stimulus_isobole.py) also show why neither axis identifies α. Compare drives within the same normalization. Rounded probabilities can agree at distinct drives.
+
 ### Can one decay reading identify the response time constant?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/response-turnover.json`.
