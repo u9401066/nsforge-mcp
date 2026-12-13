@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from sympy import Rational, Symbol, exp, simplify, sqrt
+from sympy import Rational, Symbol, exp, log, simplify, sqrt
 
 from nsforge.application.derive import derive
 from nsforge.domain.entities import Expression
@@ -2278,3 +2278,88 @@ def test_heme_settlement_checks_the_recipient_even_when_the_four_stores_balance(
             assert candidate == 0
         else:
             assert membrane == 0 and candidate == transported
+
+
+def test_nitrogen_balance_recovers_flow_from_four_dry_gas_receipts() -> None:
+    replay(
+        "nitrogen-balance",
+        "mL",
+        ["ending", "expired", "fraction", "opening"],
+        "8dcd7b4aa2b1e5727fd7895259b4cf2a73adb257e074022303cbe49fdc8e8799",
+        boundaries=(("fraction", "1"),),
+    )
+    engine = SymPyEngine()
+    admitted = derived_rhs(engine, "nitrogen-balance")
+    withdrawal = derived_rhs(engine, "carrier-share")
+    # Nitrogen first. All four synthetic components share one dry volume basis.
+    stocks = (2, 1, Rational(1, 2), Rational(1, 2))
+    total = sum(stocks)
+    for volume, fraction in [
+        (0, Rational(1, 4)),
+        (4 * log(2), Rational(1, 4)),
+        (8 * log(2), Rational(1, 2)),
+        (4 * log(2), 0),
+    ]:
+        flushed = total * (1 - exp(-volume / total))
+        assert 0 <= flushed <= min(total, volume)
+        fractions = (fraction, Rational(1, 4), Rational(1, 4), Rational(1, 2) - fraction)
+        expired, ending = [], []
+        for stock, share in zip(stocks, fractions, strict=True):
+            # CarrierShare with a homogeneous donor, applied to the opening stock.
+            donor = {"stock": stock, "fraction": 1, "volume": total, "draw": flushed}
+            old = engine.substitute(withdrawal, donor).sympy_expr
+            out = old + (volume - flushed) * share
+            left = stock - old + flushed * share
+            assert min(out, left) >= 0
+            assert simplify(out + left - stock - volume * share) == 0
+            expired.append(out)
+            ending.append(left)
+        assert simplify(sum(expired) - volume) == 0 and sum(ending) == total
+        if not volume:
+            assert not any(expired) and tuple(ending) == stocks
+        if not fraction:
+            assert ending[0] + expired[0] == stocks[0]
+            continue
+        inputs = {
+            "opening": stocks[0],
+            "ending": ending[0],
+            "expired": expired[0],
+            "fraction": fraction,
+        }
+        recovered = engine.substitute(admitted, inputs).sympy_expr
+        assert simplify(recovered - volume) == 0
+        if stocks[0] == ending[0]:
+            assert simplify(expired[0] / fraction - volume) == 0
+        else:
+            assert flushed == 2 and ending[0] == Rational(3, 2)
+            assert expired[0] == Rational(1, 2) + log(2)
+            assert simplify(expired[0] / fraction - volume) == 2
+
+
+def test_nitrogen_balance_is_singular_without_inlet_nitrogen() -> None:
+    engine = SymPyEngine()
+    admitted = derived_rhs(engine, "nitrogen-balance")
+    task = json.loads((EXAMPLES / "nitrogen-balance.json").read_text())
+    lhs, rhs = task["base_formulas"][0].split("=")
+    residual = engine.parse(
+        f"({lhs}) - ({rhs})",
+        MathContext(assumptions={key: {} for key in [*task["given"], "admitted"]}),
+    )
+    assert residual.is_valid
+    # At f=0 the balance loses its dependence on volume, even if inconsistent.
+    zero = {"opening": 2, "ending": 1, "expired": 1, "fraction": 0}
+    assert engine.substitute(residual, zero).sympy_expr == 0
+    assert engine.substitute(residual, {**zero, "expired": 2}).sympy_expr == -1
+
+    tiny = Rational(1, 10**12)
+    receipt = {**zero, "fraction": tiny, "expired": 1 + tiny}
+    assert engine.substitute(residual, {**receipt, "admitted": 1}).sympy_expr == 0
+    assert engine.substitute(admitted, receipt).sympy_expr == 1
+    perturbed = {**receipt, "expired": 1 + 2 * tiny}
+    assert engine.substitute(admitted, perturbed).sympy_expr == 2
+
+    # A single final fraction cannot represent two different inlet mixtures.
+    delivered = 1 * Rational(1, 4) + 3 * Rational(1, 2)
+    aggregate = {"opening": 2, "ending": 2, "expired": delivered}
+    assert engine.substitute(admitted, {**aggregate, "fraction": Rational(1, 2)}).sympy_expr != 4
+    assert engine.substitute(admitted, {**aggregate, "fraction": delivered / 4}).sympy_expr == 4

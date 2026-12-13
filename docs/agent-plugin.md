@@ -239,6 +239,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | M11 [輸運後的 CO 重分配](../examples/formal/heme-redistribution.json)，反應前已結合 CO 量 B、溶解 CO 量 F、未被 CO 占用的可用位點 U，以及反應後的空位 U′ 都按每 L 全血的 mmol 計。條件係數 g ≥ 0（L/mmol） | 令 Q = B + F、A = B + U，從同一平衡狀態的 M8 可行根 x 求 U′ = A − x。淨結合量 δ = (gFU − B) / [1 + g(F + U′)]。g = 0 時 δ = −B | 僅作池內重分配。B、F、U 分別變為 B + δ、F − δ、U − δ。須先核對末空位，才有 −B ≤ δ ≤ min(F,U)。例如 B = 0、F = 1、U = 3、g = 1，誤傳 U′ = 0 會得 δ = 3/2，超過溶解庫 |
 | M12 [單一血批與有限氣室](../examples/formal/heme-perfusion.json)，分流前血量 V（L）、旁路比例 s ∈ [0,1]。入口結合與溶解 CO 濃度為 B、F，接觸支出口為 x、d，均為 mmol/L | 只有 v = V(1 − s) 通過接觸支。整批淨入血量 J = v(x − B) + v(d − F)，單位 mmol。旁路保留原組成。零流或全旁路直接取 J = 0，無需出口樣本 | v > 0 時，以氣室初量 G（mmol）、容量 K 與整步接觸量 D（mmol/mmHg）各除以 v 代入 M9，再乘 v 得 J。核對 −v(B + F) ≤ J ≤ G、氣室末量 G − J。對同單位的 K、D 可沿用 A4 的實數式 KD/(K + D) |
 | M13 [輸運後的接收池結算](../examples/formal/heme-settlement.json)，T 是已含泵入量 P 的動脈庫，M 是同一批接觸後混回旁路的實量。三者皆為非負 mmol | 候選餘量 R = T + M − P。與 [M5](../examples/formal/atp-recovery.json) 的 Lean 匯出逐字相同，M、P、T 依序對應 glycolytic、hydrolysis、oxidative。只重用有號等式 | 若開步量 Q、排出量 L 滿足 T = Q + P − L，則 R ≥ 0 等價於 L ≤ Q + M。任一形態的候選量為負就拒絕整步。不得截斷成零或重計氣室交換 |
+| M14 [暫態氮平衡](../examples/formal/nitrogen-balance.json)，B、A 為期初和期末氮量，E 為實際呼出的氮量，單位均為 mL STPD。假設氮無其他去向，入口氮分率 f 固定 | 由 B + Vf = E + A 反推吸入乾氣總量 V = (E + A − B)/f。須滿足 0 < f ≤ 1、E + A ≥ B。只有 A = B 時才可直接使用 E/f | f = 0 時仍可正向計算。若 B = E + A，單靠氮平衡無法辨識 V，否則無解。f 很小時以未除以 f 的收支式核對實際進出量。分段改變組成時應逐段累計 Vᵢ fᵢ |
+
+M14 的[合成選測](../tests/test_physiology_exports.py)將四種乾氣視為均勻混合。步初乾氣總量 D = 4，等量流入、流出 V = 4 ln(2)，排出的舊氣量 x = D(1 − exp(−V/D)) = 2。取 B = 2、f = 1/4，則 A = 3/2、E = 1/2 + ln(2)。忽略庫存變化會多報 2 mL。此處的 Haldane 轉換只檢查乾氣氮收支，未涵蓋氮溶解、多區交換或血液氧合對二氧化碳攜帶的影響。
 
 M13 的[合成反例](../tests/test_physiology_exports.py)以精確分數核對一次三池 RK4 輸運。各階段皆非負，P = 152/1920、T = 117/1920 mmol。沿用 M9 和 M12，接觸後 M = 32/1920 mmol，氣室取得 120/1920 mmol，合計守恆。動脈庫卻只剩 −3/1920 mmol，因為本步已排走 35/1920 mmol。此項檢查只判斷單步替換能否成立，未驗證積分收斂。
 
