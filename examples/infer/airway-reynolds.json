@@ -1,9 +1,0 @@
-{
-  "constraints": {
-    "densityMinimum":{"terms":{"rho":"5"},"op":">=","rhs":"4"},
-    "densityMaximum":{"terms":{"rho":"5"},"op":"<=","rhs":"8"},
-    "fixedFlowGeometryAndViscosity":{"terms":{"re":"1","rho":"-3125"},"op":"=","rhs":"0"},
-    "fixedRohrerDrop":{"terms":{"dp":"1"},"op":"=","rhs":"2"}
-  },
-  "claim":{"terms":{"re":"1"},"op":">","rhs":"3750"}
-}

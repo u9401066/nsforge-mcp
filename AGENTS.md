@@ -90,3 +90,7 @@ Success = the amount the AI computes by hand approaches zero.
 
 - 名稱、作者、授權或套件版本改動時同步 CITATION.cff、CITATION.bib 和 CITING.md。引用時記錄實際使用的完整 Git SHA。DOI、ORCID 只填已確認的識別碼。
 - 新增研究結果要分別記錄軟體、文獻或資料、數學前提與驗證範圍。保留第三方授權，不公開病例、受限資料或私人相依清單。
+
+## Application boundary
+
+Keep domain-specific research inputs, model regressions and study protocols in the consuming project. Preserve immutable historical references. For a solver defect, reduce the problem to a portable fixture and add that regression here. Do not append a study log to the agent skill or require a checkout of a consumer.

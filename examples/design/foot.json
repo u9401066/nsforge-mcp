@@ -1,7 +1,0 @@
-{
-  "model": "linear_state_differences",
-  "variables": ["vascular", "clock", "device"],
-  "observations": {"foot": {"vascular": "1", "clock": "1", "device": "1"}},
-  "target": {"vascular": "1"},
-  "candidates": {"sync": {"clock": "1"}, "calibration": {"device": "1"}}
-}

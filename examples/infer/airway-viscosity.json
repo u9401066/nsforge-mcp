@@ -1,9 +1,0 @@
-{
-  "constraints": {
-    "densityMinimum":{"terms":{"rho":"5"},"op":">=","rhs":"4"},
-    "densityMaximum":{"terms":{"rho":"5"},"op":"<=","rhs":"8"},
-    "viscosityMinimum":{"terms":{"u":"1"},"op":">=","rhs":"15"},
-    "viscosityMaximum":{"terms":{"u":"1"},"op":"<=","rhs":"25"}
-  },
-  "claim":{"terms":{"rho":"50","u":"-3"},"op":">","rhs":"0"}
-}

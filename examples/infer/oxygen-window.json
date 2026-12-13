@@ -1,9 +1,0 @@
-{
-  "constraints": {
-    "siteNonnegative": {"terms":{"a":"1"}, "op":">=", "rhs":"0"},
-    "restNonnegative": {"terms":{"b":"1"}, "op":">=", "rhs":"0"},
-    "sameWindow": {"terms":{"a":"1","b":"1"}, "op":"=", "rhs":"5"},
-    "rateToAmount": {"terms":{"q":"1","a":"-240"}, "op":"=", "rhs":"0"}
-  },
-  "claim": {"terms":{"q":"1"}, "op":">=", "rhs":"240"}
-}

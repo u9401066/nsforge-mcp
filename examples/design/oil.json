@@ -1,8 +1,0 @@
-{
-  "model":"positive_monomials",
-  "variables":["oilA","oilB","macA","macB","pressureA","pressureB","partialA","partialB"],
-  "laws":{"first":{"partialA":"1","macA":"-1","pressureA":"-1"},"second":{"partialB":"1","macB":"-1","pressureB":"-1"}},
-  "observations":{"oilGasA":{"oilA":"1"},"oilGasB":{"oilB":"1"},"fractionA":{"macA":"1"},"fractionB":{"macB":"1"}},
-  "target":{"oilB":"1","partialB":"1","oilA":"-1","partialA":"-1"},
-  "candidates":{"pressureRatio":{"pressureB":"1","pressureA":"-1"},"pressureFirst":{"pressureA":"1"},"pressureSecond":{"pressureB":"1"},"inverseFractionRatio":{"macA":"1","macB":"-1"}}
-}

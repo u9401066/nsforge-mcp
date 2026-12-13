@@ -1,8 +1,0 @@
-{
-  "model":"positive_monomials",
-  "variables":["r","ceq","drop","flow"],
-  "laws":{"resistance":{"drop":"1","flow":"-1","r":"-1"}},
-  "observations":{"decayTime":{"r":"1","ceq":"1"},"pressureDrop":{"drop":"1"}},
-  "target":{"r":"1"},
-  "candidates":{"compliance":{"ceq":"1"},"forwardFlow":{"flow":"1"},"decayRate":{"r":"-1","ceq":"-1"}}
-}

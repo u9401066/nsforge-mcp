@@ -1,9 +1,0 @@
-{
-  "constraints": {
-    "forceAtCeiling":{"terms":{"a":"2"},"op":">=","rhs":"1"},
-    "linearMin":{"terms":{"a":"4"},"op":">=","rhs":"1"},
-    "linearMax":{"terms":{"a":"4"},"op":"<=","rhs":"3"},
-    "voltage":{"terms":{"e":"1","a":"-4"},"op":"=","rhs":"-1"}
-  },
-  "claim":{"terms":{"a":"8"},"op":">=","rhs":"5"}
-}

@@ -1,8 +1,0 @@
-{
-  "model":"linear_state_differences",
-  "variables":["qrs","jt","ejected"],
-  "laws":{},
-  "observations":{"qt":{"qrs":"1","jt":"1"},"qrsWidth":{"qrs":"1"}},
-  "target":{"ejected":"1"},
-  "candidates":{"jtDirect":{"jt":"1"},"forwardVolume":{"ejected":"1"}}
-}

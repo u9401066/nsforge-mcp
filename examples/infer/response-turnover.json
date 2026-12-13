@@ -1,9 +1,0 @@
-{
-  "constraints": {
-    "positiveTau":{"terms":{"tau":"1"},"op":">","rhs":"0"},
-    "priorMin":{"terms":{"y":"1"},"op":">=","rhs":"0"},
-    "priorMax":{"terms":{"y":"1","tau":"-1"},"op":"<=","rhs":"0"},
-    "firstDecay":{"terms":{"y":"16","tau":"-4"},"op":"=","rhs":"1"}
-  },
-  "claim":{"terms":{"tau":"2"},"op":">=","rhs":"1"}
-}
