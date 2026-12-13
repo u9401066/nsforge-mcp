@@ -1,0 +1,39 @@
+{
+  "name": "line_precipitate",
+  "goal": "Find the retained solid increment in an ideally mixed fixed-volume aqueous line after one finite contact interval. Excess is computed from available mass and the total pre-outflow volume at a given solubility.",
+  "given": {
+    "excess": "umol",
+    "displacement": "1",
+    "exposure": "1"
+  },
+  "unknowns": [
+    "solid"
+  ],
+  "assumptions": [
+    "excess >= 0",
+    "displacement >= 0",
+    "exposure >= 0"
+  ],
+  "base_formulas": [
+    "solid*(1+displacement+exposure) = exposure*excess"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "exposure*excess/(1+displacement+exposure)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "exposure",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol"
+  }
+}

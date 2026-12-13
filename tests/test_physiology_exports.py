@@ -1658,3 +1658,45 @@ def test_line_delivery_offset_tracks_inventory_across_supply_and_washout() -> No
             cumulative += actual
             assert cumulative == initial - closing
             opening = closing
+
+
+def test_line_precipitate_balances_retained_solid_and_one_mixed_withdrawal() -> None:
+    replay(
+        "line-precipitate",
+        "umol",
+        ["displacement", "excess", "exposure"],
+        "ad443dcf12249135981abe19531ddafc89ca2881a8ba25bf4d1ce078e10988ca",
+        boundaries=(("exposure", "0"),),
+    )
+    engine = SymPyEngine()
+    precipitate = derived_rhs(engine, "line-precipitate")
+    removal = derived_rhs(engine, "saturable-pass")
+    delivery = derived_rhs(engine, "delivery-offset")
+    volume = 2
+    for available, limit in [(0, 1), (3, 1), (3, 0)]:
+        for exposure in [0, 1, 5]:
+            previous = available
+            for displaced in [0, 2, 4, 6]:
+                d = Rational(displaced, volume)
+                excess = max(available - (1 + d) * limit, 0)
+                inputs = {"displacement": d, "excess": excess, "exposure": exposure}
+                solid = engine.substitute(precipitate, inputs).sympy_expr
+                # Use only the dimensionless ratios from unit-stock M2 and E.8 examples.
+                terms = {"available": 1, "drive": exposure, "load": 1 + d}
+                assert solid == excess * engine.substitute(removal, terms).sympy_expr
+                assert 0 <= solid <= min(excess, previous)
+                previous = solid
+                line = {"opening": 1, "supplied": 0, "volume": volume, "displaced": displaced}
+                outlet = (available - solid) * engine.substitute(delivery, line).sympy_expr
+                dissolved = (available - solid) / (1 + d)
+                assert outlet == d * dissolved
+                assert solid == exposure * max(dissolved - limit, 0)
+                assert dissolved + outlet + solid == available
+                if excess > 0:
+                    assert solid < excess
+                    assert solid * (1 + d) / (excess - solid) == exposure
+                else:
+                    assert solid == 0
+                if (available, limit, d, exposure) == (3, 1, 1, 1):
+                    assert solid == Rational(1, 3)
+                    assert dissolved == outlet == Rational(4, 3)
