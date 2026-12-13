@@ -48,7 +48,7 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
     solute_digest = "7b2a127c000972d09af8d68d866ac5ff31548daee03e9cfed247400c28846650"
-    solute, bicarbonate = [
+    solute, bicarbonate, citrate = [
         replay(
             name,
             "mmol",
@@ -56,7 +56,7 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
             solute_digest,
             boundaries=(("fraction", "0"), ("fraction", "1")),
         )
-        for name in ("renal-solute", "urinary-bicarbonate")
+        for name in ("renal-solute", "urinary-bicarbonate", "urinary-citrate")
     ]
     flow = replay(
         "supply-split",
@@ -86,7 +86,7 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         "0bd62900f563d23c6a5435b9b6714e18a88082eb0f99e5a1f3f73a5a4858cac8",
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
-    assert water == solute == bicarbonate == flow == resistance == insulin == upper
+    assert water == solute == bicarbonate == citrate == flow == resistance == insulin == upper
 
 
 def test_thermal_window_relative_bias() -> None:
@@ -534,4 +534,24 @@ def test_window_area_at_zero_drift() -> None:
         ["moment", "observed", "rate"],
         "8a647d35f3d64caad230603e4ce8359a85987fa8558f9509367f19321c197f79",
         boundaries=(("rate", "0"),),
+    )
+
+
+def test_signed_citrate_charge_at_zero_citrate() -> None:
+    replay(
+        "citrate-charge",
+        "mmol/L",
+        ["calcium", "citrate", "magnesium"],
+        "1cdd17c24990bd8be8aed1d2572ed2d0dec3ad85fa1396c24e3a224afe816d82",
+        boundaries=(("citrate", "0"),),
+    )
+
+
+def test_citrate_pairing_at_full_binding() -> None:
+    replay(
+        "citrate-pair",
+        "mmol/L",
+        ["paired", "total"],
+        "096ba2324a983412439a7fa9db37afc051c1fb37750e88ed4e7b2762aa8e5c0e",
+        boundaries=(("paired", "total"),),
     )

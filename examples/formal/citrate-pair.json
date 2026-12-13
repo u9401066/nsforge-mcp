@@ -1,0 +1,38 @@
+{
+  "name": "citrate_pair",
+  "goal": "Recover uncomplexed citrate concentration after 1:1 calcium pairing for separate transport of free and paired species",
+  "given": {
+    "total": "mmol/L",
+    "paired": "mmol/L"
+  },
+  "unknowns": [
+    "unpaired"
+  ],
+  "assumptions": [
+    "total >= 0",
+    "paired >= 0",
+    "paired <= total"
+  ],
+  "base_formulas": [
+    "unpaired + paired = total"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "total-paired"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "paired",
+        "at": "total",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "citrate_charge",
+  "goal": "Compute signed charge concentration in mmol of elementary charge per litre from total divalent calcium and magnesium and trivalent citrate at fixed valences",
+  "given": {
+    "calcium": "mmol/L",
+    "magnesium": "mmol/L",
+    "citrate": "mmol/L"
+  },
+  "unknowns": [
+    "charge"
+  ],
+  "assumptions": [
+    "calcium >= 0",
+    "magnesium >= 0",
+    "citrate >= 0"
+  ],
+  "base_formulas": [
+    "charge + 3*citrate = 2*(calcium+magnesium)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "2*(calcium+magnesium)-3*citrate"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "citrate",
+        "at": "0",
+        "expected": "2*(calcium+magnesium)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

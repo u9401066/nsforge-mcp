@@ -1,0 +1,46 @@
+{
+  "name": "urinary_citrate",
+  "goal": "Compute urinary excretion of one filtered citrate species in mmol with independently supplied fractional reabsorption",
+  "given": {
+    "filtered": "mmol",
+    "fraction": "1"
+  },
+  "unknowns": [
+    "excreted"
+  ],
+  "assumptions": [
+    "filtered >= 0",
+    "fraction >= 0",
+    "fraction <= 1"
+  ],
+  "base_formulas": [
+    "excreted + fraction*filtered = filtered"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "filtered*(1-fraction)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "0",
+        "expected": "filtered"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "1",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

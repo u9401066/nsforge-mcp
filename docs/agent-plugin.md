@@ -187,6 +187,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | H5 [浴槽熱交換](../examples/formal/bath-exchange.json)，exposure ≥ 0，prior、target 皆非負（K） | current = (prior + exposure × target) / (1 + exposure)。零接觸保留原溫度 | 第一次以熱容量比混合入口和膜內血液。第二次以浴槽溫度為目標，接觸量為熱導乘時間再除以混合熱容量。單步界未驗證累積能量平衡 |
 | X1 [凝血因子 X 活化](../examples/formal/calcium-activation.json)，available ≥ 0（nmol），drive ≥ 0、load > 0（無因次） | activated = available × drive / (load + drive)。零驅動時沒有新增 Xa | 固定 load = 1 和當步游離鈣訊號，drive 為活化速率乘步長。此式未計鈣消耗或 Xa 抑制 |
 | W3 [傷口封閉比例](../examples/formal/wound-seal.json)，dt ≥ 0（秒），entry、recovery ≥ 0（每秒），prior ∈ [0, 1] | 沿用 N1 的隱式兩態式，零步長保留原比例 | entry 是封閉形成率，recovery 是再開啟率。比例本身不能推得纖維蛋白量或實際失血量 |
+| C4 [檸檬酸鹽電荷](../examples/formal/citrate-charge.json)，calcium、citrate、magnesium 為非負總濃度（mmol/L） | charge = 2 × (calcium + magnesium) − 3 × citrate。無檸檬酸鹽時只剩兩種二價陽離子的貢獻 | 以固定價態 +2、−3、+2 計算有號的 mmol 基本電荷/L。若按總量計算，不可再加一次 CaCit⁻ 的電荷。未含其他離子、質子化或 pH 預測 |
+| C5 [檸檬酸鈣配對](../examples/formal/citrate-pair.json)，0 ≤ paired ≤ total（mmol/L） | unpaired = total − paired。全部配對時未配對量為零 | 一比一配對量由外部給定。移出複合物時，鈣與檸檬酸鹽必須扣除相同莫耳量。仍需獨立核對可用鈣與結合條件 |
+| R5 [尿中檸檬酸鹽](../examples/formal/urinary-citrate.json)，filtered ≥ 0（mmol），fraction ∈ [0, 1] | excreted = filtered × (1 − fraction)。零回收時全排，完全回收時無排出 | 未配對 Cit 與 CaCit 各自提供濾過量及回收比例。共同的鈉、水量與各自供體需要另外檢查。腎外清除另計 |
+
+C5 與 R2 都以總量減去已分配量。C5 的 Lean 參數順序為 paired、total，對應 R2 的第二、第一參數。C5 的濃度須按實際轉移體積換算為物質量後，才可與 R5 的排泄量對照。
 
 M3 和 P3 皆用 mg 計藥量，但前者容量用 mL，後者用 L。H5、X1、W3 分別重用 C2、M2、N1 的 Lean 定義。下游仍需核對各題的參數、單位及輸出名稱。
 
@@ -208,7 +213,7 @@ E1 與 V1 的 Lean 定義相同，事件每秒和呼吸每分鐘的語意及時�
 
 V2 的份額和 L1 的肺區開放比例共用完全相同的 `formal.model_sha256` 與 Lean 定義。兩者的問題、驗收條件及觀測量仍不同，交接時須另保留各自的 `input_digest`。
 
-R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。V2 的容積式也可代入 `available`、`fraction`、`upper`。R3 共用 R1 的溶質模型摘要，兩題以輸入摘要區分。選測逐字比對七份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
+R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。V2 的容積式也可代入 `available`、`fraction`、`upper`。R3、R5 共用 R1 的溶質模型摘要，三題以輸入摘要區分。選測逐字比對八份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 
