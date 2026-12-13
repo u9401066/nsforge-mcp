@@ -1,0 +1,41 @@
+{
+  "constraints": {
+    "radiusLow": {
+      "terms": {
+        "radiusUm": "1"
+      },
+      "rhs": "50",
+      "op": ">="
+    },
+    "radiusHigh": {
+      "terms": {
+        "radiusUm": "1"
+      },
+      "rhs": "200",
+      "op": "<="
+    },
+    "firstPressure": {
+      "terms": {
+        "radiusUm": "200",
+        "tensionMilliNewtonPerM": "-2000"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "referenceRadius": {
+      "terms": {
+        "secondPressurePa": "100",
+        "tensionMilliNewtonPerM": "-2000"
+      },
+      "rhs": "0",
+      "op": "="
+    }
+  },
+  "claim": {
+    "terms": {
+      "secondPressurePa": "1"
+    },
+    "rhs": "200",
+    "op": ">"
+  }
+}

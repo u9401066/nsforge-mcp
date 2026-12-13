@@ -200,6 +200,13 @@ In this [closed synthetic interval](../examples/infer/inhibition-extents.json), 
 
 [Exact checks](../tests/test_inhibition_extents.py) reproduce all eight endpoint amounts with three different sets of rates over one explicit 0.25 s step. With dissociation, the same endpoints constrain `on − off = cat`. Even measuring `on = 1` leaves the answer open until the reverse transfer is constrained. The comparison covers model equivalents in one discrete step. Continuous kinetics and patient-specific rates require independent data.
 
+### Do pressure and volume identify spherical interfaces?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/interface-pressure.json`.
+The [synthetic setup](../examples/infer/interface-pressure.json) assumes one uniform gas–liquid interface per sphere. Static hemisphere force balance gives Pr = 2000γ with gas-minus-liquid pressure P in Pa, radius r in µm and tension γ in mN/m. At P₁ = 200 Pa and 50 ≤ r₁ ≤ 200, hold γ fixed on an independent interface of radius 100 µm. The linear problem gives 100 ≤ P₂ ≤ 400 Pa and leaves P₂ > 200 undecided.
+
+The [exact checks](../tests/test_interface_pressure.py) separately impose N equal spheres with M = Nr₁³ = 8,000,000 µm³. Their total volume is 4πM/3 µm³. At P₂ = 100, 200 and 400 Pa the counts are 64, 8 and 1. A reading of 300 Pa passes the linear constraints but requires 64/27 spheres, so it fails the integer check. If tension changes, the second pressure need not identify the first radius. The calculation provides no airway opening threshold.
+
 ### Does the pressure drop determine the Reynolds number?
 
 Run both synthetic checks from the project root.
