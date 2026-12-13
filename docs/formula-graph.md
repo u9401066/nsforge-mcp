@@ -80,3 +80,23 @@ sed -n '3p' "$f" | uv run --locked nsforge derive
 | shift (alpha, ne, ni, ve, vi) | `15b8bb1b352c396b4d8293717455d10f58776be6a0a8452abff2013a050b1f5a` | `38dc03734da555bbd91aa7a5f95e18b24469d15122c0a089a2d62bda3a73c8e2` |
 
 [回歸測例](../tests/test_tissue_water.py) 用精確有理數重播正向、反向、等張及零步長。兩種驗算參考都來自同一模型。工具保留各式的 Lean 定義供下游核對，標為 unchecked。跨步前提、浮點誤差、時間常數與粒子量的選取及臨床效度仍須分別審查。
+
+## 等體積、固定水量的 Gibbs–Donnan 平衡
+
+[四式範例](../examples/graph/donnan.jsonl)假設理想稀溶液、兩側各 v L，只允許單價陽、陰離子通過。所有濃度均為 mmol/L。內側不可透負電荷的當量大小為 Xv，其中 `fixed = X ≥ 0`。兩庫可透陰離子合計 Tv，其中 `salt = T > 0`。若另有陽離子總量，先核對它等於 (T+X)v，並確認 v > 0。圖只接收 T、X，無法自行檢查第三筆庫存。
+
+```sh
+uv run --locked nsforge graph --store donnan.sqlite3 < examples/graph/donnan.jsonl
+uv run --locked nsforge inspect --store donnan.sqlite3 --schedule
+```
+
+兩側各自電中性。外側每種離子濃度皆為 y，內側陰、陽離子分別為 a、c。等濃度積條件是 ac = y²。令 D = 2T+X，四列按序給出下列結果。
+
+| 輸出 | 推導依據 | 等價式 |
+|---|---|---|
+| `outside` | (T−y)(T−y+X) = y²，消去平方項後 D > 0 保證唯一解 | y = T(T+X)/D |
+| `coion` | ac = y² 兩邊同加 ay，得 a(T+X) = Ty | a = T²/D |
+| `counterion` | 內側電中性 c = a+X | c = (T+X)²/D |
+| `excess` | (a+c)²−(2y)² = (c−a)²，兩個總濃度相加為 D | a+c−2y = X²/D |
+
+以 T=120、X=60 重播，外側各 72，內側陰離子 48、陽離子 108，兩邊乘積均為 5184。可透粒子濃度內側多 12 mmol/L。X=0 時兩側相等。[分數測例](../tests/test_donnan.py)用原乘積式二分夾根，並驗收兩種庫存與無效輸入。排程避開大 X 時的 T−y 與小 X 時的 a+c−2y 相減消去，未保證浮點溢位或下溢安全。不可由固定電荷當量直接推算不可透粒子數，也不能據此推論水流或膠體滲透壓。
