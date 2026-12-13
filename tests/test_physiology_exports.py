@@ -1885,3 +1885,58 @@ def test_source_capacity_needs_a_certified_radical_and_is_not_delivery() -> None
         drop = droop * flow + flow**2
         assert 0 <= drop <= 8
         assert (drop == 8) == (flow == limit)
+
+
+def test_labelled_share_is_not_the_actual_fresh_mixture_margin() -> None:
+    replay(
+        "source-margin",
+        "mL",
+        ["air", "direct", "first", "fraction", "second", "swap", "target", "vapour"],
+        "47669545c0a97275379ab5d3d830ca215f932ea9e8d7938763fb4b39f403ec98",
+        boundaries=(("swap", "0"),),
+    )
+    engine = SymPyEngine()
+    margin = derived_rhs(engine, "source-margin")
+    fraction = Rational(1, 3)
+    for first, offered, target in [
+        (0, 3, Rational(1, 2)),
+        (2, 3, Rational(2, 3)),
+        (2, 1, Rational(1, 2)),
+        (2, 3, Rational(1)),
+    ]:
+        second = min(offered, first * (1 - target) / target)
+        labelled = first - target * (first + second)
+        assert 0 <= second <= offered and labelled >= 0
+        assert second == offered or labelled == 0
+        for swap in (0, 1):
+            oxygen, other = (second, first) if swap else (first, second)
+            assert min(oxygen, other) >= 0 and oxygen + other == first + second
+            for air, direct, vapour in [(0, 0, 0), (0, 0, 1), (3, 2, 1)]:
+                inputs = {
+                    "first": first,
+                    "second": second,
+                    "swap": swap,
+                    "air": air,
+                    "fraction": fraction,
+                    "direct": direct,
+                    "vapour": vapour,
+                    "target": target,
+                }
+                actual = engine.substitute(margin, inputs).sympy_expr
+                total = first + second + air + direct + vapour
+                oxygen_total = oxygen + direct + fraction * air
+                assert actual == oxygen_total - target * total
+                assert (
+                    actual
+                    == labelled
+                    + swap * (second - first)
+                    + (fraction - target) * air
+                    + (1 - target) * direct
+                    - target * vapour
+                )
+                if total == 0:
+                    assert actual == 0  # No fraction is defined for an empty parcel.
+                else:
+                    assert (actual >= 0) == (oxygen_total / total >= target)
+                if first == 2 and second == 1 and labelled == 0 and air == direct == 0:
+                    assert (actual < 0) == bool(swap or vapour)
