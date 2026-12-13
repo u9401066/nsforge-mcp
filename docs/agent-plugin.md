@@ -128,6 +128,13 @@ The [synthetic example](../examples/infer/regional-oxygen.json) uses mL of O₂ 
 
 An independent measurement of net oxygen transfer into muscle gives `m + d = 6`. Both `(m, o, d) = (5, 21, 1)` and `(4, 22, 2)` fit, so `m = 5` is `underdetermined`. Measuring `d = 1` supports the claim. With a release of one unit (`d = −1`), consumption is 7. A model that assumes constant local stores supplies no independent evidence for `d = 0`.
 
+### Does total oxygen delivery establish a site's minimum average rate?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/oxygen-window.json`.
+In this [synthetic window](../examples/infer/oxygen-window.json), one site receives `a` and all other sites receive `b` mL of O₂ at STPD over the same 0.25 s. Count each delivery once. Both amounts are nonnegative and `a + b = 5`. The site's average delivery rate is `q = 240a` mL/min.
+
+The claim `q ≥ 240` is `underdetermined`. A site amount of 1 meets the synthetic threshold exactly. An amount of 239/240 gives 239 mL/min and a window shortfall of 1/240 mL. Measure the site's delivery over the complete window to resolve the claim. Uptake cannot substitute for delivery, and the average cannot establish instantaneous adequacy or clinical injury.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
