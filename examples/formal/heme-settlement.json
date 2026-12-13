@@ -1,0 +1,39 @@
+{
+  "name": "heme_settlement",
+  "goal": "Find the candidate arterial carbon monoxide amount after replacing the previously pumped amount with the mixed post-contact parcel. Reject if remaining is negative. All amounts are mmol.",
+  "given": {
+    "transported": "mmol",
+    "mixed": "mmol",
+    "pumped": "mmol"
+  },
+  "unknowns": [
+    "remaining"
+  ],
+  "assumptions": [
+    "transported >= 0",
+    "mixed >= 0",
+    "pumped >= 0"
+  ],
+  "base_formulas": [
+    "remaining + pumped = transported + mixed"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "transported+mixed-pumped"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "pumped",
+        "at": "0",
+        "expected": "transported+mixed"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

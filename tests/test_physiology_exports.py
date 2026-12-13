@@ -696,13 +696,20 @@ def test_nonmuscle_demand_vanishes_at_full_muscle_share() -> None:
     )
 
 
-def test_signed_atp_storage_change() -> None:
-    replay(
+def test_heme_settlement_reuses_only_the_signed_atp_storage_identity() -> None:
+    atp = replay(
         "atp-recovery",
         "mmol",
         ["glycolytic", "hydrolysis", "oxidative"],
         "ddd608c30bd9eaa5b06a57a289920d0597528a19f25f54b5cea84aa7e5fb998c",
         boundaries=(("hydrolysis", "0"),),
+    )
+    assert atp == replay(
+        "heme-settlement",
+        "mmol",
+        ["mixed", "pumped", "transported"],
+        "3800991011164ac593746b6927a4987ede990038a642639d15e8d76279e26564",
+        boundaries=(("pumped", "0"),),
     )
 
 
@@ -2210,3 +2217,64 @@ def test_heme_perfusion_uses_only_exposed_volume_and_reconciles_each_form() -> N
             if volume == 2 and load == 5:
                 assert uptake == 2
                 assert volume * (occupied + dissolved - bound - free) == 4
+
+
+def test_heme_settlement_checks_the_recipient_even_when_the_four_stores_balance() -> None:
+    engine = SymPyEngine()
+    contact = derived_rhs(engine, "heme-contact")
+    perfusion = derived_rhs(engine, "heme-perfusion")
+    settlement = derived_rhs(engine, "heme-settlement")
+
+    # A -> V -> Z -> A. Each edge carries half a pool per step. No Hb.
+    volume, half = Rational(1, 10), Rational(1, 2)
+    start = (0, 0, Rational(1, 5))
+    stages = [start]
+    for elapsed in (half, half, 1):
+        a, v, z = stages[-1]
+        increments = (z - a, a - v, v - z)
+        stages.append(tuple(q + elapsed * half * d for q, d in zip(start, increments, strict=True)))
+    assert all(min(stage) >= 0 and sum(stage) == sum(start) for stage in stages)
+    drained, returned, pumped = (
+        half * (k1 + 2 * k2 + 2 * k3 + k4) / 6 for k1, k2, k3, k4 in zip(*stages, strict=True)
+    )
+    assert (pumped, drained, returned) == tuple(Rational(n, 1920) for n in (152, 35, 5))
+    transported = start[0] + pumped - drained
+    venous, central = start[1] + drained - returned, start[2] + returned - pumped
+    assert min(transported, venous, central) >= 0
+
+    # Initially empty chamber. Unit solubility makes dissolved concentration
+    # numerically equal to terminal blood pressure for these synthetic samples.
+    capacity = Rational(3, 4)
+    for mixed in (Rational(32, 1920), drained, pumped):
+        pressure = mixed / volume
+        gas_end = pumped - mixed
+        membrane = gas_end / (pressure - gas_end / capacity)
+        assert min(mixed, membrane, gas_end) >= 0
+        chamber = {
+            "gas": 0,
+            "capacity": capacity / volume,
+            "contact": membrane / volume,
+            "pressure": pressure,
+        }
+        parcel = {
+            "volume": volume,
+            "shunt": 0,
+            "bound": 0,
+            "free": pumped / volume,
+            "occupied": 0,
+            "dissolved": pressure,
+        }
+        uptake = engine.substitute(perfusion, parcel).sympy_expr
+        assert uptake == volume * engine.substitute(contact, chamber).sympy_expr == -gas_end
+        stock = {"mixed": mixed, "pumped": pumped, "transported": transported}
+        candidate = engine.substitute(settlement, stock).sympy_expr
+        assert candidate == transported + uptake == start[0] + mixed - drained
+        assert candidate + venous + central + gas_end == sum(start)
+        assert (candidate >= 0) == (pumped <= transported + mixed) == (drained <= start[0] + mixed)
+        if mixed < drained:
+            assert membrane == capacity and pressure == Rational(1, 6)
+            assert candidate == Rational(-3, 1920) < 0
+        elif mixed == drained:
+            assert candidate == 0
+        else:
+            assert membrane == 0 and candidate == transported

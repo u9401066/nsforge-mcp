@@ -238,6 +238,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | M10 [血基質競爭結合的局部響應](../examples/formal/heme-sensitivity.json)，取同一 M8 根 x、有效游離量 F = Q − x、空位 U = A − x（mmol/L）及 g ≥ 0（L/mmol） | 固定 M9 有效總量 Q 和可用位點 A，L = x / [1 + g(F + U)]（mmol/L）。g > 0 時 L 表示 x 對 log(g/g₀) 的局部響應，g₀ 為同單位正參考值 | 呼叫端須核對 x = gFU，才能使用 0 ≤ L ≤ min(x,F,U)。F 包含有效氣室項。g = 0 時 L 以連續延拓取零，不能取零的對數，此時 x 對 g 的右導數仍可非零 |
 | M11 [輸運後的 CO 重分配](../examples/formal/heme-redistribution.json)，反應前已結合 CO 量 B、溶解 CO 量 F、未被 CO 占用的可用位點 U，以及反應後的空位 U′ 都按每 L 全血的 mmol 計。條件係數 g ≥ 0（L/mmol） | 令 Q = B + F、A = B + U，從同一平衡狀態的 M8 可行根 x 求 U′ = A − x。淨結合量 δ = (gFU − B) / [1 + g(F + U′)]。g = 0 時 δ = −B | 僅作池內重分配。B、F、U 分別變為 B + δ、F − δ、U − δ。須先核對末空位，才有 −B ≤ δ ≤ min(F,U)。例如 B = 0、F = 1、U = 3、g = 1，誤傳 U′ = 0 會得 δ = 3/2，超過溶解庫 |
 | M12 [單一血批與有限氣室](../examples/formal/heme-perfusion.json)，分流前血量 V（L）、旁路比例 s ∈ [0,1]。入口結合與溶解 CO 濃度為 B、F，接觸支出口為 x、d，均為 mmol/L | 只有 v = V(1 − s) 通過接觸支。整批淨入血量 J = v(x − B) + v(d − F)，單位 mmol。旁路保留原組成。零流或全旁路直接取 J = 0，無需出口樣本 | v > 0 時，以氣室初量 G（mmol）、容量 K 與整步接觸量 D（mmol/mmHg）各除以 v 代入 M9，再乘 v 得 J。核對 −v(B + F) ≤ J ≤ G、氣室末量 G − J。對同單位的 K、D 可沿用 A4 的實數式 KD/(K + D) |
+| M13 [輸運後的接收池結算](../examples/formal/heme-settlement.json)，T 是已含泵入量 P 的動脈庫，M 是同一批接觸後混回旁路的實量。三者皆為非負 mmol | 候選餘量 R = T + M − P。與 [M5](../examples/formal/atp-recovery.json) 的 Lean 匯出逐字相同，M、P、T 依序對應 glycolytic、hydrolysis、oxidative。只重用有號等式 | 若開步量 Q、排出量 L 滿足 T = Q + P − L，則 R ≥ 0 等價於 L ≤ Q + M。任一形態的候選量為負就拒絕整步。不得截斷成零或重計氣室交換 |
+
+M13 的[合成反例](../tests/test_physiology_exports.py)以精確分數核對一次三池 RK4 輸運。各階段皆非負，P = 152/1920、T = 117/1920 mmol。沿用 M9 和 M12，接觸後 M = 32/1920 mmol，氣室取得 120/1920 mmol，合計守恆。動脈庫卻只剩 −3/1920 mmol，因為本步已排走 35/1920 mmol。此項檢查只判斷單步替換能否成立，未驗證積分收斂。
 
 M12 的[合成選測](../tests/test_physiology_exports.py)取 V = 2、s = 1/2、B = F = 0、x = d = 1。氣室初量 G = 5、K = D = 1，末血側分壓 1 mmHg，末氣側分壓 3 mmHg。只有 1 L 接觸，淨入血 2 mmol，誤用整批血量會得到 4 mmol。另一例 B = 0、F = 2、x = d = 1，結合增加與溶解減少相抵，淨交換為零。此式核對單批收支，出口須由同一接觸條件求得。它未驗證跨步輸運或臨床效度。
 
