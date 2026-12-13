@@ -158,6 +158,13 @@ In this [synthetic 0.25 s window](../examples/infer/sweat-loss.json), the airway
 
 With supplied Na, K and Cl concentrations of 50, 5 and 55 mmol/L of sweat water, the claim that sodium loss exceeds 0.3 µmol is `underdetermined`. Independent total losses of 10, 12 and 14 mg imply 0.2, 0.3 and 0.4 µmol of sodium respectively. Both 9 and 15 mg contradict the model. [Exact checks](../tests/test_sweat_loss.py) cover charge balance and concentration changes before cell exchange. The model excludes skin storage, other ions and sensible heat carried by liquid water.
 
+### Can the first and last readings locate peak sweat secretion?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/sweat-peak.json`.
+The [four complete 0.25 s windows](../examples/infer/sweat-peak.json) contain 16 mg in total, including 2 mg in each end window. The peak window average ranges from 24 to 48 mg/s. For a tie such as `(2,6,6,2)`, report the earliest peak window, starting at 0.25 s.
+
+The claim that the second window exceeds 8 mg is `underdetermined`. With `(2,0,12,2)` only the third exceeds 8 mg. To check whether any crossing is forced, cap both interior windows at 8 mg and test feasibility. The [exact examples](../tests/test_sweat_peak.py) also preserve total evaporation, runoff and sweat salt export under different peak timings. Recovering an instantaneous peak would require finer observations.
+
 ### Which region could supply a full loss window?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/regional-evaporation.json`.
