@@ -218,6 +218,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | R7 [尿鉀與共同氯量](../examples/formal/urinary-potassium.json)，bicarbonate、chloride、free、paired、potassium 均為同一步實際排出量（mmol），皆非負且 potassium ≤ chloride | sodium = chloride − potassium + bicarbonate + 3 × free + paired。鉀量等於氯量時，碳酸氫根與檸檬酸鹽仍可能帶走鈉 | free 是未配對的三價檸檬酸根，paired 是一比一配鈣後的單價陰離子量。按固定價態記帳。鈉鉀交換共用原有氯量，不重複扣氯 |
 | C9 [組織 KCl 同向轉運](../examples/formal/tissue-kcl.json)，細胞內鉀、氯量 a、b 與間質鉀、氯量 c、d 均為非負 mmol，N = a + b + c + d > 0。r = weight ∈ [0,1]，α = fraction ∈ [0,1) | D = r × a × b − (1 − r) × c × d，transfer = α × D / N（mmol）。正值代表兩種離子各從細胞移至間質相同的量，負值代表反向 | 固定細胞與間質體積 Vi、Ve > 0，r = Ve² / (Vi² + Ve²)。四庫全空時由呼叫端直接回傳零，避免除以零 |
 | R8 [濾過後的血漿母藥總濃度變化](../examples/formal/renal-parent.json)，母藥量 M ≥ 0（μmol），血漿量 V、濾過量 F、實際尿水量 W 均為 mL，0 ≤ W ≤ F ≤ V 且 W < V。游離比例 f、回收率 r ∈ [0,1] | 尿排母藥量 U = M × f × F × (1 − r) / V。Δ = (M − U) / (V − W) − M / V（μmol/mL）。M = 0 時 Δ = 0 | 只計單步濾過與回收，不含分泌。f 取自步前血漿的游離比例，不能用電中性分子比例代替。W = 0 時尿濃度無定義，呼叫端需排除無水卻有尿排母藥的組合 |
+| N5 [運動終板穩態電位移](../examples/formal/endplate-shift.json)，span = Erev − Vrest ≥ 0（mV），電導比 gain ≥ 0，有效開放比例 opening 與慢不可用比例 slow 均在 [0,1] | 令 w = gain × opening × (1 − slow)，由電流平衡 shift = w × (span − shift) 得 shift = span × w / (1 + w)（mV）。在開放比例及電導比固定時，慢不可用比例升高不會增加電位移 | 開放比例由外部提供。不可直接把實驗 EC50 當作單一結合位點的 Kd。此式只描述局部穩態電位 |
+
+N5 的[合成選測](../tests/test_physiology_exports.py)先以 entry = k × opening 更新 N1，再用新慢態求電位移。測例另取 h(V) = 1 / (1 + exp((V − Vhalf) / slope))，slope > 0，計算快通道相對可用率 q = h(Vrest + shift) / h(Vrest)。激動劑洗出後，電位可回到基線且 q = 1，慢態仍讓 q × (1 − slow) 低於 1。快通道曲線未納入 N5 匯出式，這組合成數值無法預測人體肌力。
 
 R8 的[合成選測](../tests/test_physiology_exports.py)將 μmol 和 mL 換成 mmol 和 L，沿用 P4 抽取游離母藥、R1 計算尿排量，再換回 μmol 核對收支。當 M > 0，比較 W 與 f × (1 − r) × F 即可判斷血漿總濃度的方向。尿水量大於此值時，即使母藥減少，濃度仍會升高。兩者相等時濃度不變，小於此值時濃度下降。此判準只適用於這個濾過子步。
 

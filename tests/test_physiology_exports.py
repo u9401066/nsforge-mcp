@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from sympy import Rational, simplify, sqrt
+from sympy import Rational, exp, simplify, sqrt
 
 from nsforge.application.derive import derive
 from nsforge.domain.entities import Expression
@@ -1199,3 +1199,42 @@ def test_renal_parent_total_concentration_can_rise_despite_excretion() -> None:
                 assert delta == 0
             else:
                 assert delta * (urine - threshold) > 0
+
+
+def test_endplate_voltage_can_recover_before_slow_availability() -> None:
+    replay(
+        "endplate-shift",
+        "mV",
+        ["gain", "opening", "slow", "span"],
+        "9657fc26ace6e1c81bf5ee5d3ce6d82d74894876022f238d78f95d9db686de6c",
+        boundaries=(("opening", "0"),),
+    )
+    engine = SymPyEngine()
+    step = derived_rhs(engine, "junction-state")
+    voltage = derived_rhs(engine, "endplate-shift")
+    for span, gain, slow in [(0, 2, 0), (8, 0, 0), (8, 2, 1)]:
+        inputs = {"span": span, "gain": gain, "slow": slow, "opening": 1}
+        assert engine.substitute(voltage, inputs).sympy_expr == 0
+
+    # Synthetic mV values. Only the current balance is part of the N5 export.
+    rest, half, slope = -8, -6, 2
+    baseline = 1 / (1 + exp(Rational(rest - half, slope)))
+    span, gain = 8, 2
+    prior, previous_shift = 0, span
+    for opening in [Rational(1, 2), Rational(1, 2), 0, 0]:
+        rates = {"prior": prior, "dt": 1, "entry": 2 * opening, "recovery": 1}
+        slow = engine.substitute(step, rates).sympy_expr
+        inputs = {"span": span, "gain": gain, "slow": slow, "opening": opening}
+        shift = engine.substitute(voltage, inputs).sympy_expr
+        assert 0 <= shift < span
+        assert shift == gain * opening * (1 - slow) * (span - shift)
+        fast = 1 / (1 + exp((rest + shift - half) / slope)) / baseline
+        if opening:
+            assert prior < slow < 1
+            assert 0 < shift < previous_shift
+            assert 0 < fast < 1
+        else:
+            assert 0 < slow < prior
+            assert shift == 0 and fast == 1
+            assert 0 < fast * (1 - slow) < 1
+        prior, previous_shift = slow, shift
