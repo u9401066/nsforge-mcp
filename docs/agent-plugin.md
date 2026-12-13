@@ -442,6 +442,12 @@ N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後�
 
 用 `uv run --locked --extra inference nsforge infer < examples/infer/dual-binding.json` 以[雙配體原式](../examples/infer/dual-binding.json)核對。h = 1/4 秒、koff = (1,4) 每秒、r = (1,1)，從 (F,B₁,B₂) = (1/2,1/2,0) 得 (6/17,8/17,3/17)。若錯用期初空位，(1/4,1/2,1/4) 仍守恆，卻違反 Bᵢ′ − Bᵢ = zᵢ(rᵢF′ − Bᵢ′)。[合成選測](../tests/test_binding_vacancy.py)另將兩者各自放到起初全空的單配體系統，第一步占有分別為 1/6 與 1/3，平衡占有都為 1/2。平衡讀值無法辨識解離速率。
 
+#### 已知總占有率能推知訊號嗎？
+
+用 `uv run --locked --extra inference nsforge infer < examples/infer/competitive-signal.json` 重播[合成競爭案例](../examples/infer/competitive-signal.json)。沿用 h = 1/4 秒與 r = (1,1)，兩者解離率都設為每秒 4，效能分別為 1、0。期初占有 x + y = 1/2，步末占有 u + v 必為 5/8，訊號 u 是否等於 7/16 仍未定。補測 x = 1/2 時得到支持，x = 0 時 u = 3/16，x = 3/4 則與期初總量矛盾。
+
+令 T 為總占有率，E 為效能加權占有率。本例每一步有 4T′ = T + 2，配比差 2E − T 每步減半，兩組訊號差從 1/4 降至第二步的 1/8。[異速對照](../tests/test_competitive_signal.py)改回上例的解離率後，兩組步末總量分別為 11/17 和 19/34，僅知期初總量已無法預測步末總量。這裡只檢驗固定外給游離濃度下的單一互斥位點，沒有推算下游受體反應。
+
 ### 訓練前的共同縮放檢查
 
 `formal.common_scale` 在所有輸入同乘一個正數的條件下，檢查輸出、代回原式與每個前提的齊次性。乘法加上次數、除法減去次數、`["pow", base, n]` 將次數乘 n，加減要求兩端同次。若無法確認前提在縮放下仍成立就回傳 `unknown`。整份輸入與結果最多接受 256 個待轉換節點。
