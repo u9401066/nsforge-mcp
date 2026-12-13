@@ -1,3 +1,5 @@
+> 開發依 AGENTS.md，直接改寫並同步呼叫端。只跑本機 pre-commit 必要選測，停用 CI、全量測試與 pre-push。
+
 # Copilot 自定義指令
 
 此文件為 VS Code GitHub Copilot 的 Agent Mode 提供專案上下文。
@@ -75,7 +77,7 @@ uv add --dev pytest ruff
 2. 📖 README 更新（如需要）
 3. 📋 CHANGELOG 更新（如需要）
 4. 🗺️ ROADMAP 標記（如需要）
-5. ✅ `uv run python scripts/check.py`（14 gates，含 `security`、`mcp`、`package`）
+5. ✅ `git hook run pre-commit`（只選測變更）
 
 詳見：`.github/bylaws/git-workflow.md`
 

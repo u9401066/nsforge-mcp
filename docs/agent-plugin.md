@@ -20,7 +20,7 @@ The Python distribution still installs the MCP SDK. The CLI needs no running ser
 
 ## Design measurements
 
-Use [`nsforge design`](measurement-design.md) for exact linear identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set.
+Use [`nsforge design`](measurement-design.md) for exact linear or strictly positive monomial identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set.
 
 ## Verify a derivation
 

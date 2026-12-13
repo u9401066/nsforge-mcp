@@ -2,7 +2,9 @@
 
 <img src="docs/images/nsforge-hero.svg" alt="NSForge — Neurosymbolic Forge" width="820">
 
-# 🔥 Neurosymbolic Forge (NSForge)
+# NSForge
+
+[Agent 交接契約](agent-contract.json)
 
 **把「概念」鍛造成可驗證、可溯源的「公式」。**
 NSForge 提供可追溯的符號推導核心。Agent 可透過外掛、JSON CLI 或 [MCP](https://modelcontextprotocol.io/) 伺服器執行驗證。
@@ -11,7 +13,6 @@ NSForge 提供可追溯的符號推導核心。Agent 可透過外掛、JSON CLI 
 [![Python](https://img.shields.io/badge/Python-3.12+-green.svg)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP%20SDK-2.3.0-purple.svg)](https://modelcontextprotocol.io/)
 [![Tools](https://img.shields.io/badge/MCP%20tools-91-8b5cf6.svg)](docs/tools-reference.md)
-[![Harness](https://img.shields.io/badge/verification-14%20gates-brightgreen.svg)](#-驗證-harness)
 
 🌐 [English](README.md) | **繁體中文**
 
@@ -296,28 +297,8 @@ stateDiagram-v2
 
 ---
 
-## ✅ 驗證 Harness
-
-一個指令即真理。`python scripts/check.py` 跑 **14 個 gate**——全綠就是「完成」的定義。
-
-```
-lint · format · type · security · import · manifest · mcp · test · bench · generic · provenance · package · harness · diff
-```
-
-- **mcp** — MCP 2.1 discovery、schema、metadata、payload 相容性、resources、prompts 與 legacy-client mode
-- **security** — executable source 沒有 Bandit high-severity finding
-- **bench** — 已知推導能正確重現
-- **generic** — *未曾手寫*、隨機組合的公式也能正確推導（證明 NSForge 是推導*演算法*，而非手建公式庫）
-- **provenance** — 每個 benchmark 推導都帶完整溯源帳本（無徒手推導洩漏）
-- **package** — 建立 sdist／wheel、檢查 runtime assets、隔離安裝並 smoke-test installed MCP
-- **harness** — 用版本、manifest 與 gate／文件一致性守衛驗證器本身
-
-```bash
-python scripts/check.py            # 所有 gate
-python scripts/check.py --json     # 機器可讀（供 agent）
-```
-
----
+## 本機選測
+安裝相依後執行 `git config core.hooksPath .githooks`。只跑本機 pre-commit 必要選測。
 
 ## 📚 推導成果庫
 
@@ -363,8 +344,7 @@ DDD 架構，純領域核心搭配可替換的 MCP 層（`nsforge` 核心**不�
 
 ```bash
 uv sync --all-extras     # 環境
-uv run pytest            # 測試
-python scripts/check.py  # 完整 harness（14 gate）
+git hook run pre-commit
 uv run nsforge-mcp       # 啟動伺服器
 ```
 

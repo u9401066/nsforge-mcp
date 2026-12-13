@@ -140,3 +140,48 @@ def test_random_small_systems_against_independent_rank_oracle():
 def test_reject_invalid_models(change):
     with pytest.raises(ValueError):
         design({**HEAT, **change})
+
+
+def test_positive_monomial_minimum_and_invisible_scale():
+    # k = CL/V. A second power of k adds no independent information.
+    spec = {
+        "model": "positive_monomials",
+        "variables": ["CL", "V", "k"],
+        "laws": {"identity": {"CL": "1", "V": "-1", "k": "-1"}},
+        "observations": {"rate": {"k": "1"}},
+        "target": {"CL": "1"},
+        "candidates": {"square_rate": {"k": "2"}, "volume": {"V": "1"}},
+    }
+    result = design(spec)
+    assert result["log2_ratio"] == {"CL": "1", "V": "1", "k": "0"}
+    assert result["plans"] == [
+        {"add": ["volume"], "powers": {"identity": "1", "rate": "1", "volume": "1"}}
+    ]
+    assert result["minimum_extra"] == 1
+    assert result["target_ratio_for_witness"] == "2"
+    miss = design({**spec, "candidates": {"square_rate": {"k": "2"}}})
+    assert miss["status"] == "insufficient_candidates"
+    assert miss["log2_ratio_even_with_all"] == result["log2_ratio"]
+    for cl, volume in [(3, 5), (7, 11)]:
+        assert Fraction(cl, volume) == Fraction(2 * cl, 2 * volume)
+
+
+def test_positive_root_cli_and_invalid_model():
+    spec = {
+        "model": "positive_monomials",
+        "variables": ["x"],
+        "observations": {"square": {"x": "2"}},
+        "target": {"x": "1"},
+    }
+    proc = subprocess.run(
+        [sys.executable, "-m", "nsforge.cli", "design"],
+        input=json.dumps(spec),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    result = json.loads(proc.stdout)
+    assert result["domain"] == "strictly_positive"
+    assert result["plans"] == [{"add": [], "powers": {"square": "1/2"}}]
+    with pytest.raises(ValueError, match="positive_monomials"):
+        design({**spec, "model": "unrestricted_polynomial"})

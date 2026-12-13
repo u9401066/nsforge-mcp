@@ -467,7 +467,7 @@ async def _verify_modern_server(
         server_info = (listed.meta or {}).get("io.modelcontextprotocol/serverInfo", {})
         _require(server_info.get("name") == "nsforge", f"{surface}: server name mismatch", problems)
         _require(
-            server_info.get("title") == "Neurosymbolic Forge",
+            server_info.get("title") == "NSForge",
             f"{surface}: server title mismatch",
             problems,
         )

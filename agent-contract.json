@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "display_name": "NSForge",
+  "description": "NSForge provides deterministic derivation, identifiability checks, minimal measurement plans and replayable counterexamples for AI agents via CLI, skills and MCP.",
+  "repository": "https://github.com/u9401066/nsforge-mcp",
+  "default_branch": "master",
+  "runtime_peer_dependencies": [],
+  "optional_inputs": [
+    "simulation",
+    "theorem"
+  ],
+  "provides": {
+    "kind": "derivation",
+    "required_fields": [
+      "model",
+      "variables",
+      "assumptions",
+      "units",
+      "target",
+      "certificate_or_witness"
+    ],
+    "supports": [
+      "arithmetic",
+      "structural_identifiability"
+    ]
+  },
+  "handoff_fields": [
+    "kind",
+    "source_commit",
+    "input_sha256",
+    "limitations",
+    "payload"
+  ],
+  "agent_guidance": "Use CLI or skill for exact derivations and counterexamples. Check units and replay the witness before accepting a conclusion.",
+  "stop_if": [
+    "missing_provenance",
+    "incompatible_assumptions",
+    "unverified_scope",
+    "identifiable_patient_data"
+  ]
+}

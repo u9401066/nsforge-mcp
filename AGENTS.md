@@ -1,5 +1,12 @@
 # NSForge Agent Harness
 
+## 開發與提交規則
+
+- 早期開發直接改寫，移除被取代的 API、別名及舊版分支。同步更新呼叫端、測例、契約與文件。保留可稽核的歷史結果、來源與資料版本，禁止默默改寫凍結紀錄。
+- 只執行本機 pre-commit。依暫存變更選必要的檔案或具名測例，限制輸出。不得執行全量測試、全庫檢查、基準、pre-push 測試或 GitHub Actions（含排程及手動觸發）。若其他文件、範例或工具預設值有衝突，以此規則為準。
+- 初次設定執行 `git config core.hooksPath .githooks`。提交前先暫存，使用 `git hook run pre-commit` 或由 git commit 自動執行。報告選測範圍，不將局部通過宣稱為全庫驗證。
+- 升級時比對穩定版與共用套件鎖檔，依專案獨立安裝。禁止跳過相依解析或強制覆寫不相容的版本。
+
 Workspace instructions for autonomous agents (Copilot, Cline, Codex, OpenHands,
 Hermes, …) working in the **Neurosymbolic Forge (NSForge)** repository.
 
@@ -26,29 +33,6 @@ Success = the amount the AI computes by hand approaches zero.
   code generation) to tools — do not hand-derive formulas.
 - When changing behavior, add a focused regression test under `tests/`.
 
-## Ground Truth: one command
-
-Before and after changes, verify against the green baseline:
-
-```bash
-python scripts/check.py            # all gates
-python scripts/check.py --json     # machine-readable summary (for agents)
-python scripts/check.py --gates lint,type,test   # subset
-```
-
-Gates: 14 total — lint, format, type, security, import, manifest, mcp, test,
-bench, generic, provenance, package, harness, diff. Exit code 0 = green.
-(bench = derivation-correctness of `benchmarks/*.json` through the L3 orchestrator;
-generic = arbitrary unseen compositions derive correctly, proving NSForge is a
-derivation *calculus*, not a hand-built formula library; provenance = every
-benchmark derivation carries a complete tool-provenance ledger, no hand-derived leaks;
-mcp = MCP 2.3.0 discovery, schemas, metadata, payloads, resources, prompts, and
-legacy-client compatibility stay green;
-security = executable source has no high-severity Bandit finding;
-package = sdist/wheel build, isolated install, packaged assets, and installed MCP smoke stay green;
-harness = the harness self-checks its own invariants — package version parity,
-self-describing tools, and gate/doc parity — so agents can trust the signal.)
-
 ## Repo Layout (DDD)
 
 - `src/nsforge/domain/`: pure domain models/value objects (no I/O)
@@ -60,7 +44,7 @@ self-describing tools, and gate/doc parity — so agents can trust the signal.)
 ## Guardrails
 
 - Keep `src/nsforge/domain` free of I/O and infrastructure imports.
-- Do not weaken `mypy` strict or skip gates just to make checks pass.
+- Keep strict typing and use focused staged checks.
 - Prefer `uv run ...` so tools use the project venv.
 - Avoid destructive git ops (`reset --hard`, `clean -fdx`) unless asked.
 - Never commit secrets or generated outputs (`dist/`, `.venv/`, `data/`).
@@ -68,9 +52,7 @@ self-describing tools, and gate/doc parity — so agents can trust the signal.)
   `python scripts/gen_capabilities.py`.
 - MCP runtime baseline: exact SDK 2.3.0 pin, protocol `2026-07-28`, `MCPServer`, 91 catalog
   tools. Fixed startup profiles are legacy 82 (default), workflow 17,
-  scientific 35, interactive 35, and full 91. Preserve legacy schemas and
-  payloads; add protocol features through the central `ToolSpec` contract and
-  verify with the `mcp` gate.
+  scientific 35, interactive 35, and full 91. Change schemas and callers together through `ToolSpec`.
 - Compact profiles reject unknown inputs and enforce declared enum/range
   constraints. Strict task runs persist tenant-scoped immutable run, event,
   evidence, and artifact records in SQLite and expose them through
@@ -80,7 +62,7 @@ self-describing tools, and gate/doc parity — so agents can trust the signal.)
 ## Related Files
 
 - `docs/reification-ladder-direction.md` — architecture direction
-- `scripts/check.py` — verification harness (ground truth)
+- `scripts/check.py` — historical verification harness, outside the commit workflow
 - `scripts/gen_capabilities.py` — capability manifest generator
 - `.github/copilot-instructions.md` — Copilot rules
 - `memory-bank/activeContext.md` — current focus

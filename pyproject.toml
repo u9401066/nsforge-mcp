@@ -1,7 +1,7 @@
 [project]
 name = "nsforge-mcp"
 version = "0.4.0"
-description = "Neurosymbolic Forge - Where Neural Meets Symbolic. MCP Server for precise symbolic reasoning with AI agents."
+description = "NSForge provides deterministic derivation, identifiability checks, minimal measurement plans and replayable counterexamples for AI agents via CLI, skills and MCP."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
@@ -30,32 +30,32 @@ classifiers = [
 
 dependencies = [
     # Core symbolic computation
-    "sympy>=1.14",
-    "numpy>=2.0",
-    "opentelemetry-api>=1.44",
+    "sympy==1.14.0",
+    "numpy==2.5.5",
+    "opentelemetry-api==1.46.1",
     # Exact stable SDK validated by the wire-contract and isolated-package gates.
     "mcp==2.3.0",
     # Data validation
-    "pydantic>=2.12",
+    "pydantic==2.14.4",
     # YAML parsing for DSL
-    "pyyaml>=6.0",
-    "pint>=0.25.2",
-    "scipy>=1.16.3",
+    "pyyaml==6.0.4",
+    "pint==0.26.2",
+    "scipy==1.18.1",
     # Plotting for scientific visualization
-    "matplotlib>=3.8",
+    "matplotlib==3.11.2",
     # HTTP client for external APIs (Wikidata, BioModels)
-    "httpx>=0.27",
+    "httpx==0.29.0",
 ]
 
 [project.optional-dependencies]
-inference = ["z3-solver>=4.13,<5"]
+inference = ["z3-solver==5.5.0.0"]
 dev = [
-    "pytest>=8.0",
-    "starlette>=1.0",
-    "pytest-cov>=4.0",
-    "pytest-asyncio>=1.5",
-    "ruff>=0.17.7",
-    "mypy>=2.4.1",
+    "pytest==9.2.0",
+    "starlette==1.10.0",
+    "pytest-cov==7.1.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.7",
+    "mypy==2.4.1",
 ]
 
 [project.scripts]
@@ -69,7 +69,7 @@ Repository = "https://github.com/u9401066/nsforge-mcp"
 Issues = "https://github.com/u9401066/nsforge-mcp/issues"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
@@ -153,8 +153,8 @@ addopts = "-v --cov=src --cov-report=term-missing"
 
 [dependency-groups]
 dev = [
-    "z3-solver>=4.13,<5",
-    "bandit>=1.9.3",
-    "black>=26.1.0",
-    "pylint>=4.0.4",
+    "z3-solver==5.5.0.0",
+    "bandit==1.9.4",
+    "black==26.12.0",
+    "pylint==4.2.0",
 ]

@@ -1,4 +1,4 @@
-"""Exact identifiability of a linear observable and minimum extra measurements.
+"""Exact identifiability of linear and positive monomial observables.
 
 All rows act on differences between two states with the same known offsets.
 A target in the row span has a reconstruction certificate. Otherwise a vector
@@ -97,10 +97,15 @@ def _witness(basis: Basis, target: Vector, active: Rows, variables: list[str]) -
 
 def design(spec: dict[str, Any]) -> dict[str, object]:
     """Find all smallest subsets within the supplied finite candidate list."""
+    # On the full positive orthant log2 is a bijection. Exponents become
+    # linear rows and a unit log difference doubles the target exactly.
+    model = spec.get("model", "linear_state_differences")
+    if model not in ("linear_state_differences", "positive_monomials"):
+        raise ValueError("expected linear_state_differences or positive_monomials")
     if (
         not {"variables", "target"}
         <= spec.keys()
-        <= {"variables", "laws", "observations", "target", "candidates"}
+        <= {"model", "variables", "laws", "observations", "target", "candidates"}
     ):
         raise ValueError("expected variables, target and optional laws, observations, candidates")
     raw = spec["variables"]
@@ -122,10 +127,14 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
     for name, row in active.items():
         _extend(base, row, units[name])
     result: dict[str, object] = {
-        "model": "linear_state_differences",
+        "model": model,
         "rank": len(base),
         "unobserved_dimension": len(variables) - len(base),
     }
+    multiplicative = model == "positive_monomials"
+    if multiplicative:
+        result["domain"] = "strictly_positive"
+        result["target_ratio_for_witness"] = "2"
     checked = 0
     for size in range(len(candidates) + 1):
         plans = []
@@ -136,7 +145,8 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
                 _extend(trial, candidates[name], units[name])
             coefficients = _certificate(trial, target, rows)
             if coefficients is not None:
-                plans.append({"add": list(names), "coefficients": coefficients})
+                key = "powers" if multiplicative else "coefficients"
+                plans.append({"add": list(names), key: coefficients})
         if plans:
             return {
                 **result,
@@ -146,7 +156,9 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
                 "subsets_checked": checked,
             }
         if size == 0:
-            result["invisible_delta"] = _witness(base, target, active, variables)
+            result["log2_ratio" if multiplicative else "invisible_delta"] = _witness(
+                base, target, active, variables
+            )
     # The last combination includes every candidate, even for an empty pool.
     return {
         **result,
@@ -154,5 +166,7 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
         "minimum_extra": None,
         "plans": [],
         "subsets_checked": checked,
-        "delta_even_with_all": _witness(trial, target, rows, variables),
+        ("log2_ratio_even_with_all" if multiplicative else "delta_even_with_all"): _witness(
+            trial, target, rows, variables
+        ),
     }

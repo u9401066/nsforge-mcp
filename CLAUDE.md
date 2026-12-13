@@ -1,3 +1,5 @@
+> 開發依 AGENTS.md，直接改寫並同步呼叫端。只跑本機 pre-commit 必要選測，停用 CI、全量測試與 pre-push。
+
 # CLAUDE.md - Claude Code 專案指引
 
 此文件為 Claude Code（Anthropic 的 AI 編程助手）提供專案上下文。

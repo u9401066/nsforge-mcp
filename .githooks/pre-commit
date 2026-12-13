@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+git diff --cached --check
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+changed() { grep -Eq "$1" <<<"$files"; }
+if changed '^(uv.lock|pyproject\.toml)$'; then uv lock --check; fi
+python_files=()
+tests=()
+while read -r name; do
+    case "$name" in
+        *.py) python_files+=("$name") ;;
+    esac
+    case "$name" in
+        tests/test_server.py|src/nsforge_mcp/server.py) tests+=(tests/test_server.py::test_server_instance_is_configured) ;;
+        tests/test_*.py) tests+=("$name") ;;
+        src/*.py)
+            match="tests/test_${name##*/}"
+            if [[ -f "$match" ]]; then tests+=("$match"); fi ;;
+    esac
+done <<<"$files"
+if (( ${#python_files[@]} )); then
+    uv run --locked --extra dev ruff check "${python_files[@]}"
+    uv run --locked --extra dev ruff format --check "${python_files[@]}"
+fi
+if changed '^(uv.lock|pyproject\.toml)$'; then
+    tests+=(tests/test_linear_inference.py::test_linear_conservation_and_contradictory_premises)
+fi
+if (( ${#tests[@]} )); then
+    mapfile -t selected < <(printf '%s\n' "${tests[@]}" | sort -u)
+    uv run --locked --extra dev pytest -q --tb=short -o addopts= "${selected[@]}"
+fi

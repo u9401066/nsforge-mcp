@@ -2,7 +2,9 @@
 
 <img src="docs/images/nsforge-hero.svg" alt="NSForge — Neurosymbolic Forge" width="820">
 
-# 🔥 Neurosymbolic Forge (NSForge)
+# NSForge
+
+[Agent contract](agent-contract.json)
 
 **Turn *concepts* into verifiable, traceable *formulas*.**
 NSForge gives agents a traceable symbolic derivation engine through a portable skill, a JSON CLI and an [MCP](https://modelcontextprotocol.io/) server.
@@ -11,7 +13,6 @@ NSForge gives agents a traceable symbolic derivation engine through a portable s
 [![Python](https://img.shields.io/badge/Python-3.12+-green.svg)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP%20SDK-2.3.0-purple.svg)](https://modelcontextprotocol.io/)
 [![Tools](https://img.shields.io/badge/MCP%20tools-91-8b5cf6.svg)](docs/tools-reference.md)
-[![Harness](https://img.shields.io/badge/verification-14%20gates-brightgreen.svg)](#-verification-harness)
 
 🌐 **English** | [繁體中文](README.zh-TW.md)
 
@@ -302,28 +303,9 @@ stateDiagram-v2
 
 ---
 
-## ✅ Verification harness
+## Local verification
 
-One command is the ground truth. `python scripts/check.py` runs **14 gates** — a green run is the definition of "done".
-
-```
-lint · format · type · security · import · manifest · mcp · test · bench · generic · provenance · package · harness · diff
-```
-
-- **mcp** — MCP 2.1 discovery, schemas, metadata, payload compatibility, resources, prompts, and legacy-client mode
-- **security** — no high-severity Bandit finding in executable source
-- **bench** — known derivations reproduce correctly
-- **generic** — *unseen*, randomly-composed formulas derive correctly (proves NSForge is a derivation *calculus*, not a hand-built library)
-- **provenance** — every benchmark derivation carries a complete tool-provenance ledger (no hand-derived leaks)
-- **package** — build sdist/wheel, inspect runtime assets, install in isolation, and smoke-test installed MCP
-- **harness** — version, manifest, and gate/document parity guard the verifier itself
-
-```bash
-python scripts/check.py            # all gates
-python scripts/check.py --json     # machine-readable (for agents)
-```
-
----
+Use `git config core.hooksPath .githooks` once. The local pre-commit hook checks staged paths and selects relevant tests. GitHub Actions and full-suite runs are disabled. See [AGENTS.md](AGENTS.md).
 
 ## 📚 Derivation repository
 
@@ -369,8 +351,7 @@ DDD with a pure domain core and a replaceable MCP layer (`nsforge` core has **no
 
 ```bash
 uv sync --all-extras     # set up
-uv run pytest            # tests
-python scripts/check.py  # full harness (14 gates)
+git hook run pre-commit  # staged changes only
 uv run nsforge-mcp       # start the server
 ```
 

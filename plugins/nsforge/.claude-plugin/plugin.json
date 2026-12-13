@@ -2,6 +2,6 @@
   "name": "nsforge",
   "version": "0.2.0",
   "author": { "name": "NSForge Team" },
-  "description": "Check symbolic derivations, linear constraints and conditional pharmacokinetic claims with the local NSForge CLI.",
+  "description": "NSForge provides deterministic derivation, identifiability checks, minimal measurement plans and replayable counterexamples for AI agents via CLI, skills and MCP.",
   "skills": "./skills/"
 }

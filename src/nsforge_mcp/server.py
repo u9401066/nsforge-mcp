@@ -265,7 +265,7 @@ def create_server() -> ProfiledMCPServer:
     )
     server = ProfiledMCPServer(
         name="nsforge",
-        title="Neurosymbolic Forge",
+        title="NSForge",
         description=(
             "Turn concepts into verifiable, provenance-tracked symbols, derivations, "
             "algorithms, and generated code."

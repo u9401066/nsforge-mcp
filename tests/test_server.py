@@ -14,6 +14,7 @@ from nsforge_mcp.config import TransportConfig
 
 def test_server_instance_is_configured() -> None:
     assert isinstance(server.mcp, MCPServer)
+    assert server.mcp.title == "NSForge"
     assert isinstance(server.create_server(), MCPServer)
 
 
