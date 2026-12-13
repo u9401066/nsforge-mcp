@@ -148,8 +148,12 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | W2 [區域濾出上限](../examples/formal/bed-grant.json)，available ≥ 0（mL），share ∈ [0, 1] | budget = available × share。比例為 0 時上限為零，為 1 時可動用全量 | 每一區共用同一時刻的可用量。兩區若都分到全量會重複計算，須另驗各區份額總和不超過一。實際濾出量仍受局部條件限制 |
 | S2 [血管阻力降幅](../examples/formal/shock-resistance.json)，baseline ≥ 0（mmHg·min/L），fraction ∈ [0, 1] | resistance = baseline × (1 − fraction)。降幅為 0 時維持基礎值，為 1 時阻力歸零 | 若下游要除以阻力，必須再要求正值。模型未從血壓推定阻力、通透性或休克原因 |
 | C1 [腦區血管外水量變化](../examples/formal/cranial-water.json)，cellular、initial、interstitial 皆非負（mL） | change = cellular + interstitial − initial。分別令細胞水與間質水為零，檢查剩餘水量減去初始總量 | 合計低於初始值時變化量為負。只在兩池間移水不改變合計。顱內壓、腦脊液和血管容積須另外建模 |
+| R2 [腎臟排糖](../examples/formal/renal-glucose.json)，0 ≤ recovered ≤ filtered（mmol） | excreted = filtered − recovered。未回收時全排，完全回收時排出零 | 以回收量為輸入。若另設回收容量，先取容量與濾糖量中的較小值。下游須排除無尿卻有糖外流的狀態 |
+| G1 [乳酸回收](../examples/formal/lactate-recycling.json)，fraction ∈ [0, 1]，removed ≥ 0（mmol） | glucose = fraction × removed / 2（mmol）。回收比例為零時無新增葡萄糖，為一時每兩份乳酸換一份葡萄糖 | 只分配已扣除的乳酸，避免重複扣帳。碳當量不含轉化能耗，也無法決定實際回收比例 |
+| H1 [入肝混合](../examples/formal/hepatic-inlet.json)，absorbed ≥ 0（mmol），arterial ≥ 0（L），baseline ≥ 0（mmol/L），portal > 0（L） | inlet = baseline + absorbed / (arterial + portal)。無吸收時維持基準，動脈體積為零時只按門脈體積稀釋 | 兩路血漿基準相同，門脈只加一筆吸收量。總體積相同時混合濃度無法區分兩路比例。門脈斷流不在適用域 |
+| H2 [胰島素首渡](../examples/formal/insulin-pass.json)，available ≥ 0（mU），fraction ∈ [0, 1] | retained = available × (1 − fraction)。零清除時全數保留，完全清除時沒有留存量 | 僅扣除內源性門脈胰島素的首次肝清除。靜脈注入量或已扣首渡的全身淨值不可再扣 |
 
-R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。選測逐字比對四份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量與阻力各有獨立模型摘要，不能直接混算。
+R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 和 H2 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。選測逐字比對五份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量、阻力與胰島素效價各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 

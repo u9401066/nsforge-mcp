@@ -1,0 +1,46 @@
+{
+  "name": "insulin_pass",
+  "goal": "Separate endogenous portal insulin appearance from first pass removal before systemic entry",
+  "given": {
+    "available": "mU",
+    "fraction": "1"
+  },
+  "unknowns": [
+    "retained"
+  ],
+  "assumptions": [
+    "available >= 0",
+    "fraction >= 0",
+    "fraction <= 1"
+  ],
+  "base_formulas": [
+    "retained + fraction*available = available"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "available*(1-fraction)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "0",
+        "expected": "available"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "1",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mU"
+  }
+}

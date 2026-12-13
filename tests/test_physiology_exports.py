@@ -65,7 +65,14 @@ def test_fractional_reduction_shared_real_identity_distinct_unit_models() -> Non
         "62fd1d795ad7cf6e505e17186ac8f3cda79232a361223310583c8c3c2e3b4a93",
         boundaries=(("fraction", "0"), ("fraction", "1")),
     )
-    assert water == solute == flow == resistance
+    insulin = replay(
+        "insulin-pass",
+        "mU",
+        ["available", "fraction"],
+        "e995e54583c9718d999f33a90c697f7a69f2af500d890e330d04c02c08159a54",
+        boundaries=(("fraction", "0"), ("fraction", "1")),
+    )
+    assert water == solute == flow == resistance == insulin
 
 
 def test_thermal_window_relative_bias() -> None:
@@ -145,4 +152,34 @@ def test_cranial_water_change_without_one_pool() -> None:
         ["cellular", "initial", "interstitial"],
         "c2d5af66d649c76e2bed40bf36b18bddc954bf2a80601b86099183c99a9b2342",
         boundaries=(("cellular", "0"), ("interstitial", "0")),
+    )
+
+
+def test_renal_glucose_zero_and_complete_recovery() -> None:
+    replay(
+        "renal-glucose",
+        "mmol",
+        ["filtered", "recovered"],
+        "04478e68f7fa2cbfd731411b7998e91c8489153ebff972f7564851b6235af9a7",
+        boundaries=(("recovered", "0"), ("recovered", "filtered")),
+    )
+
+
+def test_lactate_recycling_carbon_equivalents() -> None:
+    replay(
+        "lactate-recycling",
+        "mmol",
+        ["fraction", "removed"],
+        "d1a50d4c7f4fcaf8be11f11b75589ba79fbb64d772a3678cd6b1a2d86454ae38",
+        boundaries=(("fraction", "0"), ("fraction", "1")),
+    )
+
+
+def test_hepatic_inlet_no_absorption_and_portal_only() -> None:
+    replay(
+        "hepatic-inlet",
+        "mmol/L",
+        ["absorbed", "arterial", "baseline", "portal"],
+        "9927ed0ebac6c09ff7e35493413ba7c66f9cc034ba6bf5e7afb42d1172fa7409",
+        boundaries=(("absorbed", "0"), ("arterial", "0")),
     )
