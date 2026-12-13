@@ -196,6 +196,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | N4 [兩相液體容積](../examples/formal/phase-volume.json)，capacity > 0（mL），liquid > vapor > 0（mmol/mL），amount 介於 vapor × capacity 和 liquid × capacity（mmol） | filled = (amount − capacity × vapor) / (liquid − vapor)。下界為零，上界為總容積 | 假設定溫、定容及兩相密度固定。全液端只作數學極限，不能推算安全充填量。低於下界時須另用單氣相模型 |
 | V7 [恆流吸氣容積](../examples/formal/breath-load.json)，compliance > 0（L/cmH₂O），duration > 0（秒），pressure ≥ 0（cmH₂O），resistance ≥ 0（cmH₂O·s/L） | volume = compliance × duration × pressure / (duration + resistance × compliance)。零阻力時為順應性乘可用壓力 | 單室恆流吸氣末的容積上限。未涵蓋恆壓波形，也不能直接推得肺泡通氣量 |
 | S4 [血管阻力增益](../examples/formal/vascular-gain.json)，baseline > 0（mmHg·min/L），gain ≥ 0，tone ∈ [0, 1] | adjusted = baseline × (1 + gain × tone)。零增益時回到基準阻力 | 對本步尚未放大的基準值套用一次延遲後張力。若反覆套在上一步已放大的阻力會累積偏差。S2 的降幅另計 |
+| O2 [局部氧攝取](../examples/formal/bed-uptake.json)，需求 demand、可提取供應 capacity 皆非負，0 ≤ mismatch ≤ demand + capacity，均為 mL STPD/s | uptake = (demand + capacity − mismatch) / 2。差距為零時回傳兩者平均 | **外加條件為 `mismatch = abs(demand - capacity)`**。呼叫端必須核對才能把結果解讀成兩者最小值。匯出的範圍條件無法保證這項關係 |
+| O3 [合併高估量](../examples/formal/pooling-bias.json)，0 ≤ local ≤ pooled（mL STPD/s） | bias = pooled − local。兩者相等時偏差為零 | local 為同一積分級所有獨立區域各自攝取量的合計，pooled 為總需求與總可提取供應的較小者。不可用時間平均值或氧債替代 |
+| G4 [區域可提取葡萄糖](../examples/formal/bed-glycolysis.json)，concentration ≥ 0（mmol/L），extraction ∈ [0, 1]，plasma ≥ 0（L） | available = concentration × extraction × plasma（mmol）。無血漿通過時為零 | plasma 為該次過床的血漿體積。結果只給可用上限，實際消耗還要核對共用來源與局部需求，不能由此估算胞內存量 |
+
+[合成反例](../tests/test_physiology_exports.py) 令一區需求為 3、供應為 1，若誤填 mismatch = 0，公式會回傳 2，超過可用供應。正確設定差距後，該區只攝取 1。若另一區需求為 1、供應為 3，兩區個別攝取合計 2，先合併計算卻得 4，因而高估 2 mL STPD/s。
 
 H6 和 V6 的等價參考式來自原定義，驗收只檢查代數和零點。流率轉為 D3 的位移前還需依相同時鐘積分，壓差或瞬時流率均不能直接填入體積欄位。
 

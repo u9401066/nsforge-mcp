@@ -1,0 +1,40 @@
+{
+  "name": "bed_glycolysis",
+  "goal": "Find the maximum circulating glucose extractable during one organ transit at the supplied plasma concentration",
+  "given": {
+    "concentration": "mmol/L",
+    "plasma": "L",
+    "extraction": "1"
+  },
+  "unknowns": [
+    "available"
+  ],
+  "assumptions": [
+    "concentration >= 0",
+    "plasma >= 0",
+    "extraction >= 0",
+    "extraction <= 1"
+  ],
+  "base_formulas": [
+    "available = plasma*concentration*extraction"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "concentration*extraction*plasma"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "plasma",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

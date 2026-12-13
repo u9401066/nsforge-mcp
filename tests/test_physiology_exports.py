@@ -623,3 +623,57 @@ def test_vascular_gain_preserves_baseline_at_zero_gain() -> None:
         "b2b2ce9cbcd4c8c5430b9d7e3ab13f9ddbfab19a913304b251a975382e9a2c73",
         boundaries=(("gain", "0"),),
     )
+
+
+def test_oxygen_uptake_and_pooling_require_matched_regional_inputs() -> None:
+    replay(
+        "bed-uptake",
+        "mL/s",
+        ["capacity", "demand", "mismatch"],
+        "e7d2c42269aa51f5c8bd33134c0078749f7aa36c56eeb5b2e3fbc1706d8adcb9",
+        boundaries=(("mismatch", "0"),),
+    )
+    replay(
+        "pooling-bias",
+        "mL/s",
+        ["local", "pooled"],
+        "f1db01a6c69910982e864821ac8efa6eae2a211e28fc60caf954aa5ae32bbc42",
+        boundaries=(("pooled", "local"),),
+    )
+
+    engine = SymPyEngine()
+
+    def expression(name: str):
+        spec = json.loads((EXAMPLES / f"{name}.json").read_text())
+        equation = derive(spec)["derived_expression"]
+        assert isinstance(equation, str)
+        context = MathContext(assumptions={key: {} for key in spec["given"]})
+        result = engine.parse(equation.split("=")[1], context)
+        assert result.is_valid
+        return result
+
+    uptake = expression("bed-uptake")
+    # A zero mismatch is within the exported range but is wrong for D=3 and C=1.
+    inconsistent = engine.substitute(uptake, {"demand": 3, "capacity": 1, "mismatch": 0})
+    assert inconsistent.sympy_expr > 1
+
+    beds = [(3, 1), (1, 3)]
+    local = 0
+    for demand, capacity in beds:
+        inputs = {"demand": demand, "capacity": capacity, "mismatch": abs(demand - capacity)}
+        actual = engine.substitute(uptake, inputs).sympy_expr
+        assert actual == min(demand, capacity)
+        local += actual
+    pooled = min(sum(d for d, _ in beds), sum(c for _, c in beds))
+    bias = engine.substitute(expression("pooling-bias"), {"local": local, "pooled": pooled})
+    assert bias.sympy_expr == 2
+
+
+def test_bed_glucose_availability_with_no_plasma_transit() -> None:
+    replay(
+        "bed-glycolysis",
+        "mmol",
+        ["concentration", "extraction", "plasma"],
+        "edef7a4aa99157077f0bd171ffc758d68d1a5d6f08dbea8dcc3d51e2a3fab587",
+        boundaries=(("plasma", "0"),),
+    )

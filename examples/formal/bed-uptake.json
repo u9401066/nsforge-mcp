@@ -1,0 +1,40 @@
+{
+  "name": "bed_uptake",
+  "goal": "Solve for the local oxygen uptake rate when the absolute mismatch between demand and extractable delivery is supplied",
+  "given": {
+    "demand": "mL/s",
+    "capacity": "mL/s",
+    "mismatch": "mL/s"
+  },
+  "unknowns": [
+    "uptake"
+  ],
+  "assumptions": [
+    "demand >= 0",
+    "capacity >= 0",
+    "mismatch >= 0",
+    "mismatch <= demand + capacity"
+  ],
+  "base_formulas": [
+    "2*uptake + mismatch = demand + capacity"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(demand+capacity-mismatch)/2"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "mismatch",
+        "at": "0",
+        "expected": "(demand+capacity)/2"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL/s"
+  }
+}
