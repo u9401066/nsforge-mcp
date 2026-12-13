@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### Can one decay reading identify the response time constant?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/response-turnover.json`.
+The [synthetic example](../examples/infer/response-turnover.json) uses the [backward Euler update](../examples/formal/lung-recruitment.json) `z′ = (τz + h f)/(τ + h)`. Set the target fraction `f = 0` for two steps of `h = 1/4` s. With `z₁ = 1/4` and unknown initial fraction `z₀`, write `y = τz₀`. For positive τ, `0 ≤ y ≤ τ` captures exactly the feasible initial states. The first reading gives `16y − 4τ = 1` and leaves `τ ≥ 1/2` s underdetermined.
+
+For the same τ, `(1/4 − z₂)τ = z₂/4`. Readings of 1/8, 3/16 and 1/6 imply 1/4, 3/4 and 1/2 s respectively. Another 1/4 is inconsistent. [Exact checks](../tests/test_response_turnover.py) also reject 1/20 because it requires `z₀ = 5/4`. The example assumes direct observations of the internal fraction. Blood pressure alone cannot supply them. Stopping an infusion does not establish a zero target.
+
 ### Can saturated hand force identify activation?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/hand-activation.json`.
