@@ -190,6 +190,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | C4 [檸檬酸鹽電荷](../examples/formal/citrate-charge.json)，calcium、citrate、magnesium 為非負總濃度（mmol/L） | charge = 2 × (calcium + magnesium) − 3 × citrate。無檸檬酸鹽時只剩兩種二價陽離子的貢獻 | 以固定價態 +2、−3、+2 計算有號的 mmol 基本電荷/L。若按總量計算，不可再加一次 CaCit⁻ 的電荷。未含其他離子、質子化或 pH 預測 |
 | C5 [檸檬酸鈣配對](../examples/formal/citrate-pair.json)，0 ≤ paired ≤ total（mmol/L） | unpaired = total − paired。全部配對時未配對量為零 | 一比一配對量由外部給定。移出複合物時，鈣與檸檬酸鹽必須扣除相同莫耳量。仍需獨立核對可用鈣與結合條件 |
 | R5 [尿中檸檬酸鹽](../examples/formal/urinary-citrate.json)，filtered ≥ 0（mmol），fraction ∈ [0, 1] | excreted = filtered × (1 − fraction)。零回收時全排，完全回收時無排出 | 未配對 Cit 與 CaCit 各自提供濾過量及回收比例。共同的鈉、水量與各自供體需要另外檢查。腎外清除另計 |
+| H6 [含水氣路阻力](../examples/formal/wet-resistance.json)，dry ≥ 0（cmH₂O·s/L），flow 為有向流率（L/s），gain ≥ 0，wet ∈ [0, 1] | drop = dry × (1 + gain × wet) × flow（cmH₂O）。零流量時壓降為零 | 使用步首含水比例。流向反轉時壓降也反向。此式未描述冷凝、傳熱或含水量如何改變 |
+| V6 [閥口流量](../examples/formal/valve-flow.json)，conductance ≥ 0（L/(s·cmH₂O)），head ≥ 0（cmH₂O） | flow = conductance × head（L/s）。有效壓差為零時無正向流量 | 先扣除開啟閾值並取非負壓差。此式給出截頂前流量，未驗證流量上限、回流或耦合壓力求解 |
+| D3 [接點外漏](../examples/formal/junction-leak.json)，leak ≥ 0，patient 與 stored 可正可負，皆為 L | machine = patient + stored + leak。外漏為零時仍保留儲量變化 | 機器端流入及進入病人的位移取正，stored 是期末減期初。三者須用同一時段及體積基準，無法據此反推各氣體組成 |
+
+H6 和 V6 的等價參考式來自原定義，驗收只檢查代數和零點。流率轉為 D3 的位移前還需依相同時鐘積分，壓差或瞬時流率均不能直接填入體積欄位。
 
 C5 與 R2 都以總量減去已分配量。C5 的 Lean 參數順序為 paired、total，對應 R2 的第二、第一參數。C5 的濃度須按實際轉移體積換算為物質量後，才可與 R5 的排泄量對照。
 

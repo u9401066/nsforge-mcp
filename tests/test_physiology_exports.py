@@ -555,3 +555,33 @@ def test_citrate_pairing_at_full_binding() -> None:
         "096ba2324a983412439a7fa9db37afc051c1fb37750e88ed4e7b2762aa8e5c0e",
         boundaries=(("paired", "total"),),
     )
+
+
+def test_wet_resistance_allows_bidirectional_flow() -> None:
+    replay(
+        "wet-resistance",
+        "cmH2O",
+        ["dry", "flow", "gain", "wet"],
+        "79274e600d2ace145331bf8850074758db72c7b7333c73a4ef16eaff5b5d97b1",
+        boundaries=(("flow", "0"),),
+    )
+
+
+def test_valve_flow_begins_at_zero_effective_head() -> None:
+    replay(
+        "valve-flow",
+        "L/s",
+        ["conductance", "head"],
+        "5dbebc130c8e074a394dcb74189aa839a585857e813f5dba86f5f6156961a576",
+        boundaries=(("head", "0"),),
+    )
+
+
+def test_junction_leak_signed_volume_balance() -> None:
+    replay(
+        "junction-leak",
+        "L",
+        ["leak", "patient", "stored"],
+        "578b563dbd3efdc08953730754be02b4cc536e65d3ac2bfa61e6b3eccdf7b92f",
+        boundaries=(("leak", "0"),),
+    )

@@ -1,0 +1,37 @@
+{
+  "name": "valve_flow",
+  "goal": "Compute the uncapped forward flow through a passive device port after resolving nonnegative pressure head above the opening threshold",
+  "given": {
+    "conductance": "L/(s*cmH2O)",
+    "head": "cmH2O"
+  },
+  "unknowns": [
+    "flow"
+  ],
+  "assumptions": [
+    "conductance >= 0",
+    "head >= 0"
+  ],
+  "base_formulas": [
+    "flow = conductance*head"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "conductance*head"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "head",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "L/s"
+  }
+}
