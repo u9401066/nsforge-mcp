@@ -1,0 +1,40 @@
+{
+  "name": "vascular_gain",
+  "goal": "Compute systemic vascular resistance after a nonnegative chemical gain applied once to a fresh baseline with normalized delayed tone",
+  "given": {
+    "baseline": "mmHg*min/L",
+    "gain": "1",
+    "tone": "1"
+  },
+  "unknowns": [
+    "adjusted"
+  ],
+  "assumptions": [
+    "baseline > 0",
+    "gain >= 0",
+    "tone >= 0",
+    "tone <= 1"
+  ],
+  "base_formulas": [
+    "adjusted-baseline = baseline*gain*tone"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "baseline*(1+gain*tone)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "gain",
+        "at": "0",
+        "expected": "baseline"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmHg*min/L"
+  }
+}

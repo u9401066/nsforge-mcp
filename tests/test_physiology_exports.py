@@ -585,3 +585,41 @@ def test_junction_leak_signed_volume_balance() -> None:
         "578b563dbd3efdc08953730754be02b4cc536e65d3ac2bfa61e6b3eccdf7b92f",
         boundaries=(("leak", "0"),),
     )
+
+
+def test_phase_volume_at_both_density_limits() -> None:
+    replay(
+        "phase-volume",
+        "mL",
+        ["amount", "capacity", "liquid", "vapor"],
+        "ce2ae2abdb85bb999792ee264e9867a7880cb354f332c59a08035d8b812cd131",
+        boundaries=(("amount", "vapor*capacity"),),
+    )
+    task = json.loads((EXAMPLES / "phase-volume.json").read_text())
+    task["acceptance"].append(
+        {
+            "kind": "boundary",
+            "params": {"variable": "amount", "at": "liquid*capacity", "expected": "capacity"},
+        }
+    )
+    assert derive(task)["verification_status"] == "verified"
+
+
+def test_constant_flow_volume_with_zero_resistance() -> None:
+    replay(
+        "breath-load",
+        "L",
+        ["compliance", "duration", "pressure", "resistance"],
+        "1ac7e55dce34ff690d8ac07b86fbc00359bb6f84143e3ec833c6956190094bf5",
+        boundaries=(("resistance", "0"),),
+    )
+
+
+def test_vascular_gain_preserves_baseline_at_zero_gain() -> None:
+    replay(
+        "vascular-gain",
+        "mmHg*min/L",
+        ["baseline", "gain", "tone"],
+        "b2b2ce9cbcd4c8c5430b9d7e3ab13f9ddbfab19a913304b251a975382e9a2c73",
+        boundaries=(("gain", "0"),),
+    )

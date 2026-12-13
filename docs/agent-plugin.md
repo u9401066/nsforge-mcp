@@ -193,6 +193,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | H6 [含水氣路阻力](../examples/formal/wet-resistance.json)，dry ≥ 0（cmH₂O·s/L），flow 為有向流率（L/s），gain ≥ 0，wet ∈ [0, 1] | drop = dry × (1 + gain × wet) × flow（cmH₂O）。零流量時壓降為零 | 使用步首含水比例。流向反轉時壓降也反向。此式未描述冷凝、傳熱或含水量如何改變 |
 | V6 [閥口流量](../examples/formal/valve-flow.json)，conductance ≥ 0（L/(s·cmH₂O)），head ≥ 0（cmH₂O） | flow = conductance × head（L/s）。有效壓差為零時無正向流量 | 先扣除開啟閾值並取非負壓差。此式給出截頂前流量，未驗證流量上限、回流或耦合壓力求解 |
 | D3 [接點外漏](../examples/formal/junction-leak.json)，leak ≥ 0，patient 與 stored 可正可負，皆為 L | machine = patient + stored + leak。外漏為零時仍保留儲量變化 | 機器端流入及進入病人的位移取正，stored 是期末減期初。三者須用同一時段及體積基準，無法據此反推各氣體組成 |
+| N4 [兩相液體容積](../examples/formal/phase-volume.json)，capacity > 0（mL），liquid > vapor > 0（mmol/mL），amount 介於 vapor × capacity 和 liquid × capacity（mmol） | filled = (amount − capacity × vapor) / (liquid − vapor)。下界為零，上界為總容積 | 假設定溫、定容及兩相密度固定。全液端只作數學極限，不能推算安全充填量。低於下界時須另用單氣相模型 |
+| V7 [恆流吸氣容積](../examples/formal/breath-load.json)，compliance > 0（L/cmH₂O），duration > 0（秒），pressure ≥ 0（cmH₂O），resistance ≥ 0（cmH₂O·s/L） | volume = compliance × duration × pressure / (duration + resistance × compliance)。零阻力時為順應性乘可用壓力 | 單室恆流吸氣末的容積上限。未涵蓋恆壓波形，也不能直接推得肺泡通氣量 |
+| S4 [血管阻力增益](../examples/formal/vascular-gain.json)，baseline > 0（mmHg·min/L），gain ≥ 0，tone ∈ [0, 1] | adjusted = baseline × (1 + gain × tone)。零增益時回到基準阻力 | 對本步尚未放大的基準值套用一次延遲後張力。若反覆套在上一步已放大的阻力會累積偏差。S2 的降幅另計 |
 
 H6 和 V6 的等價參考式來自原定義，驗收只檢查代數和零點。流率轉為 D3 的位移前還需依相同時鐘積分，壓差或瞬時流率均不能直接填入體積欄位。
 
