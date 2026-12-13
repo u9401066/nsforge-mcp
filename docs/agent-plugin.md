@@ -177,6 +177,13 @@ In the [synthetic example](../examples/infer/urine-window.json), each 0.25 s int
 
 For volumes `u` and `v` in mL, divide total amount by total volume to get `1000(a + b)/(u + v)` mmol/L. A dry window has no concentration. A dry final interval leaves the comparison undefined. [Exact checks](../tests/test_urine_window.py) cover unequal volumes, water alone, and errors that cancel in the charge balance or across intervals. Check each solute and transfer separately. Other flows can also change plasma stores.
 
+### Can endpoint inventories distinguish two capture pathways?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/inhibition-extents.json`.
+In this [closed synthetic interval](../examples/infer/inhibition-extents.json), `on` binds H and A into HA. Either free A (`native`) or HA (`cat`, releasing H) captures Xa into AX. With no dissociation or neutralization, unchanged HA and a 1 nmol increase in AX give `on = cat` and `native + cat = 1`. Whether `cat > 1/2` nmol remains underdetermined.
+
+[Exact checks](../tests/test_inhibition_extents.py) reproduce all eight endpoint amounts with three different sets of rates over one explicit 0.25 s step. With dissociation, the same endpoints constrain `on − off = cat`. Even measuring `on = 1` leaves the answer open until the reverse transfer is constrained. The comparison covers model equivalents in one discrete step. Continuous kinetics and patient-specific rates require independent data.
+
 ### Does the pressure drop determine the Reynolds number?
 
 Run both synthetic checks from the project root.
