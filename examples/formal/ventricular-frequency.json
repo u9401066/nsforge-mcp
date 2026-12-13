@@ -1,0 +1,37 @@
+{
+  "name": "ventricular_frequency",
+  "goal": "Count successful ventricular activations in a completed time window, expressed per second",
+  "given": {
+    "count": "1",
+    "window": "s"
+  },
+  "unknowns": [
+    "rate"
+  ],
+  "assumptions": [
+    "count >= 0",
+    "window > 0"
+  ],
+  "base_formulas": [
+    "rate*window = count"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "count/window"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "count",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1/s"
+  }
+}

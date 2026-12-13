@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 from nsforge.application.derive import derive
+from nsforge.domain.value_objects import MathContext
+from nsforge.infrastructure.sympy_engine import SymPyEngine
 
 EXAMPLES = Path(__file__).parents[1] / "examples" / "formal"
 
@@ -102,14 +104,22 @@ def test_oxygen_balance_credit_limited_by_prior_debt() -> None:
     )
 
 
-def test_breath_rate_requested_volume() -> None:
-    replay(
+def test_breath_rate_and_ventricular_frequency_share_quotient() -> None:
+    breath = replay(
         "breath-rate",
         "1/min",
         ["target", "volume"],
         "f6041c29485bd9c14bf2ce0d3e482e2d9931fc0e66e52a8a3079028fae3a98af",
         boundaries=(("target", "0"),),
     )
+    ventricular = replay(
+        "ventricular-frequency",
+        "1/s",
+        ["count", "window"],
+        "c8ed1b9a8878054f174ba60a1efe42844f36211a79d87bdea9876637f4e16410",
+        boundaries=(("count", "0"),),
+    )
+    assert breath == ventricular
 
 
 def test_chemical_recruitment() -> None:
@@ -214,3 +224,31 @@ def test_low_shear_viscosity_at_transition_and_rest() -> None:
         "35a94480ebbe7b87fd9f430358ab0bc3c4d0a877f7bc74d7617a15e722ee441b",
         boundaries=(("shear", "threshold"), ("shear", "0")),
     )
+
+
+def test_two_state_derivations_share_formal_definition() -> None:
+    exports = [
+        replay(
+            name,
+            "1",
+            ["dt", "entry", "prior", "recovery"],
+            "9d738cc59803ebf18a1772534631eca1616864b340cd8b1f86ab84ffbdca24b4",
+            boundaries=(("dt", "0"),),
+        )
+        for name in ("junction-state", "met-redox", "storage-retention")
+    ]
+    assert len(set(exports)) == 1
+
+
+def test_storage_retention_specializes_general_update_to_one_way_loss() -> None:
+    task = json.loads((EXAMPLES / "storage-retention.json").read_text())
+    report = derive(task)
+    assert report["verification_status"] == "verified"
+    equation = report["derived_expression"]
+    assert isinstance(equation, str)
+    engine = SymPyEngine()
+    context = MathContext(assumptions={name: {} for name in task["given"]})
+    general = engine.parse(equation.split("=")[1], context)
+    assert general.is_valid
+    retained = engine.substitute(general, {"entry": 0, "prior": 1}, context)
+    assert engine.equals(retained, engine.parse("1/(1+dt*recovery)", context), context)

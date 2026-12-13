@@ -156,6 +156,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | V2 [上腔靜脈區應力容積](../examples/formal/caval-volume.json)，available ≥ 0（mL），fraction ∈ [0, 1] | 令 fraction 為當步下腔區份額，upper = available × (1 − fraction)。份額為零時全歸上腔區，為一時歸零 | 兩區共用當步總量。當總量為零，任何份額都得到零，不能反推分配比例 |
 | V3 [室間隔位移](../examples/formal/septal-shift.json)，gain ∈ [0, 1]，gradient 為右減左壓差（mmHg），left、right 皆正（mL/mmHg） | shift = gain × gradient / (1/right + 1/left)。零壓差或零增益時為零，增益為一時採完整壓差 | 正值使右側平衡容積增加、左側減少。仍須按可用容積截斷。此位移不涉及跨隔血流 |
 | V4 [低剪切黏度](../examples/formal/low-shear.json)，gain ≥ 0，hematocrit ∈ [0, 1]，0 ≤ shear ≤ threshold（每秒），threshold > 0 | ratio = 1 + gain × hematocrit × (1 − shear / threshold)。靜止時為 1 + gain × hematocrit，交界處為一 | 僅供低剪切段使用。超出交界值直接外推可能低於一。交界值與增益需另行估計 |
+| E1 [心室活化頻率](../examples/formal/ventricular-frequency.json)，count ≥ 0，window > 0（秒） | rate = count / window（每秒）。窗內無活化時為零 | 僅計已完成時間窗內的成功事件。事件計數須由下游保證為整數，頻率不代表實際射血 |
+| M1 [變性血紅素氧化還原](../examples/formal/met-redox.json)，dt ≥ 0（秒），entry、recovery ≥ 0（每秒），prior ∈ [0, 1] | 沿用 N1 的隱式兩態更新，以氧化率為進入、還原率為離開。零步長維持原分率 | 以扣除 COHb 後的血紅素為分母。分母為零時跳過。分率不可直接當成全部血紅素中的占比 |
+| P1 [保存期留存比例](../examples/formal/storage-retention.json)，dt ≥ 0（保存秒數），entry = 0，prior = 1，recovery ≥ 0（每秒） | 將這組特例條件代入 N1，得到 1 / (1 + dt × recovery)。零秒時留存比例為一 | 可流失鉀和 2,3-DPG 應分別指定損失率。單次依保存總時長求值，切成多步相乘可能得到不同結果 |
+
+E1 與 V1 的 Lean 定義相同，事件每秒和呼吸每分鐘的語意及時間單位須分別核對。M1、P1 和 N1 共用同一實數模型。P1 的 JSON 保留通用方程及前提，並未強制固定初值和進入率。呼叫端必須明示上述兩個代入值才能使用保存期特例。[回歸測例](../tests/test_physiology_exports.py) 對照匯出並驗算代入式。
 
 V2 的份額和 L1 的肺區開放比例共用完全相同的 `formal.model_sha256` 與 Lean 定義。兩者的問題、驗收條件及觀測量仍不同，交接時須另保留各自的 `input_digest`。
 
