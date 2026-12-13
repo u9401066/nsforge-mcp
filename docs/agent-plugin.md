@@ -93,6 +93,13 @@ The [synthetic example](../examples/infer/censored-order.json) compares two dura
 
 The solver can return different rational witnesses. Check each pair against the reported bounds and the corresponding side of the claim.
 
+### Did recovery follow the end of delivery?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/recovery-window.json`.
+The [synthetic example](../examples/infer/recovery-window.json) assumes one negative-to-positive transition under a fixed assessment protocol. A valid negative at 60.125 seconds and a positive at 61 seconds place the transition `t` in `(60.125, 61]`. The last step with positive delivery followed by a complete zero step places the stop `s` in `[60, 60.25]` on the same clock.
+
+The difference `t − s` lies in `(−0.125, 1]` seconds. Both `(t, s) = (60.2, 60.25)` and `(61, 60.1)` fit, so `t > s` is `underdetermined`. Change the lower bound to `t > 60.25` and the claim is `supported`. With `t >= 60.25`, a tie is possible. This analysis cannot establish a single transition or a causal effect from the observations alone.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
