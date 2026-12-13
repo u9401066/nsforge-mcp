@@ -1,0 +1,39 @@
+{
+  "name": "hme_release",
+  "goal": "Compute potentially evaporated water from a passive exchanger at unit load and nonnegative inspired volume over exchange volume before humidity demand limits",
+  "given": {
+    "available": "mg",
+    "load": "1",
+    "drive": "1"
+  },
+  "unknowns": [
+    "released"
+  ],
+  "assumptions": [
+    "available >= 0",
+    "load > 0",
+    "drive >= 0"
+  ],
+  "base_formulas": [
+    "load*released = drive*(available-released)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "available*drive/(load+drive)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "drive",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mg"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "baseline_drift",
+  "goal": "Recover a finite thermistor window area after removing additive linear drift of the measured decrement at sample times",
+  "given": {
+    "observed": "K*s",
+    "rate": "K/s",
+    "moment": "s^2"
+  },
+  "unknowns": [
+    "corrected"
+  ],
+  "assumptions": [
+    "moment >= 0"
+  ],
+  "base_formulas": [
+    "observed = corrected + rate*moment"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "observed-rate*moment"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "rate",
+        "at": "0",
+        "expected": "observed"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "K*s"
+  }
+}

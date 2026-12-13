@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from nsforge.application.derive import derive
+from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.domain.value_objects import MathContext
 from nsforge.infrastructure.sympy_engine import SymPyEngine
 
@@ -410,7 +411,7 @@ def test_perfused_exchange_same_equation_and_lean_distinct_units() -> None:
     assert [drug_spec["given"][key] for key in args] == ["mg", "L", "1", "L", "mg"]
 
 
-def test_metabolism_depot_and_apl_spill_reuse_same_equation() -> None:
+def test_metabolism_depot_hme_and_apl_spill_reuse_same_equation() -> None:
     metabolic = replay(
         "saturable-pass",
         "mg",
@@ -418,12 +419,25 @@ def test_metabolism_depot_and_apl_spill_reuse_same_equation() -> None:
         "b021620452c6e8ffe40ff2397b848e43f350c2da8f64b8afce348721e22aacba",
         boundaries=(("drive", "0"),),
     )
-    depot = replay(
-        "subcutaneous-release",
-        "mg",
-        ["available", "drive", "load"],
-        "ceee09e2d3134a849b89bfb7392c4c17ec4a1e3a34ee0f2d9dcf3c5bc6d5ac0c",
-        boundaries=(("drive", "0"),),
+    inventory_tasks = ("subcutaneous-release", "hme-release")
+    depot, hme = [
+        replay(
+            name,
+            "mg",
+            ["available", "drive", "load"],
+            "ceee09e2d3134a849b89bfb7392c4c17ec4a1e3a34ee0f2d9dcf3c5bc6d5ac0c",
+            boundaries=(("drive", "0"),),
+        )
+        for name in inventory_tasks
+    ]
+    assert (
+        len(
+            {
+                canonical_sha256(json.loads((EXAMPLES / f"{name}.json").read_text()))
+                for name in inventory_tasks
+            }
+        )
+        == 2
     )
     spill = replay(
         "apl-spill",
@@ -432,8 +446,13 @@ def test_metabolism_depot_and_apl_spill_reuse_same_equation() -> None:
         "764b01539fd0ad9acb36a57e8ce49ddcdc81930ce7f4bb268a7a32387b4c8bd6",
         boundaries=(("drive", "0"),),
     )
-    assert metabolic == depot == spill
-    for name, unit in [("saturable-pass", "mg"), ("subcutaneous-release", "1"), ("apl-spill", "1")]:
+    assert metabolic == depot == hme == spill
+    for name, unit in [
+        ("saturable-pass", "mg"),
+        ("subcutaneous-release", "1"),
+        ("hme-release", "1"),
+        ("apl-spill", "1"),
+    ]:
         given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
         assert given["load"] == given["drive"] == unit
 
@@ -462,3 +481,23 @@ def test_vapor_split_when_target_is_zero_or_matches_saturation() -> None:
         {"kind": "boundary", "params": {"variable": "target", "at": "saturation", "expected": "1"}}
     )
     assert derive(task)["verification_status"] == "verified"
+
+
+def test_optical_interpolation_reproduces_both_references() -> None:
+    replay(
+        "optical-span",
+        "1",
+        ["observed", "reference", "span", "zero"],
+        "21d614fe541c7a07ad50d69f316ced40a90185758ccbd7a9413b1bd29062a8a9",
+        boundaries=(("observed", "zero"), ("observed", "span")),
+    )
+
+
+def test_window_area_at_zero_drift() -> None:
+    replay(
+        "baseline-drift",
+        "K*s",
+        ["moment", "observed", "rate"],
+        "8a647d35f3d64caad230603e4ce8359a85987fa8558f9509367f19321c197f79",
+        boundaries=(("rate", "0"),),
+    )

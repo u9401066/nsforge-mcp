@@ -1,0 +1,51 @@
+{
+  "name": "optical_span",
+  "goal": "Recover dry fraction from a zero and a positive independent reference by linear interpolation in absorbance",
+  "given": {
+    "observed": "1",
+    "zero": "1",
+    "span": "1",
+    "reference": "1"
+  },
+  "unknowns": [
+    "fraction"
+  ],
+  "assumptions": [
+    "zero >= 0",
+    "span > zero",
+    "observed >= zero",
+    "observed <= span",
+    "reference > 0",
+    "reference <= 1"
+  ],
+  "base_formulas": [
+    "fraction*(span-zero) = reference*(observed-zero)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "reference*(observed-zero)/(span-zero)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "observed",
+        "at": "zero",
+        "expected": "0"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "observed",
+        "at": "span",
+        "expected": "reference"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

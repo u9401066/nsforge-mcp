@@ -180,6 +180,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | G3 [GABA 通道開放分率](../examples/formal/gaba-gate.json)，free ≥ 0、kd > 0，皆無因次 | level = kd / (free + kd)。閉態權重為零時分率為一 | 在此 kd 代表開態權重，free 代表閉態權重。比較閉態權重的影響時要固定開態權重。無法直接推得離子電流或鎮靜程度 |
 | C3 [冠脈灌流效應室](../examples/formal/coronary-site.json)，exposure ≥ 0，prior、target 皆非負（µmol/L） | current = (prior + exposure × target) / (1 + exposure)。零灌流時保留原濃度 | target 為血漿中游離利多卡因濃度。接觸量為冠脈流量（L/min）乘步長（min）再除以正的有效容積（L）。效應室更新不額外扣除母藥 |
 | H3 [成人與胎兒型血紅素混合飽和度](../examples/formal/fetal-saturation.json)，adult、fetal、share ∈ [0, 1] | mixed = (1 − share) × adult + share × fetal。兩個純組分端點分別回傳 adult 和 fetal | 兩個飽和度須在同一氧分壓取得。share 是 HbF 的功能性攜氧容量占比。未校準氧解離曲線或反算誤差 |
+| I1 [光學雙點校正](../examples/formal/optical-span.json)，0 ≤ zero ≤ observed ≤ span，zero < span，0 < reference ≤ 1 | fraction = reference × (observed − zero) / (span − zero)。兩端分別回傳零與標準氣乾分率 | zero、observed、span 均為吸光度，reference 是獨立已知的乾氣分率。只允許區間內插，未驗證感測器線性或交叉干擾 |
+| H4 [熱濕交換器釋水](../examples/formal/hme-release.json)，available ≥ 0（mg），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。零驅動時不釋水 | 固定 load = 1，drive 為吸氣量除以正有效交換容積。僅計算額外蓄水中可蒸發的上限，實際釋水還受濕度需求限制 |
+| T2 [溫降基線漂移](../examples/formal/baseline-drift.json)，moment ≥ 0（s²），observed（K·s）與 rate（K/s）可正可負 | corrected = observed − rate × moment。漂移率為零時保留原面積 | 線性漂移疊加在量測溫降上，moment 為各取樣右端時間乘該段時長再加總。反算前需另查校正後面積為正。此步未補上 T1 的窗外尾面積 |
+
+H4 和 K1 共用相同實數模型與單位，但 H4 的 mg 代表水量，K1 的 mg 代表藥量。兩題的 `formal.model_sha256` 相同，交接須再核對 `input_digest` 及物質名稱。
 
 G3 與 L3、N3 共用 Lean 定義，但 G3 的兩個輸入是配分權重。C3 與 C2 共用隱式步進，分別以 µmol/L 和 mmol/L 記錄不同物質的濃度。重用實數證明時須分開檢查物理意義和單位。
 
