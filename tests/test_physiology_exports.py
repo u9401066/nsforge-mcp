@@ -252,3 +252,31 @@ def test_storage_retention_specializes_general_update_to_one_way_loss() -> None:
     assert general.is_valid
     retained = engine.substitute(general, {"entry": 0, "prior": 1}, context)
     assert engine.equals(retained, engine.parse("1/(1+dt*recovery)", context), context)
+
+
+def test_recipient_dpg_and_plasma_phosphate_share_lean_but_not_units() -> None:
+    dpg = replay(
+        "recipient-dpg",
+        "umol/g",
+        ["amount", "base", "extra"],
+        "a6e2b4d85bd5bcd6a22480ce36f43d734fd88f7b2eb111baf7fdafbda08294e0",
+        boundaries=(("extra", "0"),),
+    )
+    phosphate = replay(
+        "plasma-phosphate",
+        "mmol/L",
+        ["available", "final", "outflow"],
+        "391d5148ccb729014f46e899f81dc147636869ae92e25e3c26faa45b44567cd9",
+        boundaries=(("outflow", "0"),),
+    )
+    assert dpg == phosphate
+
+
+def test_unbound_lidocaine_positive_dissociation_constant() -> None:
+    replay(
+        "unbound-lidocaine",
+        "1",
+        ["free", "kd"],
+        "c14e62eade49880f67e0f165d23cef644c98558a668eea664d6916d6c2e1b66b",
+        boundaries=(("free", "0"),),
+    )

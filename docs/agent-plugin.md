@@ -159,6 +159,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | E1 [心室活化頻率](../examples/formal/ventricular-frequency.json)，count ≥ 0，window > 0（秒） | rate = count / window（每秒）。窗內無活化時為零 | 僅計已完成時間窗內的成功事件。事件計數須由下游保證為整數，頻率不代表實際射血 |
 | M1 [變性血紅素氧化還原](../examples/formal/met-redox.json)，dt ≥ 0（秒），entry、recovery ≥ 0（每秒），prior ∈ [0, 1] | 沿用 N1 的隱式兩態更新，以氧化率為進入、還原率為離開。零步長維持原分率 | 以扣除 COHb 後的血紅素為分母。分母為零時跳過。分率不可直接當成全部血紅素中的占比 |
 | P1 [保存期留存比例](../examples/formal/storage-retention.json)，dt ≥ 0（保存秒數），entry = 0，prior = 1，recovery ≥ 0（每秒） | 將這組特例條件代入 N1，得到 1 / (1 + dt × recovery)。零秒時留存比例為一 | 可流失鉀和 2,3-DPG 應分別指定損失率。單次依保存總時長求值，切成多步相乘可能得到不同結果 |
+| D2 [受者的 2,3-DPG](../examples/formal/recipient-dpg.json)，amount ≥ 0（µmol），base > 0、extra ≥ 0（g Hb） | level = amount / (base + extra)，單位 µmol/g Hb。無新增 Hb 時為 amount / base | amount 已含失血後留存與輸入的 2,3-DPG，分母為留存與輸入的 Hb 質量。不能直接相加兩個來源的每克含量 |
+| P2 [血漿磷酸鹽](../examples/formal/plasma-phosphate.json)，available ≥ 0（mmol），final > 0、outflow ≥ 0（L） | level = available / (final + outflow)，單位 mmol/L。無流出時為 available / final | available 包含本步輸入。終末體積與流出等效體積共用混合濃度。已經從可用量扣除的損失不可再計入 outflow |
+| L3 [利多卡因游離分率](../examples/formal/unbound-lidocaine.json)，free ≥ 0、kd > 0（µmol/L） | level = kd / (free + kd)。競爭後無空位時，游離分率為一 | kd 是解離常數，free 是尚未被占用的結合位點濃度。需另行求解位點競爭，不能由此推估毒性 |
+
+D2 的 `amount, base, extra` 和 P2 的 `available, final, outflow` 共用逐字相同的 Lean 定義。下游必須核對兩者各自的單位及模型摘要。L3 可將同一比例式的三個位置依序代入 `kd, kd, free`。L3 自己的 Lean 匯出依序接收 `free, kd`，分率無量綱。
 
 E1 與 V1 的 Lean 定義相同，事件每秒和呼吸每分鐘的語意及時間單位須分別核對。M1、P1 和 N1 共用同一實數模型。P1 的 JSON 保留通用方程及前提，並未強制固定初值和進入率。呼叫端必須明示上述兩個代入值才能使用保存期特例。[回歸測例](../tests/test_physiology_exports.py) 對照匯出並驗算代入式。
 
