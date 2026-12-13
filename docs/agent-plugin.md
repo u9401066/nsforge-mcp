@@ -243,6 +243,13 @@ In the [synthetic two-gas example](../examples/infer/bidirectional-gas.json), on
 
 The claim `q > 4` is underdetermined. Outbound readings of 25, 50 and 75 mL BTPS give 2, 4 and 6 mL STPD respectively. A reading of 101 contradicts the range. [Exact checks](../tests/test_bidirectional_gas.py) show how the other gas offsets the oxygen transfer and why equal meter errors can cancel in a net balance. Retain both directions. Transfer at one port alone cannot establish uptake.
 
+### Do dry fractions determine simultaneous partial pressures?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/carrier-pressure.json`.
+The [synthetic example](../examples/infer/carrier-pressure.json) uses dry fractions 0.02 and 0.4 at 760 mmHg with water vapour at 47 mmHg. Both model pressures use the remaining 713 mmHg and the same occupancy `k = D / max(D,H)`, with dry amount D and a positive equivalent volume floor H on one basis. Their ratio is 20 for positive D. At zero D the fractions and ratio are undefined.
+
+The first pressure is 14.26 mmHg at full occupancy and 7.13 mmHg at half occupancy. The strict 14 mmHg threshold remains open without more data. Multiplying by ambient pressure alone gives a different index of 15.2 mmHg. The [exact checks](../tests/test_carrier_pressure.py) separate these conventions and show why a reference needs its own pressure and humidity basis. The calculation does not establish clinical additivity.
+
 ### Can one named bed supply a closed cavity?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/cavity-perfusion.json`.

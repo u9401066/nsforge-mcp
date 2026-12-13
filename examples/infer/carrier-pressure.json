@@ -1,0 +1,41 @@
+{
+  "constraints": {
+    "positive": {
+      "terms": {
+        "occupancy": "1"
+      },
+      "rhs": "0",
+      "op": ">"
+    },
+    "held": {
+      "terms": {
+        "occupancy": "1"
+      },
+      "rhs": "1",
+      "op": "<="
+    },
+    "sevo": {
+      "terms": {
+        "sevoMmHg": "50",
+        "occupancy": "-713"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "nitrous": {
+      "terms": {
+        "nitrousMmHg": "5",
+        "occupancy": "-1426"
+      },
+      "rhs": "0",
+      "op": "="
+    }
+  },
+  "claim": {
+    "terms": {
+      "sevoMmHg": "1"
+    },
+    "rhs": "14",
+    "op": ">"
+  }
+}
