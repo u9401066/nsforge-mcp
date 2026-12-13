@@ -1,0 +1,10 @@
+{
+  "constraints": {
+    "skin": {"terms":{"s":"1"}, "op":">=", "rhs":"0"},
+    "airway": {"terms":{"a":"1"}, "op":">=", "rhs":"0"},
+    "latentHeat": {"terms":{"q":"50","s":"-121","a":"-121"}, "op":"=", "rhs":"0"},
+    "observedHeat": {"terms":{"q":"5"}, "op":"=", "rhs":"121"},
+    "massVolume": {"terms":{"v":"1000","s":"-1","a":"-1"}, "op":"=", "rhs":"0"}
+  },
+  "claim": {"terms":{"v":"100"}, "op":"=", "rhs":"1"}
+}

@@ -135,6 +135,13 @@ In this [synthetic window](../examples/infer/oxygen-window.json), one site recei
 
 The claim `q ≥ 240` is `underdetermined`. A site amount of 1 meets the synthetic threshold exactly. An amount of 239/240 gives 239 mL/min and a window shortfall of 1/240 mL. Measure the site's delivery over the complete window to resolve the claim. Uptake cannot substitute for delivery, and the average cannot establish instantaneous adequacy or clinical injury.
 
+### Can latent heat loss identify airway water loss?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/evaporation-volume.json`.
+In this [synthetic interval](../examples/infer/evaporation-volume.json), skin loss `s` and net airway loss `a` are nonnegative masses of pure water in mg. With latent heat 2.42 J/mg and water density 1000 mg/mL, losing 24.2 J to evaporation fixes the total loss at 10 mg or 0.01 mL. Exclude sensible heat and sweat.
+
+Replace the claim with `{"terms":{"a":"1"},"op":"=","rhs":"4"}`. Both `(s,a) = (6,4)` and `(11/2,9/2)` fit, so the split is `underdetermined`. If humidification needs 7 mg and a heat and moisture exchanger (HME) actually returns 3 mg, the airway supplies 4 mg. Another 2 mg captured on expiration enters the device store. Charging that capture to the body again would give 0.012 mL, contradicting the [shared mass balance](../tests/test_evaporation_volume.py).
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
