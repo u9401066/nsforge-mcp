@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parent.parent
 REQUIRED_WHEEL = {
     "nsforge/cli.py",
     "nsforge_discovery/search.py",
+    "nsforge_discovery/cortex.mts",
     "nsforge/domain/clearance.py",
     "nsforge/domain/measurement_design.py",
     "nsforge_mcp/capabilities.json",

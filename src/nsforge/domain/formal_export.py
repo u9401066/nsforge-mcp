@@ -68,7 +68,23 @@ def _common_scale(tree: Tree, conditions: list[Tree], equation: Tree) -> dict[st
     }
 
 
-def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
+def equation_task(spec: DerivationTaskSpec) -> dict[str, Any]:
+    """Lower only the unsolved input. The solver must supply denominator guards."""
+    try:
+        return _export(spec, None)
+    except (ValueError, SyntaxError, RecursionError) as exc:
+        raise ValueError("expected a single supported real equation and explicit inputs") from exc
+
+
+def candidate_model(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
+    """Reparse a proposed expression, without accepting it or releasing a proof."""
+    try:
+        return _export(spec, derived)["model"]
+    except (ValueError, SyntaxError, RecursionError) as exc:
+        raise ValueError("candidate is outside real/v1") from exc
+
+
+def _export(spec: DerivationTaskSpec, derived: str | None) -> dict[str, Any]:
     if (
         len(spec.unknowns) != 1
         or len(spec.base_formulas) != 1
@@ -82,9 +98,7 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
         raise ValueError
     if not all(re.fullmatch("[A-Za-z][A-Za-z0-9_]*", n) for n in [*inputs, output]):
         raise ValueError
-    lhs, rhs = derived.split("=")
-    if lhs.strip() != output:
-        raise ValueError
+
     names = {name: f"x{i}" for i, name in enumerate(inputs)}
     binders = " ".join(names.values())
     denominators: list[Tree] = []
@@ -147,7 +161,11 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
             return f"({t[1]} : ℝ)"
         return f"({lean(t[1])} {t[0]} {lean(t[2])})"
 
-    tree = lower(_parse(rhs))
+    if derived is not None:
+        lhs, rhs = derived.split("=")
+        if lhs.strip() != output:
+            raise ValueError
+        tree = lower(_parse(rhs))
     left, right = spec.base_formulas[0].split("=")
     sides = (_parse(left), _parse(right))
     if not any(
@@ -161,6 +179,14 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
         if not isinstance(cmp, ast.Compare) or len(cmp.ops) != 1 or type(cmp.ops[0]) not in REL:
             raise ValueError
         conditions.append([REL[type(cmp.ops[0])], lower(cmp.left), lower(cmp.comparators[0])])
+    if derived is None:
+        return {
+            "schema": "nsforge.equation/v1",
+            "inputs": spec.given,
+            "output": output,
+            "requires": conditions,
+            "equation": equation,
+        }
     conditions.extend(["≠", d, ["int", 0]] for d in denominators)
     model = {
         "schema": "nsforge.real/v1",

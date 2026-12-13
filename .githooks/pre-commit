@@ -1,11 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
+check_cortex_types() {
+    local d=plugins/nsforge/skills/nsforge/scripts/nsforge_discovery
+    (cd "$d"; node_modules/.bin/tsc --strict --noUncheckedIndexedAccess --target es2022 --module nodenext --types node --skipLibCheck --noEmit cortex.mts)
+}
+if [[ "${1:-}" == "--cortex" ]]; then
+    check_cortex_types
+    NSFORGE_TEST_CORTEX=1 uv run --locked --extra dev pytest -q --tb=short -o addopts= tests/test_cortex.py
+    exit
+fi
+if [[ "${1:-}" == "--cas-survey" ]]; then
+    node scripts/cas-survey/probe.mjs | tee /dev/stderr | cmp - scripts/cas-survey/observed.jsonl
+    exit
+fi
 git diff --cached --check
 files=$(git diff --cached --name-only --diff-filter=ACMR)
 changed() { grep -Eq "$1" <<<"$files"; }
 if changed '^(uv.lock|pyproject\.toml)$'; then uv lock --check; fi
 python_files=()
 tests=()
+if changed '^(plugins/.*/(cortex.mts|package(-lock)?.json)|examples/equations/|src/nsforge/(infrastructure/cortex|application/(task_orchestrator|strict_run))\.py|src/nsforge_mcp/tools/task.py)'; then
+    tests+=(tests/test_cortex.py tests/test_strict_run_kernel.py::test_verified_run_persists_canonical_events_evidence_and_artifacts)
+    if [[ "${NSFORGE_TEST_CORTEX:-}" = 1 ]]; then check_cortex_types; fi
+fi
 while read -r name; do
     case "$name" in
         *.py) python_files+=("$name") ;;

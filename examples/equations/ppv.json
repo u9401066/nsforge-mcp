@@ -1,0 +1,70 @@
+{
+  "schema": "nsforge.equation/v1",
+  "inputs": {
+    "hi": "mmHg",
+    "lo": "mmHg"
+  },
+  "output": "ppv",
+  "requires": [
+    [
+      "<",
+      [
+        "int",
+        0
+      ],
+      [
+        "input",
+        "lo"
+      ]
+    ],
+    [
+      "≤",
+      [
+        "input",
+        "lo"
+      ],
+      [
+        "input",
+        "hi"
+      ]
+    ]
+  ],
+  "equation": [
+    "=",
+    [
+      "input",
+      "hi"
+    ],
+    [
+      "+",
+      [
+        "input",
+        "lo"
+      ],
+      [
+        "/",
+        [
+          "*",
+          [
+            "result"
+          ],
+          [
+            "+",
+            [
+              "input",
+              "hi"
+            ],
+            [
+              "input",
+              "lo"
+            ]
+          ]
+        ],
+        [
+          "int",
+          200
+        ]
+      ]
+    ]
+  ]
+}

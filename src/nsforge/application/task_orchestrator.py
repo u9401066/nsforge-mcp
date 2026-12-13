@@ -39,6 +39,8 @@ from nsforge.domain.value_objects import MathContext, VerificationStatus
 # Names that must NOT be declared as symbols (SymPy functions / constants).
 _FUNCTION_NAMES = SYMPY_RESERVED_NAMES
 
+type Isolator = Callable[[DerivationTaskSpec], tuple[str, dict[str, Any]]]
+
 type ExecutionEventSink = Callable[[str, str, str, dict[str, object]], None]
 
 
@@ -114,6 +116,14 @@ class TaskRunResult:
     provenance: ProvenanceLedger = field(default_factory=ProvenanceLedger)  # birth certificates
 
     @property
+    def backend_receipt(self) -> dict[str, Any]:
+        for phase in self.phases:
+            for step in phase.steps:
+                if step.tool == "cortex/v1" and "steps" in step.args:
+                    return {"derivation_receipt": step.args}
+        return {}
+
+    @property
     def plan(self) -> list[PlannedStep]:
         steps: list[PlannedStep] = []
         for phase in self.phases:
@@ -130,6 +140,7 @@ class TaskOrchestrator:
     verifier: Verifier | None = None  # inject to execute DIMENSIONAL acceptance oracles
     event_sink: ExecutionEventSink | None = field(default=None, repr=False)
     require_verification: bool = False
+    isolator: Isolator | None = None
 
     def _emit(
         self,
@@ -416,6 +427,20 @@ class TaskOrchestrator:
         engine = self.engine
         assert engine is not None  # guarded by caller
 
+        backend = self.spec.metadata.get("derivation_backend", "sympy")
+        if backend != "sympy":
+            if backend != "cortex/v1" or self.isolator is None:
+                raise ValueError("unsupported derivation backend for this operation")
+            derived, receipt = self.isolator(self.spec)
+            self._emit("derivation", "ok", backend, receipt)
+            step = PlannedStep(
+                LadderPhase.DERIVATION,
+                backend,
+                "solve the unsolved MathJSON residual using Cortex",
+                receipt,
+            )
+            return PhaseResult(LadderPhase.DERIVATION, PhaseStatus.OK, derived, [step]), derived
+
         # Declare every identifier as a symbol so digit-suffixed names (C0, V1,
         # k10) parse as single symbols instead of implicit products (C*0).
         context = self._symbol_context()
@@ -647,7 +672,11 @@ class TaskOrchestrator:
         )
         if derived:
             entries.append(
-                ProvenanceEntry(entity=derived, tool="engine.simplify", source="derivation")
+                ProvenanceEntry(
+                    entity=derived,
+                    tool="cortex/v1" if self.isolator else "engine.simplify",
+                    source="derivation",
+                )
             )
         return ProvenanceLedger(entries=tuple(entries))
 

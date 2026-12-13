@@ -1,0 +1,97 @@
+{
+  "schema": "nsforge.equation/v1",
+  "inputs": {
+    "clearance": "L/h",
+    "mass": "mg",
+    "time": "h",
+    "volume": "L"
+  },
+  "output": "concentration",
+  "requires": [
+    [
+      ">",
+      [
+        "input",
+        "clearance"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      ">",
+      [
+        "input",
+        "mass"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      "≥",
+      [
+        "input",
+        "time"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      ">",
+      [
+        "input",
+        "volume"
+      ],
+      [
+        "int",
+        0
+      ]
+    ]
+  ],
+  "equation": [
+    "=",
+    [
+      "input",
+      "mass"
+    ],
+    [
+      "*",
+      [
+        "*",
+        [
+          "result"
+        ],
+        [
+          "input",
+          "volume"
+        ]
+      ],
+      [
+        "exp",
+        [
+          "/",
+          [
+            "*",
+            [
+              "input",
+              "clearance"
+            ],
+            [
+              "input",
+              "time"
+            ]
+          ],
+          [
+            "input",
+            "volume"
+          ]
+        ]
+      ]
+    ]
+  ]
+}

@@ -24,6 +24,7 @@ from nsforge.application.strict_run import PhaseEventSink, StrictRunService
 from nsforge.application.task_orchestrator import TaskOrchestrator
 from nsforge.domain.strict_provenance import PhaseEvent
 from nsforge.domain.task_spec import DerivationTaskSpec
+from nsforge.infrastructure.cortex import select_isolator
 from nsforge.infrastructure.sqlite_run_store import get_run_store
 from nsforge.infrastructure.timeout import ComputationTimeout, run_with_timeout
 from nsforge_mcp.composition import get_services
@@ -104,13 +105,19 @@ def _execute_task_run(
         if execution_scope is None:
             raise RuntimeError("task execution requires an injected server scope")
         strict_service = _service_for_scope(execution_scope)
-    execution = strict_service.execute_task(
-        dts,
-        spec_payload=spec,
-        engine=services.engine,
-        verifier=services.verifier,
-        event_sink=event_sink,
-    )
+    try:
+        execution = strict_service.execute_task(
+            dts,
+            spec_payload=spec,
+            engine=services.engine,
+            verifier=services.verifier,
+            event_sink=event_sink,
+            isolator=select_isolator(spec),
+        )
+    except ValueError as exc:
+        if "derivation_backend" not in dts.metadata:
+            raise
+        return {"success": False, "error": str(exc), "verification_status": "blocked"}
     result = execution.result
     resources, resource_links = _resource_payload(execution.resources)
     return {
@@ -118,6 +125,7 @@ def _execute_task_run(
         "spec": result.spec_name,
         "derived_expression": result.derived_expression,
         "formal": execution.formal,
+        **result.backend_receipt,
         "generated_code": result.generated_code,
         "verified": result.verified,
         "attempts": [
@@ -183,6 +191,8 @@ def _execute_task_explore(
         if execution_scope is None:
             raise RuntimeError("task execution requires an injected server scope")
         strict_service = _service_for_scope(execution_scope)
+    if dts.metadata.get("derivation_backend", "sympy") != "sympy":
+        return {"success": False, "error": "task_explore only supports sympy"}
     execution = strict_service.execute_explore(
         dts,
         spec_payload=spec,
@@ -358,9 +368,9 @@ def register_task_tools(mcp: Any) -> None:
         """
         Run the DTS through the reification ladder.
 
-        Concept (validation), symbol (registry), and derivation (composing base
-        formulas via substitution + solving on the SymPy engine) rungs execute
-        deterministically; when a derivation is produced, the algorithm rung
+        Default derivation uses SymPy. Set spec.metadata.derivation_backend
+        to cortex/v1 for a single affine target using the optional MathJSON solver.
+        Acceptance still uses the local verification engine. The algorithm rung
         reifies it into a Python function. The composed formula is returned in
         "derived_expression" and the code in "generated_code".
 

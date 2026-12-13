@@ -10,7 +10,7 @@ from typing import Any
 
 from nsforge.application.explorer import ExploreCandidate, Explorer, ExploreResult
 from nsforge.application.run_store import RunStore
-from nsforge.application.task_orchestrator import TaskOrchestrator, TaskRunResult
+from nsforge.application.task_orchestrator import Isolator, TaskOrchestrator, TaskRunResult
 from nsforge.domain.formal_export import formal_export
 from nsforge.domain.services import SymbolicEngine, Verifier
 from nsforge.domain.strict_provenance import (
@@ -270,12 +270,13 @@ def _bind_final_subject(
     nodes: dict[str, ProvenanceNode],
     parents: tuple[str, ...],
     derived_expression: str,
+    producer: str = "engine.simplify",
 ) -> str:
     subject = _entity_digest("expression/v1", derived_expression)
     nodes[subject] = _node(
         run=run,
         entity_digest=subject,
-        producer="engine.simplify",
+        producer=producer,
         input_digest=canonical_sha256(
             {"parents": list(parents), "derived_expression": derived_expression}
         ),
@@ -519,7 +520,11 @@ class StrictRunService:
         engine: SymbolicEngine,
         verifier: Verifier | None,
         event_sink: PhaseEventSink | None = None,
+        isolator: Isolator | None = None,
     ) -> StrictTaskExecution:
+        if (spec.metadata.get("derivation_backend", "sympy") != "sympy") != (isolator is not None):
+            raise ValueError("missing or inconsistent derivation backend")
+        producer = "cortex/v1" if isolator else "engine.simplify"
         recorder = self._start(spec_payload, event_sink)
         result = TaskOrchestrator(
             spec,
@@ -527,6 +532,7 @@ class StrictRunService:
             verifier=verifier,
             event_sink=recorder.emit,
             require_verification=self.requires_trusted_verification,
+            isolator=isolator,
         ).run()
         provenance_by_entity, parents = _build_provenance(
             recorder.run,
@@ -539,6 +545,7 @@ class StrictRunService:
                 nodes=provenance_by_entity,
                 parents=parents,
                 derived_expression=result.derived_expression,
+                producer=producer,
             )
             if result.derived_expression
             else canonical_sha256({"kind": "missing-result", "run_id": recorder.run.run_id})
@@ -648,6 +655,7 @@ class StrictRunService:
                 nodes=final_nodes,
                 parents=final_parents,
                 derived_expression=result.derived_expression,
+                producer=producer,
             )
         provenance = tuple(final_nodes.values())
         run = replace(

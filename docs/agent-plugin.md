@@ -1,6 +1,6 @@
 # NSForge for agents
 
-The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.3.0 includes offline Lean discovery using the Python standard library. Install the CLI separately for derivation and other commands. The published 0.4.0 wheel predates this interface.
+The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.4.0 includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
 
 ## Local setup
 

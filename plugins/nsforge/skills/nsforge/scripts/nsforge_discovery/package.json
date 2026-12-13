@@ -1,0 +1,7 @@
+{
+  "name": "nsforge-cortex",
+  "private": true,
+  "engines": {"node": ">=26.13.0"},
+  "dependencies": {"@cortex-js/compute-engine": "0.219.0"},
+  "devDependencies": {"typescript": "7.0.2", "@types/node":"26.0.0"}
+}

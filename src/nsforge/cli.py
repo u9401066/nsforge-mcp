@@ -14,6 +14,7 @@ from nsforge.domain.clearance import analyze_clearance
 from nsforge.domain.measurement_design import design
 from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.domain.task_spec import DerivationTaskSpec, validate_strict_task_spec
+from nsforge.infrastructure.cortex import select_isolator
 from nsforge.infrastructure.linear_inference import infer
 from nsforge.infrastructure.sqlite_run_store import SqliteRunStore
 from nsforge.infrastructure.sympy_engine import SymPyEngine
@@ -32,6 +33,7 @@ def derive(spec: dict[str, Any]) -> dict[str, object]:
             DerivationTaskSpec.from_dict(spec),
             spec_payload=spec,
             engine=SymPyEngine(),
+            isolator=select_isolator(spec),
             verifier=BasicVerifier(),
         )
     result = execution.result
@@ -39,6 +41,7 @@ def derive(spec: dict[str, Any]) -> dict[str, object]:
         "verification_status": execution.verification_status,
         "derived_expression": result.derived_expression,
         "formal": execution.formal,
+        **result.backend_receipt,
         "checks": [asdict(check) for check in result.acceptance],
         "provenance": [asdict(entry) for entry in result.provenance.entries],
     }

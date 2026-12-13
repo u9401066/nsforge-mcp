@@ -1,0 +1,5 @@
+{"name":"ppv","nerdamer":"{-(-200*h+200*l)*((h+l)^-1)}","cortex":[["Divide",["Multiply",200,["Add","h",["Negate","l"]]],["Add","h","l"]]],"algebrite":"-200*h/((-h-l)*(-h/(-h-l)-l/(-h-l)))+200*l/((-h-l)*(-h/(-h-l)-l/(-h-l)))"}
+{"name":"bolus","nerdamer":"{m*(v*e^(k*t*v^-1))^-1}","cortex":[["Divide","m",["Multiply","v",["Power","ExponentialE",["Divide",["Multiply","k","t"],"v"]]]]],"algebrite":"m*exp(-k*t/v)/v"}
+{"name":"biexponential","nerdamer":"{e^(-q*t)*(b+a*e^(-p*t+q*t))}","cortex":[["Add",["Multiply","a",["Power","ExponentialE",["Negate",["Multiply","p","t"]]]],["Divide","b",["Power","ExponentialE",["Multiply","q","t"]]]]],"algebrite":"a*exp(-p*t)+b*exp(-q*t)"}
+{"name":"branches","nerdamer":"{2, -2}","cortex":[2,-2],"algebrite":"[-2,2]"}
+{"name":"removable singularity","nerdamer":"{}","cortex":[],"algebrite":"Stop: roots: 1st argument is not a polynomial in the variable x"}

@@ -1,0 +1,126 @@
+{
+  "schema": "nsforge.equation/v1",
+  "inputs": {
+    "alpha": "1/h",
+    "beta": "1/h",
+    "fast": "mg/L",
+    "slow": "mg/L",
+    "time": "h"
+  },
+  "output": "concentration",
+  "requires": [
+    [
+      ">",
+      [
+        "input",
+        "alpha"
+      ],
+      [
+        "input",
+        "beta"
+      ]
+    ],
+    [
+      ">",
+      [
+        "input",
+        "beta"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      ">",
+      [
+        "input",
+        "fast"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      ">",
+      [
+        "input",
+        "slow"
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    [
+      "≥",
+      [
+        "input",
+        "time"
+      ],
+      [
+        "int",
+        0
+      ]
+    ]
+  ],
+  "equation": [
+    "=",
+    [
+      "input",
+      "slow"
+    ],
+    [
+      "*",
+      [
+        "-",
+        [
+          "result"
+        ],
+        [
+          "*",
+          [
+            "input",
+            "fast"
+          ],
+          [
+            "exp",
+            [
+              "*",
+              [
+                "-",
+                [
+                  "int",
+                  0
+                ],
+                [
+                  "input",
+                  "alpha"
+                ]
+              ],
+              [
+                "input",
+                "time"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "exp",
+        [
+          "*",
+          [
+            "input",
+            "beta"
+          ],
+          [
+            "input",
+            "time"
+          ]
+        ]
+      ]
+    ]
+  ]
+}
