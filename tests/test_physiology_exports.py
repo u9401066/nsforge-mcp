@@ -2445,3 +2445,76 @@ def test_variant_oxygen_uses_one_pressure_and_distinct_capacity_weights() -> Non
     assert (
         sum(Rational(weight) * values[key] for key, weight in weights.items()) == one_gram_each[1]
     )
+
+
+def test_thermal_carbamate_pure_sites_have_independent_temperature_slopes() -> None:
+    replay(
+        "thermal-carbamate",
+        "1",
+        ["c_a", "c_b", "d_a", "d_b", "h_a", "h_b", "z_a", "z_b"],
+        "7d47824e99a44e231294928f300313a415848ed58731f71d3f66131d88a4ff8a",
+        boundaries=(("z_b", "1/2"),),
+    )
+    engine = SymPyEngine()
+    ratio = derived_rhs(engine, "thermal-carbamate")
+    mix = derived_rhs(engine, "fetal-saturation")
+    half, third, quarter = Rational(1, 2), Rational(1, 3), Rational(1, 4)
+    # Independent synthetic calibrations at 27 and 37 C. Only z, a, c share a site.
+    oxy = ((half, quarter, quarter, third), (quarter, half, quarter, third))
+    deoxy = ((quarter, quarter, half, Rational(1, 5)), (third, third, third, half))
+
+    def recover(h: int, d: int, row: tuple[Rational, ...]) -> tuple[Rational, ...]:
+        z, a, c, u = row
+        assert z + a + c == 1 and min(z, a, c) > 0 and 0 < u < 1
+        return h * z / a, h * c / (d * z), h * (1 - u) / u
+
+    for (first, second), start, end, midpoint in [
+        (oxy, (80, 20, 80), (40, 40, 160), (40, 20, 80)),
+        (deoxy, (40, 80, 160), (80, 40, 80), (40, 40, 80)),
+    ]:
+        ka, kc, kb = recover(40, 1, first)
+        assert (ka, kc, kb) == start
+        assert recover(80, 2, second) == end
+        for low, high, held in zip(start, end, midpoint, strict=True):
+            slope = log(Rational(high, low)) / (10 * log(10))
+            assert simplify(slope - log(Rational(low, high)) / (-10 * log(10))) == 0
+            assert high * exp(log(10) * slope * (32 - 37)) == held * sqrt(2)
+
+        a = {"h": 40, "d": 1, "c": first[2], "z": first[0]}
+        b = {"h": 80, "d": 2, "c": second[2], "z": second[0]}
+        inputs = {f"{k}_{t}": value for t, row in (("a", a), ("b", b)) for k, value in row.items()}
+        measured = engine.substitute(ratio, inputs).sympy_expr
+        assert measured == end[1] / kc
+        swapped = {f"{k}_{t}": value for t, row in (("a", b), ("b", a)) for k, value in row.items()}
+        assert engine.substitute(ratio, swapped).sympy_expr == 1 / measured
+        for key, scale in [("h", Rational(1, 10**9)), ("d", Rational(1, 1000))]:
+            converted = {**inputs, f"{key}_a": a[key] * scale, f"{key}_b": b[key] * scale}
+            assert engine.substitute(ratio, converted).sympy_expr == measured
+
+    # Swapping one pair of endpoint labels preserves every observed half-mixture
+    # while reversing the inferred oxy carbamate ratio.
+    for x, y in zip(oxy[0], deoxy[0], strict=True):
+        direct = engine.substitute(mix, {"adult": x, "fetal": y, "share": half})
+        reverse = engine.substitute(mix, {"adult": y, "fetal": x, "share": half})
+        assert direct.sympy_expr == reverse.sympy_expr
+    assert oxy[0][2] == oxy[1][2]
+    oxy_end = recover(80, 2, oxy[1])[1]
+    assert oxy_end / recover(40, 1, oxy[0])[1] == 2
+    assert oxy_end / recover(40, 1, deoxy[0])[1] == half
+
+
+def test_thermal_carbamate_zero_donor_and_unobservable_slope() -> None:
+    task = json.loads((EXAMPLES / "thermal-carbamate.json").read_text())
+    for t in ("a", "b"):
+        for field in ("h", "d", "c", "z"):
+            assert f"{field}_{t} > 0" in task["assumptions"]
+        assert f"c_{t} + z_{t} <= 1" in task["assumptions"]
+    # Evaluate the undivided site equation, never a ratio at a missing population.
+    k, h, d, c, z = (Symbol(name) for name in ("k", "h", "d", "c", "z"))
+    residual = h * c - k * d * z
+    assert residual.subs({d: 0, c: 0}) == 0
+    assert residual.subs({d: 0, c: Rational(1, 4), h: 40}) == 10
+    assert residual.subs({z: 0, c: Rational(1, 4), h: 40}) == 10
+    assert residual.subs({d: 1, z: Rational(1, 2), c: 0}) == -k / 2
+    slope, gap = Symbol("slope"), Symbol("gap")
+    assert exp(log(10) * slope * gap).subs(gap, 0) == 1

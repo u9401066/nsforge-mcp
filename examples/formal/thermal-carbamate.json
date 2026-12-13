@@ -1,0 +1,51 @@
+{
+  "name": "thermal_carbamate",
+  "goal": "Infer the carbamate equilibrium constant ratio at temperature B versus A for one fixed terminal amino site preparation and oxygenation state. H is hydrogen concentration in cell water, D dissolved carbon dioxide in that phase. C and Z are the carbamated and neutral fractions. Both temperatures must have measurable positive populations.",
+  "given": {
+    "h_a": "nmol/L",
+    "h_b": "nmol/L",
+    "d_a": "mmol/L",
+    "d_b": "mmol/L",
+    "c_a": "1",
+    "c_b": "1",
+    "z_a": "1",
+    "z_b": "1"
+  },
+  "unknowns": [
+    "ratio"
+  ],
+  "assumptions": [
+    "h_a > 0",
+    "h_b > 0",
+    "d_a > 0",
+    "d_b > 0",
+    "c_a > 0",
+    "c_b > 0",
+    "z_a > 0",
+    "z_b > 0",
+    "c_a + z_a <= 1",
+    "c_b + z_b <= 1"
+  ],
+  "base_formulas": [
+    "ratio*h_a*c_a*d_b*z_b = h_b*c_b*d_a*z_a"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(h_b*c_b/(d_b*z_b))/(h_a*c_a/(d_a*z_a))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "z_b",
+        "at": "1/2",
+        "expected": "2*h_b*c_b*d_a*z_a/(h_a*c_a*d_b)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}
