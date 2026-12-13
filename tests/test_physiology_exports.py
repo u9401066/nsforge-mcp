@@ -993,3 +993,34 @@ def test_base_excess_dilutes_both_hemoglobin_terms() -> None:
         assert actual == scale * (-2 - buffer / 10)
         increased = {**sample, "bicarb": sample["bicarb"] + 1}
         assert engine.substitute(excess, increased).sympy_expr - actual == scale
+
+
+def test_phosphate_charge_from_mixed_plasma_at_shared_hydrogen_level() -> None:
+    replay(
+        "phosphate-charge",
+        "mmol/L",
+        ["baseline", "current", "h", "kone", "kthree", "ktwo"],
+        "9451f80cd3a4a65c23ee4122effbce6a23cd0da75e440e233dfa6982aefa1219",
+        boundaries=(("current", "baseline"),),
+    )
+    engine = SymPyEngine()
+    mixed = derived_rhs(engine, "plasma-phosphate")
+    charge = derived_rhs(engine, "phosphate-charge")
+    # Synthetic constants. Reconstruct species via the three adjacent equilibrium ratios.
+    constants = {"kone": 24, "ktwo": 6, "kthree": 1}
+    last_mean = 3
+    for h in (1, 4, 12):
+        ratios = [Rational(1)]
+        for key in ("kone", "ktwo", "kthree"):
+            ratios.append(ratios[-1] * constants[key] / h)
+        fractions = [value / sum(ratios) for value in ratios]
+        assert sum(fractions) == 1
+        mean = sum(z * fraction for z, fraction in enumerate(fractions))
+        assert 0 < mean < last_mean
+        last_mean = mean
+        for available in (0, 3, 6):
+            inputs = {"available": available, "final": 2, "outflow": 1}
+            current = engine.substitute(mixed, inputs).sympy_expr
+            values = {**constants, "h": h, "baseline": 1, "current": current}
+            extra = engine.substitute(charge, values).sympy_expr
+            assert extra == (current - 1) * mean

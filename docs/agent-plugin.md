@@ -213,6 +213,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | W4 [紅血球過床水交換](../examples/formal/erythrocyte-transit.json)，alpha ∈ [0, 1]，cell、plasma、water、inside、outside 及 pool 皆正 | defect = (1 − alpha) × pool × (trial − prior) − alpha × water × cell × plasma × (inside − outside)，單位 mOsm/L 全血。零接觸時殘差為零要求出口座標等於入口座標 | 呼叫端須由同一候選出口提供兩相水量、滲透濃度及總量。只驗算候選殘差，未證明水合、氣體與滲透物聯立解的存在或唯一性 |
 | C7 [靜脈庫分批留存](../examples/formal/venous-cohorts.json)，earlier、fresh、opening 皆非負（mmol），kept ∈ [0, 1] | remaining = kept × (opening + earlier) + fresh。完全抽空後只剩本列流入量 | opening 是原始來源的剩餘量，earlier 是之前流入批次的剩餘量合計。先在步初混勻庫抽取，才加入 fresh。只適用相同時序的被動物質 |
 | C8 [Van Slyke 鹼剩餘](../examples/formal/base-excess.json)，37 °C 血漿碳酸氫根 bicarb ≥ 0，0 ≤ hb ≤ cell，cell > 0（mmol/L），0 < ratio ≤ 1，fraction ∈ [0,1] | 令 h = fraction × hb，F = 1 − (1 − ratio) × h / cell。excess = F × (bicarb − reference + (beta + slope × h) × (ph − phref))。參考點歸零 | hb 採全血總 Hb 的鐵位點濃度，cell 採紅血球內相同基準。須另驗採樣溫度與檢體來源。只輸出報告量，不回寫血液存量 |
+| P6 [無機磷酸鹽電荷差](../examples/formal/phosphate-charge.json)，baseline、current 皆非負（mmol/L），h、kone、kthree、ktwo 皆正（nmol/L） | extra = z × (current − baseline)，單位為 mmol 負電荷當量/L。總濃度相等時歸零，濃度降低時為負 | 兩側共用同一候選氫離子濃度 h，避免重複計入基準緩衝。P2 的混合濃度可作 current。此式不求 pH，也未驗證活度、溫度校正或結合 |
+
+P6 依 H₃PO₄、H₂PO₄⁻、HPO₄²⁻、PO₄³⁻ 的相對含量，對 0、1、2、3 取加權平均得到 z。化學次序為 K₁、K₂、K₃，Lean 匯出最後三個參數依序為 kone、kthree、ktwo。[合成選測](../tests/test_physiology_exports.py) 從相鄰物種的解離比 Kᵢ / h 逐級重建四個分率，核對分率總和、不同 h 下的平均電荷方向和 P2 輸入的正負電荷差。
 
 C8 的[合成選測](../tests/test_physiology_exports.py) 依 [Siggaard-Andersen 的 Van Slyke 方程](https://siggaard-andersen.dk/OsaTextbook.htm#VSEqn) 取 cell = 21、reference = 24.5、beta = 7.7（mmol/L），slope = 2.3、ratio = 0.57、phref = 7.40。全血取 fraction = 1，標準量取 0.33，兩處 h 都須替換。零分率只作代數端點。原始輸入未固定常數，也未包含完全氧合修正。這些檢查未驗證檢體重建或臨床效度。
 
