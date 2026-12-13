@@ -1098,3 +1098,49 @@ def test_distal_potassium_replaces_sodium_without_another_chloride_draw() -> Non
                 assert amount + potassium + 2 * paired == chloride + bicarbonate + 3 * (
                     free + paired
                 )
+
+
+def test_tissue_kcl_moves_paired_ions_toward_fixed_volume_equilibrium() -> None:
+    replay(
+        "tissue-kcl",
+        "mmol",
+        ["fraction", "innerCl", "innerK", "outerCl", "outerK", "weight"],
+        "d31fd03db4f2ffc5212edb77c008b25487b95326e364824bca7826891205be4e",
+        boundaries=(("fraction", "0"),),
+    )
+    engine = SymPyEngine()
+    transfer = derived_rhs(engine, "tissue-kcl")
+    for vi, ve in [(2, 1), (1, 3)]:
+        weight = Rational(ve**2, vi**2 + ve**2)
+        for a, b, c, d in [(8, 4, 0, 0), (0, 1, 5, 9), (2, 4, 1, 2), (1, 0, 0, 3)]:
+            drive = weight * a * b - (1 - weight) * c * d
+            for fraction in [0, Rational(1, 2), Rational(999, 1000)]:
+                inputs = {
+                    "innerK": a,
+                    "innerCl": b,
+                    "outerK": c,
+                    "outerCl": d,
+                    "weight": weight,
+                    "fraction": fraction,
+                }
+                moved = engine.substitute(transfer, inputs).sympy_expr
+                swapped = {
+                    "innerK": c,
+                    "innerCl": d,
+                    "outerK": a,
+                    "outerCl": b,
+                    "weight": 1 - weight,
+                    "fraction": fraction,
+                }
+                assert engine.substitute(transfer, swapped).sympy_expr == -moved
+                assert -min(c, d) <= moved <= min(a, b)
+                ai, bi, ce, de = a - moved, b - moved, c + moved, d + moved
+                assert (ai + ce, bi + de) == (a + c, b + d)
+                assert (ai - bi, ce - de) == (a - b, c - d)
+                assert (ai + bi, ce + de) == (a + b - 2 * moved, c + d + 2 * moved)
+                after = weight * ai * bi - (1 - weight) * ce * de
+                assert drive * after >= 0
+                if fraction and drive:
+                    assert abs(after) < abs(drive)
+                else:
+                    assert moved == 0
