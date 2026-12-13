@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### Can blood volume and hemoglobin loss identify the exit?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/blood-partition.json`.
+The [synthetic example](../examples/infer/blood-partition.json) fixes a 30 mL loss from circulation and 3 g of hemoglobin at a uniform 0.1 g/mL. Both measurements constrain the sum of external loss `e` and transfer to the pericardial space `p`. The pairs `(21, 9)` and `(20, 10)` mL give opposite answers to `e > 20`.
+
+Measure the transfer directly or use `p = closing volume − opening volume + drainage` for a space with no other flows. Drainage leaves that space only. In [two synthetic beats](../tests/test_blood_partition.py), the same 15 mL plasma loss and final factor concentration of 2/3 unit/mL allow losses of 35/3 or 15 units under different replacement histories. Multiply each plasma withdrawal by its contemporaneous concentration before summing.
+
 ### Can equal gas volumes carry different amounts of oxygen?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/bidirectional-gas.json`.

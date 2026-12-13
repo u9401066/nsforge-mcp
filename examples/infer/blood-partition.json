@@ -1,0 +1,11 @@
+{
+  "constraints": {
+    "externalNonnegative":{"terms":{"e":"1"},"op":">=","rhs":"0"},
+    "internalNonnegative":{"terms":{"p":"1"},"op":">=","rhs":"0"},
+    "deliveredLoss":{"terms":{"v":"1","e":"-1","p":"-1"},"op":"=","rhs":"0"},
+    "wholeBloodChange":{"terms":{"v":"1"},"op":"=","rhs":"30"},
+    "hemoglobinChange":{"terms":{"h":"1"},"op":"=","rhs":"3"},
+    "fixedMixture":{"terms":{"v":"1","h":"-10"},"op":"=","rhs":"0"}
+  },
+  "claim":{"terms":{"e":"1"},"op":">","rhs":"20"}
+}
