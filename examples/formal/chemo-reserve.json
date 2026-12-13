@@ -1,0 +1,37 @@
+{
+  "name": "chemo_reserve",
+  "goal": "Isolate bounded positive chronotropic recruitment given a dimensionless chemical stimulus",
+  "given": {
+    "reserve": "1/min",
+    "stimulus": "1"
+  },
+  "unknowns": [
+    "extra"
+  ],
+  "assumptions": [
+    "reserve >= 0",
+    "stimulus >= 0"
+  ],
+  "base_formulas": [
+    "(1+stimulus)*extra = reserve*stimulus"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "reserve - reserve/(1+stimulus)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "stimulus",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1/min"
+  }
+}

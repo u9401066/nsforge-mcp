@@ -302,7 +302,7 @@ class TaskOrchestrator:
                 oracles = (
                     self._execute_acceptance(derived) if derived and self.spec.acceptance else []
                 )
-                ok = all(o.status == "verified" for o in oracles) if oracles else True
+                ok = bool(derived) and all(o.status == "verified" for o in oracles)
                 label = "base" if candidate is None else f"alternative:{candidate.id}"
                 attempts.append(AttemptOutcome(label, derived, ok, phase.detail))
                 self._emit(
@@ -529,12 +529,26 @@ class TaskOrchestrator:
                     },
                 )
 
-        # solve_for: if the primary unknown isn't already the LHS, isolate it by
-        # solving the composed equation (working = target_lhs) for the unknown.
+        # A bare target on the left can still be implicit after substitution.
         primary = self.spec.unknowns[0] if self.spec.unknowns else ""
-        if primary and primary != target_lhs:
+
+        def contains_target(expr: Expression) -> bool:
+            return any(str(symbol) == primary for symbol in expr.sympy_expr.free_symbols)
+
+        implicit = primary == target_lhs and contains_target(working)
+        if primary and (primary != target_lhs or implicit):
             equation = engine.parse(f"({working.raw}) - ({target_lhs})", context)
             solutions = engine.solve(equation, primary, context) if equation.is_valid else []
+            if implicit and (len(solutions) != 1 or contains_target(solutions[0])):
+                return (
+                    PhaseResult(
+                        LadderPhase.DERIVATION,
+                        PhaseStatus.PLANNED,
+                        f"could not isolate a single explicit candidate for {primary} (needs handoff)",
+                        steps,
+                    ),
+                    "",
+                )
             if solutions:
                 before = working.raw
                 working = solutions[0]

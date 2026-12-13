@@ -1,4 +1,4 @@
-"""Keep independent synthetic R1, T1 and O1 tasks aligned with their formal handoff."""
+"""Keep independent synthetic physiology tasks aligned with their formal handoff."""
 
 import json
 from pathlib import Path
@@ -58,4 +58,22 @@ def test_oxygen_balance_credit_limited_by_prior_debt() -> None:
         "mL",
         ["credit", "deficit", "prior"],
         "891bf3353be858a1c0c9aabaeb4fd4d847f9005e423a7313d6f521869d330a58",
+    )
+
+
+def test_breath_rate_requested_volume() -> None:
+    replay(
+        "breath-rate",
+        "1/min",
+        ["target", "volume"],
+        "f6041c29485bd9c14bf2ce0d3e482e2d9931fc0e66e52a8a3079028fae3a98af",
+    )
+
+
+def test_chemical_recruitment() -> None:
+    replay(
+        "chemo-reserve",
+        "1/min",
+        ["reserve", "stimulus"],
+        "4481cb8704e152151c0f3f749098e3166b94a4fda40c674558b73a3f5eb753ae",
     )
