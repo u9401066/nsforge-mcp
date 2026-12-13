@@ -1,16 +1,65 @@
 """Read-only discovery of possible prior work. Never execute or elaborate Lean."""
 
+import argparse
 import csv
 import hashlib
 import heapq
 import io
+import json
 import os
 import re
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from nsforge.domain.strict_provenance import canonical_sha256
+
+# JSON-only digests match nsforge.domain.strict_provenance without importing
+# the scientific stack into a standalone plugin.
+def canonical_sha256(value: object) -> str:
+    return hashlib.sha256(
+        json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode()
+    ).hexdigest()
+
+
+# Retrieval hints only. These are related search terms, never equivalent claims.
+_FAMILIES = (
+    (
+        "two compartment",
+        "twoComp",
+        "biexp",
+        "biexponential",
+        "雙指數",
+        "雙室",
+        "兩室",
+        "二室",
+        "兩房室",
+        "二房室",
+    ),
+    ("one compartment", "oneComp", "monoexp", "單室", "單房室"),
+    ("positive predictive value", "ppv", "陽性預測值"),
+    ("pulse pressure variation", "ppv", "脈壓變異率"),
+)
+
+
+def _key(text: str) -> str:
+    return re.sub(r"[ _-]", "", text.casefold())
+
+
+def _expand(terms: object) -> list[str]:
+    if not isinstance(terms, list) or not 1 <= len(terms) <= 12:
+        raise ValueError("terms must be an array of 1 to 12 nonempty strings")
+    if any(not isinstance(t, str) or not 1 <= len(t) <= 80 or not _key(t).isalnum() for t in terms):
+        raise ValueError("use short name fragments with letters, digits, spaces, _ or -")
+    keys = {_key(t) for t in terms}
+    expanded = list(terms)
+    for family in _FAMILIES:
+        if keys.intersection(map(_key, family)):
+            expanded.extend(family)
+    return list(dict.fromkeys(expanded))
+
 
 # This is a source locator. Section variables, local notation and elaborated types
 # have to be checked at the declaration site before a caller can reuse a result.
@@ -145,24 +194,29 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
     if not sources or len(sources) > 16:
         raise ValueError("provide 1 to 16 local --source paths")
     fields = set(spec) - {"limit"}
-    if fields not in ({"goal"}, {"name"}):
-        raise ValueError("provide exactly one of goal or name, and optionally limit")
-    query = spec[fields.pop()]
-    if not isinstance(query, str) or not query.strip() or len(query) > 1024:
+    if fields not in ({"goal"}, {"name"}, {"terms"}, {"terms", "goal"}):
+        raise ValueError("use name, goal, or terms with an optional goal")
+    expanded = _expand(spec["terms"]) if "terms" in fields else []
+    query = spec.get("name", spec.get("goal", ""))
+    if fields != {"terms"} and (
+        not isinstance(query, str) or not query.strip() or len(query) > 1024
+    ):
         raise ValueError("expected 1 to 1024 characters of search text")
     limit = spec.get("limit", 10)
     if type(limit) is not int or not 1 <= limit <= 50:
         raise ValueError("limit must be an integer from 1 to 50")
     name = query.strip().casefold() if "name" in spec else ""
     pattern = [] if name else _TOKEN.findall(query)
+    hints = {_key(t): t for t in reversed(expanded)}
     if "?" in pattern:
         raise ValueError("use ?x to match a single identifier")
     coverage: list[dict[str, object]] = []
     total = 0
 
-    def matches() -> Iterator[tuple[int, int, dict[str, Any]]]:
+    def matches() -> Iterator[tuple[int, int, int, dict[str, Any]]]:
         nonlocal total
-        for root in sources:
+        for index, root in enumerate(sources):
+            ranks: dict[int, int] = {}
             stats = {"files": 0, "entries": 0, "unparsed_headers": 0, "matches": 0}
             snapshot = hashlib.sha256()
             for path in _files(root):
@@ -175,7 +229,7 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                 stats["files"] += 1
                 text = data.decode("utf-8-sig")
                 if path.suffix == ".tsv":
-                    if not name:
+                    if not (name or expanded):
                         raise ValueError(
                             "TSV catalogs contain names only, use .lean sources for goal"
                         )
@@ -192,17 +246,29 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                         rank = int(name not in {label, label.rsplit(".", 1)[-1]})
                         entry["match"] = "name" if not rank else "partial_name"
                     else:
-                        if entry["goal"] is None:
+                        label = _key(entry["name"])
+                        matched = [term for k, term in hints.items() if k in label]
+                        if expanded:
+                            entry["matched_terms"] = matched
+                        bindings = (
+                            _bindings(pattern, entry["goal"])
+                            if pattern and entry.get("goal")
+                            else None
+                        )
+                        if bindings is not None:
+                            entry["match"] = "goal_pattern" if bindings else "goal_tokens"
+                            entry["bindings"] = bindings
+                        elif matched:
+                            entry["match"] = "related_name"
+                            rank = 1
+                        else:
                             continue
-                        bindings = _bindings(pattern, entry["goal"])
-                        if bindings is None:
-                            continue
-                        entry["match"] = "goal_pattern" if bindings else "goal_tokens"
-                        entry["bindings"] = bindings
                     stats["matches"] += 1
                     total += 1
                     entry.update(source=str(path), source_sha256=digest)
-                    yield rank, total, entry
+                    # Interleave equally ranked hits from different source roots.
+                    ranks[rank] = ranks.get(rank, 0) + 1
+                    yield rank, ranks[rank] if expanded else total, index, entry
             if not stats["entries"]:
                 raise ValueError(f"no searchable declarations in {root}")
             coverage.append({"source": str(root), "sha256": snapshot.hexdigest(), **stats})
@@ -214,12 +280,46 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
     partial = any(row["unparsed_headers"] for row in coverage)
     miss = "incomplete" if partial else "no_match_in_scope"
     return {
+        "query": spec,
+        "expanded_terms": expanded,
         "search_status": "candidates_found" if hits else miss,
         "unparsed_headers_present": partial,
         "verification_status": "unverified",
-        "next_step": "review_types_and_assumptions" if hits else "broaden_search",
+        "next_step": "narrow_search"
+        if total > limit
+        else ("review_types_and_assumptions" if hits else "broaden_search"),
+        "new_proof_authorized": False,
         "coverage": coverage,
         "total_matches": total,
         "truncated": total > limit,
-        "candidates": [entry for _, _, entry in hits],
+        "candidates": [entry for _, _, _, entry in hits],
     }
+
+
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return dict(pairs)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Read-only prior proof discovery (JSON on stdin)")
+    parser.add_argument("--source", action="append", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        raw = sys.stdin.buffer.read(65537)
+        if len(raw) > 65536:
+            raise ValueError("input exceeds 64 KiB")
+        spec = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        if not isinstance(spec, dict):
+            raise ValueError("expected a JSON object")
+        result = search_proofs(spec, args.source)
+        print(json.dumps({"input_digest": canonical_sha256(spec), **result}, allow_nan=False))
+    except (ValueError, RecursionError) as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

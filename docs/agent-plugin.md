@@ -1,6 +1,6 @@
 # NSForge for agents
 
-The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. The plugin provides instructions. Install the CLI separately for the host that runs commands. The published 0.4.0 wheel predates this interface.
+The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.3.0 includes offline Lean discovery using the Python standard library. Install the CLI separately for derivation and other commands. The published 0.4.0 wheel predates this interface.
 
 ## Local setup
 
@@ -72,6 +72,26 @@ A timeout or other undecided solver response yields `unknown`. Exit 0 means the 
 
 ## Search for prior proofs
 
+### Codex field report and regression case
+
+A local Codex CLI install exposed the skill but no executable on PATH. Set
+`SKILL_DIR` to the directory containing the installed SKILL.md. Run from any directory
+with Python 3.12+ and a trusted local file, without uv, MCP or a site package.
+
+```sh
+printf '%s\n' '{"terms":["two compartment"]}' |
+  python3 -I "$SKILL_DIR/scripts/nsforge_discovery/search.py" --source "$UPSTREAM"
+```
+
+On [this upstream file](https://github.com/mark-hallam/stoodfast-lean/blob/7b1c15a06b9442f39abb4b79c4e30c23312b3252/Stoodfast/Medicine/TwoCompartment.lean),
+literal name searches for “two compartment”, “biexp” and “twoComp” gave 0, 2 and 4 hits.
+The terms query finds all six, including both the solution and uniqueness declarations.
+Neither answers the inverse parameter question on its own. This is one fixed case.
+Record future feedback as a minimal anonymized query, source commit, missed or misleading
+candidate, expected next action and focused regression test. Keep private inputs local.
+
+### Query choices
+
 Use `proof-search` before proposing a formalization. It reads local text and never invokes Lean, builds dependencies, runs proof scripts or contacts a service. Choose local source paths explicitly. The shell variables below refer to a catalog TSV, the Mathlib source directory and a project source directory respectively.
 
 ```sh
@@ -84,7 +104,8 @@ printf '%s\n' '{"goal":"?s * ?x / (?s * ?y) = ?x / ?y"}' |
 
 The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28.0](https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Algebra/GroupWithZero/Units/Basic.lean#L408), `mul_div_mul_left` uses a nonzero scale. A positive real scale supplies this condition. Another candidate in a Euclidean domain requires divisibility. Inspect the domain and the local section variables before choosing a result. The ratio identity alone says nothing about whether the measurements follow that model.
 
-- Supply exactly one query of up to 1,024 characters. `name` searches case-insensitive substrings, ranking complete names first. Source names are as written, so search by short name for declarations inside namespaces. `goal` matches the whole conclusion with whitespace ignored between tokens. A repeated placeholder such as `?s` must match the same identifier. Constants, parentheses, operators and operand order matter. Use `limit` from 1 to 50 (default 10). If `truncated`, narrow the source or query.
+- Choose `name`, `goal`, or `terms` with an optional goal. Terms are 1–12 fragments of up to 80 characters. Spaces, ASCII hyphens, underscores and case are ignored. Small explicit families expand two-compartment, one-compartment and ambiguous PPV names. Inspect `expanded_terms` and per-hit `matched_terms`. Supply project-specific terms for other concepts. No embeddings or remote search. A family is not an assertion of semantic equivalence. A goal adds alternatives and ranks first. Equal-ranked term hits are interleaved by source. Inspect each source count even on a hit.
+- Literal `name` and `goal` take up to 1,024 characters. `name` searches case-insensitive substrings, ranking complete names first. Source names are as written, so search by short name for declarations inside namespaces. `goal` matches the whole conclusion with whitespace ignored between tokens. A repeated placeholder such as `?s` must match the same identifier. Constants, parentheses, operators and operand order matter. Use `limit` from 1 to 50 (default 10). If `truncated`, narrow the source or query.
 - Repeat `--source` for up to 16 non-overlapping inputs. A directory searches ordinary `.lean` files recursively, omitting hidden subdirectories and symlinks. Point directly at the dependency source tree when it lives under a hidden build directory. A single `.lean` file is also accepted. UTF-8 files may be up to 8 MiB each. Name searches also accept a TSV with fields `topic`, `module`, `line`, `name`, `status`, `axioms` in this order. Catalog line numbers refer to the original declaration. Catalog status is reported as supplied.
 - Save the source revision, query and output for comparison. `input_digest` covers the JSON query. Each coverage digest covers relative filenames and file hashes in deterministic traversal order. Each candidate includes the source hash. For a TSV this identifies the catalog itself.
 - The scanner recognizes common `theorem` and `lemma` headers up to 4,096 characters ending at an outer `:=`. It cannot resolve notation, surrounding section assumptions, generated declarations, private visibility, implicit types or semantic equivalence. It does not inspect proof validity. Even a declaration containing `sorry` can appear. Names with unparsed headers remain searchable with null binders and goal. The unparsed count only includes recognized declaration starts.

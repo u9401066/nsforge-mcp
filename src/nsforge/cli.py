@@ -80,7 +80,7 @@ def main() -> int:
         elif args.command == "design":
             result = design(spec)
         elif args.command == "proof-search":
-            from nsforge.infrastructure.proof_search import search_proofs
+            from nsforge_discovery.search import search_proofs
 
             result = search_proofs(spec, args.source or [])
         elif args.command == "groups":

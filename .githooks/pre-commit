@@ -11,6 +11,7 @@ while read -r name; do
         *.py) python_files+=("$name") ;;
     esac
     case "$name" in
+        plugins/nsforge/*|src/nsforge/cli.py) tests+=(tests/test_proof_search.py) ;;
         tests/test_server.py|src/nsforge_mcp/server.py) tests+=(tests/test_server.py::test_server_instance_is_configured) ;;
         tests/test_*.py) tests+=("$name") ;;
         src/*.py)

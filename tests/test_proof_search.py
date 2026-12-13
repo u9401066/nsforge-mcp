@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from nsforge.infrastructure.proof_search import search_proofs
+from nsforge_discovery.search import search_proofs
 
 QUERY = {"goal": "?s * ?x / (?s * ?y) = ?x / ?y"}
 SOURCE = """/- Example /- nested -/
@@ -125,3 +125,73 @@ def test_cli_uses_only_explicit_sources(tmp_path: Path):
             assert result["input_digest"]
         else:
             assert "--source" in result["error"]
+
+
+def test_related_terms_cover_aliases_and_interleave_sources(tmp_path):
+    local = tmp_path / "proofs.tsv"
+    local.write_text(
+        HEADER + "PK\tCurve\t1\tBiexpExport.a\tchecked\t\nPK\tCurve\t2\tBiexpExport.b\tchecked\t\n"
+    )
+    upstream = tmp_path / "Upstream.lean"
+    upstream.write_text("lemma twoComp_solves : x = x := rfl\nlemma conc_biexp : a = a := rfl\n")
+    assert not search_proofs({"name": "two compartment"}, [upstream])["candidates"]
+    for term in ("two-compartment", "雙指數", "biexp"):
+        result = search_proofs({"terms": [term], "limit": 2}, [local, upstream])
+        assert result["total_matches"] == 4 and result["truncated"]
+        assert result["next_step"] == "narrow_search"
+        assert [e["name"] for e in result["candidates"]] == ["BiexpExport.a", "twoComp_solves"]
+        assert result["verification_status"] == "unverified" and not result["new_proof_authorized"]
+    result = search_proofs({"terms": ["兩室"], "goal": "a = a"}, [local, upstream])
+    assert result["candidates"][0]["match"] == "goal_tokens"
+    assert result["candidates"][0]["name"] == "conc_biexp"
+    assert result["total_matches"] == 4
+
+
+def test_ambiguous_abbreviation_retrieves_both_topics_without_claiming_equivalence(tmp_path):
+    path = tmp_path / "Names.lean"
+    path.write_text(
+        "lemma positive_predictive_value : True := trivial\nlemma pulsePressureVariation : True := trivial"
+    )
+    result = search_proofs({"terms": ["PPV"]}, [path])
+    assert result["total_matches"] == 2
+    assert all(c["match"] == "related_name" for c in result["candidates"])
+
+
+@pytest.mark.parametrize("terms", [None, [], [""], [" "], ["___"], ["x"] * 13, "abc", [42]])
+def test_reject_invalid_terms(terms, tmp_path):
+    with pytest.raises(ValueError, match="terms|fragments"):
+        search_proofs({"terms": terms}, [tmp_path])
+
+
+def test_isolated_plugin_matches_cli_without_dependencies(tmp_path):
+    import shutil
+
+    plugin = Path(__file__).resolve().parents[1] / "plugins/nsforge"
+    shutil.copytree(plugin, tmp_path / "installed")
+    script = tmp_path / "installed/skills/nsforge/scripts/nsforge_discovery/search.py"
+    source = tmp_path / "Local.lean"
+    source.write_text("theorem twoComp_unique : True := trivial")
+    args = ["--source", str(source)]
+    raw = json.dumps({"terms": ["雙指數"]})
+    proc = subprocess.run(
+        [sys.executable, "-I", "-S", str(script), *args],
+        input=raw,
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    response = json.loads(proc.stdout)
+    cli = subprocess.run(
+        [sys.executable, "-m", "nsforge.cli", "proof-search", *args],
+        input=raw,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=20,
+    )
+    expected = json.loads(cli.stdout)
+    assert expected.pop("version")
+    assert response == expected
+    assert response["candidates"][0]["name"] == "twoComp_unique"
