@@ -308,3 +308,40 @@ def test_capillary_hydration_uses_dimensionless_exposure() -> None:
         "39eb1b010c01608b9a00051b7d4c572ad8d80a44e35cca8f7643571ab2eadc3b",
         boundaries=(("exposure", "0"),),
     )
+
+
+def test_perfused_exchange_same_equation_and_lean_distinct_units() -> None:
+    args = ["blood", "capacity", "contact", "parcel", "tissue"]
+    gas = replay(
+        "organ-gas",
+        "mL",
+        args,
+        "30c69c7b6853f24a9bc619c746ffeabcc4e75e66a346b6ae2afb948b51d9591c",
+        boundaries=(("contact", "0"),),
+    )
+    drug = replay(
+        "regional-pass",
+        "mg",
+        args,
+        "e2be7f48a1348ca3f1b9cc938aa23cc6dffc13742a796a3808f2d2b33f3a68f7",
+        boundaries=(("contact", "0"),),
+    )
+    assert gas == drug
+    gas_spec, drug_spec = [
+        json.loads((EXAMPLES / f"{name}.json").read_text())
+        for name in ("organ-gas", "regional-pass")
+    ]
+    for key in ("base_formulas", "assumptions", "unknowns"):
+        assert gas_spec[key] == drug_spec[key]
+    assert [gas_spec["given"][key] for key in args] == ["mL", "mL", "1", "mL", "mL"]
+    assert [drug_spec["given"][key] for key in args] == ["mg", "L", "1", "L", "mg"]
+
+
+def test_saturable_pass_no_drive() -> None:
+    replay(
+        "saturable-pass",
+        "mg",
+        ["available", "drive", "load"],
+        "b021620452c6e8ffe40ff2397b848e43f350c2da8f64b8afce348721e22aacba",
+        boundaries=(("drive", "0"),),
+    )

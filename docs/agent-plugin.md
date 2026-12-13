@@ -165,6 +165,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | A2 [濕氣體積](../examples/formal/wet-volume.json)，dry ≥ 0（mL），pressure > vapour ≥ 0、standard > 0（mmHg），reference、temperature 皆為正的絕對溫度（K） | wet = dry × (temperature / reference) × standard / (pressure − vapour)。乾氣體積為零時輸出零 | 固定乾氣物質量。標準及樣本溫度均以 K 代入，不能直接使用攝氏度。水汽分壓須另給，沒有假定飽和 |
 | C2 [毛細血管內水合](../examples/formal/capillary-hydration.json)，exposure ≥ 0，prior、target 皆非負（mmol/L） | current = (prior + exposure × target) / (1 + exposure)。零接觸時保留入口的碳酸氫根濃度 | 接觸量 exposure 是催化速率（每秒）乘接觸時間（秒），無因次。單步採用當下目標，未驗證兩相迭代收斂 |
 | R3 [尿中碳酸氫根](../examples/formal/urinary-bicarbonate.json)，filtered ≥ 0（mmol），fraction ∈ [0, 1] | excreted = filtered × (1 − fraction)。零回收時全排，完全回收時無排出 | 假設排出等莫耳量的鈉。下游須另核對鈉存量、電荷與碳收支，公式未包含尿銨或可滴定酸 |
+| G2 [器官氣體交換](../examples/formal/organ-gas.json)，blood、tissue 為非負標準乾氣量（mL STPD），capacity > 0、parcel ≥ 0（mL），contact ∈ [0, 1] | uptake 是血液交給組織的有號氣量。零接觸時無交換 | 設 contact = 1 使用完全接觸的特例。血量和組織等效血量雖同為 mL，不能與標準乾氣量相加 |
+| P3 [肺區首過交換](../examples/formal/regional-pass.json)，blood、tissue 為非負母藥量（mg），capacity > 0、parcel ≥ 0（L），contact ∈ [0, 1] | uptake 為有號母藥轉移量（mg）。零接觸時無交換 | 採用 PS / (PS + Q) 時，通透性與表面積乘積 PS、流量 Q 須同單位且合計為正。負值代表組織釋回母藥，沒有發生代謝 |
+| M2 [單次通過的飽和代謝](../examples/formal/saturable-pass.json)，available ≥ 0、drive ≥ 0、load > 0，皆為 mg | metabolized = available × drive / (load + drive)。零驅動時無代謝 | 單步內固定飽和分母。需另驗代謝產物與未歸屬部分的母藥當量、參數及步長敏感性 |
+
+G2 與 P3 共用 `uptake = contact × (blood × capacity − tissue × parcel) / (capacity + contact × parcel)`。從通過的血液扣除 uptake，向組織加入同一量。沒有血液通過時須同時令 parcel 和 blood 為零。兩題的實數式及 Lean 定義逐字相同，模型的輸入單位不同。交接時分別保留 `input_digest` 與 `formal.model_sha256`。
 
 D2 的 `amount, base, extra` 和 P2 的 `available, final, outflow` 共用逐字相同的 Lean 定義。下游必須核對兩者各自的單位及模型摘要。L3 可將同一比例式的三個位置依序代入 `kd, kd, free`。L3 自己的 Lean 匯出依序接收 `free, kd`，分率無量綱。
 
