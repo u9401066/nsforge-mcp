@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### Can saturated hand force identify activation?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/hand-activation.json`.
+The [synthetic example](../examples/infer/hand-activation.json) pairs normalized force `min(1, 2a)` and evoked EMG voltage `2 clamp((a − 1/4)/(3/4 − 1/4), 0, 1)` mV from one stimulus. Full force tells us only that activation `a ≥ 1/2`. An independent calibration condition `1/4 ≤ a ≤ 3/4` permits the linear relation `e = 4a − 1`.
+
+The claim `8a ≥ 5` is underdetermined. Adding `e < 1.5` mV refutes it. With `e ≤ 1.5`, equality remains possible, so the claim stays open. Exact readings of 1.5 and 0.5 mV respectively support the claim and contradict the premises. [Exact checks](../tests/test_hand_activation.py) include the upper plateau, where activations 3/4 and 1 both give full force and 2 mV. This example assumes an ideal calibration and makes no clinical threshold or recovery claim.
+
 ### Does equal plasma exchange leave the solute inventory unchanged?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/plasma-exchange.json`.
