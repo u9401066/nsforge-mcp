@@ -312,6 +312,15 @@ With unknown rates, both states can release and rebind the same amount t. The im
 
 At equal affinities, charged fraction 1/2 and volume 1/100 L, start with 1 µmol free drug. Repeat on an independently prepared sample with the same initial site amounts and rates, changing only the initial free drug to zero. Released drug remains available. Per-state net binding in µmol is then −t/(1 + 2t + 8t²), using numerical amounts in µmol. This falls strictly from −2/37 to −1/11 on the stated interval, so the second measurement distinguishes the candidates under these assumptions.
 
+### Can the first NMDA endpoint identify both transition rates?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/nmda-cycle.json`.
+The [synthetic example](../examples/infer/nmda-cycle.json) starts half closed and half open. Free ligand concentration stays fixed. Each 1/4 s step applies a gate half-step, an open ↔ blocked-open exchange, then a second gate half-step. Both gates use rates 4 ln 2 per second in each direction. All four states share one population.
+
+The first endpoint (closed, open, blocked-open, trapped-closed) = (15, 13, 3, 1)/32 fixes forward probability f = 1/4. Every reverse probability g in the assumed interval [1/4, 1/2] fits. In the next step under unchanged conditions, the increase z in the sum of both blocked fractions satisfies 64z = 27f − 5g. Its range [17/256, 22/256] straddles the strict threshold 19/256. Measuring z identifies g. A repeated observation of the first endpoint adds no information.
+
+The [exact checks](../tests/test_nmda_cycle_inference.py) recover finite rates for nonnegative probabilities with f + g < 1 and a known positive duration. Transition probabilities describe endpoints. Microscopic jump counts and electrical current require separate treatment.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
