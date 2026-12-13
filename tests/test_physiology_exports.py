@@ -2363,3 +2363,85 @@ def test_nitrogen_balance_is_singular_without_inlet_nitrogen() -> None:
     aggregate = {"opening": 2, "ending": 2, "expired": delivered}
     assert engine.substitute(admitted, {**aggregate, "fraction": Rational(1, 2)}).sympy_expr != 4
     assert engine.substitute(admitted, {**aggregate, "fraction": delivered / 4}).sympy_expr == 4
+
+
+def test_variant_oxygen_uses_one_pressure_and_distinct_capacity_weights() -> None:
+    replay(
+        "variant-oxygen",
+        "mL",
+        [
+            "adult",
+            "fetal",
+            "pressure",
+            "sat_a",
+            "sat_f",
+            "sat_s",
+            "solubility",
+            "soluble",
+            "volume",
+        ],
+        "3c80cbb1d1d900a5dad878f36a2d1cd603bffc472e36b45e16307a9b1406268d",
+        boundaries=(("soluble", "0"),),
+    )
+    engine = SymPyEngine()
+    oxygen = derived_rhs(engine, "variant-oxygen")
+    mix = derived_rhs(engine, "fetal-saturation")
+    volume, alpha = 100, Rational(1, 40000)
+    # Synthetic Adair partitions. Each curve sees the same physical pressure.
+    p = Symbol("p")
+    materials = [(80, Rational(3, 2)), (80, Rational(1, 2)), (40, Rational(1, 3))]
+    partitions = [(1 + p / (base * scale)) ** 4 for base, scale in materials]
+    curves = [simplify(p * z.diff(p) / (4 * z)) for z in partitions]
+    readings = {pressure: [s.subs(p, pressure) for s in curves] for pressure in (0, 40, 80)}
+    assert readings[40] == [Rational(1, 4), Rational(1, 2), Rational(3, 4)]
+    names = ["adult", "fetal", "soluble"]
+    bound = {}
+    one_gram_each = (1, Rational(5, 4), Rational(3, 2))
+    for capacities in (one_gram_each, (1, 2, 1), (2, 0, 2), (2, 1, 0), (0, 0, 0)):
+        capacity = sum(capacities)
+        totals = {}
+        for pressure, (a, f, s) in readings.items():
+            sample = {
+                **dict(zip(names, capacities, strict=True)),
+                "sat_a": a,
+                "sat_f": f,
+                "sat_s": s,
+                "pressure": pressure,
+                "volume": volume,
+                "solubility": alpha,
+            }
+            total = engine.substitute(oxygen, sample).sympy_expr
+            dissolved = volume * alpha * pressure
+            assert dissolved <= total <= dissolved + capacity
+            totals[pressure] = total
+            bound[capacities, pressure] = total - dissolved
+            if not capacity:
+                assert total == dissolved
+            elif not capacities[2]:
+                pair = {"adult": a, "fetal": f, "share": Rational(capacities[1], capacity)}
+                assert total == dissolved + capacity * engine.substitute(mix, pair).sympy_expr
+        assert totals[0] == 0
+        assert 40 * volume * alpha <= totals[80] - totals[40]
+
+    assert bound[one_gram_each, 40] == 2
+    assert bound[one_gram_each, 40] / sum(one_gram_each) == Rational(8, 15)
+    assert sum(readings[40]) / 3 == Rational(1, 2)
+    # Equal total capacity and bound oxygen do not identify the three stocks.
+    assert bound[(1, 2, 1), 40] == bound[(2, 0, 2), 40] == 2
+    assert bound[(1, 2, 1), 80] != bound[(2, 0, 2), 80]
+    rows = {t: dict(zip(names, map(str, readings[t]), strict=True)) for t in (40, 80)}
+    result = design(
+        {
+            "variables": names,
+            "observations": {"capacity": dict.fromkeys(names, "1"), "first": rows[40]},
+            "target": {"fetal": "1"},
+            "candidates": {"repeat": rows[40], "second": rows[80]},
+        }
+    )
+    assert result["rank"] == 2 and result["status"] == "additional_measurements"
+    assert [plan["add"] for plan in result["plans"]] == [["second"]]
+    values = {"capacity": sum(one_gram_each), "first": 2, "second": bound[one_gram_each, 80]}
+    weights = result["plans"][0]["coefficients"]
+    assert (
+        sum(Rational(weight) * values[key] for key, weight in weights.items()) == one_gram_each[1]
+    )

@@ -240,6 +240,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | M12 [單一血批與有限氣室](../examples/formal/heme-perfusion.json)，分流前血量 V（L）、旁路比例 s ∈ [0,1]。入口結合與溶解 CO 濃度為 B、F，接觸支出口為 x、d，均為 mmol/L | 只有 v = V(1 − s) 通過接觸支。整批淨入血量 J = v(x − B) + v(d − F)，單位 mmol。旁路保留原組成。零流或全旁路直接取 J = 0，無需出口樣本 | v > 0 時，以氣室初量 G（mmol）、容量 K 與整步接觸量 D（mmol/mmHg）各除以 v 代入 M9，再乘 v 得 J。核對 −v(B + F) ≤ J ≤ G、氣室末量 G − J。對同單位的 K、D 可沿用 A4 的實數式 KD/(K + D) |
 | M13 [輸運後的接收池結算](../examples/formal/heme-settlement.json)，T 是已含泵入量 P 的動脈庫，M 是同一批接觸後混回旁路的實量。三者皆為非負 mmol | 候選餘量 R = T + M − P。與 [M5](../examples/formal/atp-recovery.json) 的 Lean 匯出逐字相同，M、P、T 依序對應 glycolytic、hydrolysis、oxidative。只重用有號等式 | 若開步量 Q、排出量 L 滿足 T = Q + P − L，則 R ≥ 0 等價於 L ≤ Q + M。任一形態的候選量為負就拒絕整步。不得截斷成零或重計氣室交換 |
 | M14 [暫態氮平衡](../examples/formal/nitrogen-balance.json)，B、A 為期初和期末氮量，E 為實際呼出的氮量，單位均為 mL STPD。假設氮無其他去向，入口氮分率 f 固定 | 由 B + Vf = E + A 反推吸入乾氣總量 V = (E + A − B)/f。須滿足 0 < f ≤ 1、E + A ≥ B。只有 A = B 時才可直接使用 E/f | f = 0 時仍可正向計算。若 B = E + A，單靠氮平衡無法辨識 V，否則無解。f 很小時以未除以 f 的收支式核對實際進出量。分段改變組成時應逐段累計 Vᵢ fᵢ |
+| M15 [同一氧張力下三種可溶血紅素的總氧量](../examples/formal/variant-oxygen.json)，HbA、HbF、未聚合 HbS 的功能容量 A、F、S 各以 mL O₂ STPD 計，a、f、s 為同一 P（mmHg）下的飽和分率 | Q = αVP + Aa + Ff + Ss。V 為血液體積（mL），α 為每 mL 血液每 mmHg 的溶解氧量。兩者皆正，溶解氧只計一次，故 αVP ≤ Q ≤ αVP + A + F + S | S = 0 時重用 H3 的雙材料加權。若容量全為零，Q = αVP，功能飽和度無定義。呼叫端須確認三個分率來自同一 P，公式本身無法判定材料曲線 |
+
+M15 的[合成選測](../tests/test_physiology_exports.py)以三個人工配分函數 Z = (1 + P/(br))⁴，在 P = 40 取到 a = 1/4、f = 1/2、s = 3/4。每型各 1 g，容量依序為 1、5/4、3/2 mL O₂，結合量共 2 mL，容量加權飽和度為 8/15，按等質量平均卻得到 1/2。另兩組容量 (1,2,1) 和 (2,0,2) 在該點都有相同總容量與結合量。固定這三條曲線且已知總容量時，[量測設計](measurement-design.md)確認再取 P = 80 可區別兩組並還原 HbF 容量，重複原點則無法區別。此例未校準臨床曲線，也未模擬 HbS 聚合、CO 親和力或動態酸鹼反應。
 
 M14 的[合成選測](../tests/test_physiology_exports.py)將四種乾氣視為均勻混合。步初乾氣總量 D = 4，等量流入、流出 V = 4 ln(2)，排出的舊氣量 x = D(1 − exp(−V/D)) = 2。取 B = 2、f = 1/4，則 A = 3/2、E = 1/2 + ln(2)。忽略庫存變化會多報 2 mL。此處的 Haldane 轉換只檢查乾氣氮收支，未涵蓋氮溶解、多區交換或血液氧合對二氧化碳攜帶的影響。
 

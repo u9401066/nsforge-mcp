@@ -1,0 +1,54 @@
+{
+  "name": "variant_oxygen",
+  "goal": "Recover total oxygen in one homogeneous blood sample at a common oxygen tension. Adult HbA, fetal HbF and soluble nonpolymerized HbS have distinct functional oxygen capacities in mL STPD and fractional saturations. Volume is mL blood, solubility is mL STPD per mL blood per mmHg. Count dissolved oxygen once.",
+  "given": {
+    "volume": "mL",
+    "solubility": "1/mmHg",
+    "pressure": "mmHg",
+    "adult": "mL",
+    "fetal": "mL",
+    "soluble": "mL",
+    "sat_a": "1",
+    "sat_f": "1",
+    "sat_s": "1"
+  },
+  "unknowns": [
+    "total"
+  ],
+  "assumptions": [
+    "volume > 0",
+    "solubility > 0",
+    "pressure >= 0",
+    "adult >= 0",
+    "fetal >= 0",
+    "soluble >= 0",
+    "sat_a >= 0",
+    "sat_a <= 1",
+    "sat_f >= 0",
+    "sat_f <= 1",
+    "sat_s >= 0",
+    "sat_s <= 1"
+  ],
+  "base_formulas": [
+    "total - volume*solubility*pressure = adult*sat_a + fetal*sat_f + soluble*sat_s"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "adult*sat_a + fetal*sat_f + soluble*sat_s + volume*solubility*pressure"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "soluble",
+        "at": "0",
+        "expected": "adult*sat_a + fetal*sat_f + volume*solubility*pressure"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}
