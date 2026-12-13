@@ -1,0 +1,11 @@
+{
+  "constraints": {
+    "clearNonnegative":{"terms":{"w":"1"},"op":">=","rhs":"0"},
+    "productNonnegative":{"terms":{"v":"1"},"op":">=","rhs":"0"},
+    "supernatantNonnegative":{"terms":{"s":"1"},"op":">=","rhs":"0"},
+    "acceptedVolume":{"terms":{"w":"1","v":"1"},"op":"=","rhs":"10"},
+    "redCellVolume":{"terms":{"v":"1","s":"-1"},"op":"=","rhs":"4"},
+    "factorInput":{"terms":{"f":"1","s":"-2"},"op":"=","rhs":"0"}
+  },
+  "claim":{"terms":{"f":"1"},"op":">","rhs":"6"}
+}

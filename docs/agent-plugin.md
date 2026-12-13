@@ -163,6 +163,13 @@ The [synthetic example](../examples/infer/blood-partition.json) fixes a 30 mL lo
 
 Measure the transfer directly or use `p = closing volume − opening volume + drainage` for a space with no other flows. Drainage leaves that space only. In [two synthetic beats](../tests/test_blood_partition.py), the same 15 mL plasma loss and final factor concentration of 2/3 unit/mL allow losses of 35/3 or 15 units under different replacement histories. Multiply each plasma withdrawal by its contemporaneous concentration before summing.
 
+### Does total input determine the amount of factor delivered?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/product-partition.json`.
+The [synthetic input example](../examples/infer/product-partition.json) combines clear fluid and a blood product in 10 mL. Hemoglobin input of 34/25 g at 34/100 g per mL of red cells fixes the red cell volume at 4 mL. Only the product supernatant carries the factor, at 2 nmol/mL. For product volume `v`, the input is `f = 2(v − 4)` nmol.
+
+The claim `f > 6` is underdetermined. Measuring 4, 7 or 10 mL of product gives 0, 6 or 12 nmol respectively. A reading of 11 mL contradicts the total. The amount remaining in circulation also depends on the opening inventory and subsequent transfers.
+
 ### Can equal gas volumes carry different amounts of oxygen?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/bidirectional-gas.json`.

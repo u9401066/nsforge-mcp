@@ -9,7 +9,20 @@ import pytest
 from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.infrastructure.linear_inference import infer
 
-EXAMPLE = Path(__file__).parents[1] / "examples" / "infer" / "blood-partition.json"
+EXAMPLES = Path(__file__).parents[1] / "examples" / "infer"
+
+
+def witnesses(spec, status):
+    result = infer(spec)
+    assert result["claim_status"] == status
+    sides = {
+        "underdetermined": {"claim", "negation"},
+        "supported": {"claim"},
+        "refuted": {"negation"},
+        "inconsistent": set(),
+    }
+    assert set(result["witnesses"]) == sides[status]
+    return result["witnesses"]
 
 
 @pytest.mark.parametrize(
@@ -25,21 +38,12 @@ EXAMPLE = Path(__file__).parents[1] / "examples" / "infer" / "blood-partition.js
     ],
 )
 def test_whole_blood_and_hb_do_not_identify_the_exit(p, status, external):
-    spec = json.loads(EXAMPLE.read_text())
+    spec = json.loads((EXAMPLES / "blood-partition.json").read_text())
     digest = "c35f22281454d32f0606bf326562cc8f08302ea5cad75e9b4c3500bc7b3cd111"
     assert canonical_sha256(spec) == digest
     if p is not None:
         spec["constraints"]["transfer"] = {"terms": {"p": "1"}, "op": "=", "rhs": str(p)}
-    result = infer(spec)
-    assert result["claim_status"] == status
-    sides = {
-        "underdetermined": {"claim", "negation"},
-        "supported": {"claim"},
-        "refuted": {"negation"},
-        "inconsistent": set(),
-    }
-    assert set(result["witnesses"]) == sides[status]
-    for side, point in result["witnesses"].items():
+    for side, point in witnesses(spec, status).items():
         e, moved, v, h = (Fraction(point[k]) for k in ("e", "p", "v", "h"))
         assert min(e, moved) >= 0
         assert e + moved == v == 30
@@ -93,3 +97,34 @@ def test_same_final_factor_concentration_does_not_fix_two_beat_loss() -> None:
         assert (first + second) * units / plasma == 10 != lost
         losses.append(lost)
     assert losses[1] - losses[0] == Fraction(10, 3)
+
+
+@pytest.mark.parametrize(
+    "product_ml,status,factor_nmol",
+    [
+        (None, "underdetermined", None),
+        (4, "refuted", 0),
+        (7, "refuted", 6),
+        (10, "supported", 12),
+        (11, "inconsistent", None),
+    ],
+)
+def test_total_input_and_hb_do_not_identify_factor_input(product_ml, status, factor_nmol):
+    spec = json.loads((EXAMPLES / "product-partition.json").read_text())
+    digest = "6783c6dbf965609d15b7b304be02059862a3e4bd8b83549b6497d59bc64c2f1f"
+    assert canonical_sha256(spec) == digest
+    if product_ml is not None:
+        spec["constraints"]["product"] = {"terms": {"v": "1"}, "op": "=", "rhs": str(product_ml)}
+    hb_g, cell_density = Fraction(34, 25), Fraction(34, 100)
+    for side, point in witnesses(spec, status).items():
+        w, v, s, f = (Fraction(point[k]) for k in ("w", "v", "s", "f"))
+        assert w + v == 10 and 0 <= w <= 6
+        assert 0 <= s <= v and v - s == hb_g / cell_density == 4
+        assert w + s == 6
+        assert 0 <= f == 2 * s <= 12
+        assert (f > 6) == (side == "claim")
+        if product_ml is not None:
+            assert (v, f) == (product_ml, factor_nmol)
+    if product_ml == 7:
+        spec["claim"]["op"] = ">="
+        assert infer(spec)["claim_status"] == "supported"
