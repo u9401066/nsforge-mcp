@@ -1,0 +1,11 @@
+{
+  "constraints": {
+    "firstMinimum":{"terms":{"a":"80"},"op":">=","rhs":"1"},
+    "firstMaximum":{"terms":{"a":"80"},"op":"<=","rhs":"3"},
+    "secondAmount":{"terms":{"b":"40"},"op":"=","rhs":"1"},
+    "pooledConcentration":{"terms":{"c":"1","a":"-2000","b":"-2000"},"op":"=","rhs":"0"},
+    "lastConcentration":{"terms":{"last":"1","b":"-4000"},"op":"=","rhs":"0"},
+    "difference":{"terms":{"gap":"1","c":"-1","last":"1"},"op":"=","rhs":"0"}
+  },
+  "claim":{"terms":{"gap":"1"},"op":">","rhs":"0"}
+}

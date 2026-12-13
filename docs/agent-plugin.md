@@ -170,6 +170,13 @@ The [synthetic input example](../examples/infer/product-partition.json) combines
 
 The claim `f > 6` is underdetermined. Measuring 4, 7 or 10 mL of product gives 0, 6 or 12 nmol respectively. A reading of 11 mL contradicts the total. The amount remaining in circulation also depends on the opening inventory and subsequent transfers.
 
+### Does the last urine concentration represent the collection window?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/urine-window.json`.
+In the [synthetic example](../examples/infer/urine-window.json), each 0.25 s interval contributes 0.25 mL. Solute amounts `a` and `b` in mmol satisfy `1 ≤ 80a ≤ 3` and `40b = 1`. The last concentration is 100 mmol/L. Whether the pooled concentration exceeds it is underdetermined. Measuring `80a` as 1, 2 or 3 gives 75, 100 or 125 mmol/L respectively.
+
+For volumes `u` and `v` in mL, divide total amount by total volume to get `1000(a + b)/(u + v)` mmol/L. A dry window has no concentration. A dry final interval leaves the comparison undefined. [Exact checks](../tests/test_urine_window.py) cover unequal volumes, water alone, and errors that cancel in the charge balance or across intervals. Check each solute and transfer separately. Other flows can also change plasma stores.
+
 ### Can equal gas volumes carry different amounts of oxygen?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/bidirectional-gas.json`.
