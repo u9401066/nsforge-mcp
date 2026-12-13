@@ -1,0 +1,46 @@
+{
+  "name": "receptor_reserve",
+  "goal": "Compute normalized receptor response after occupancy has been weighted by intrinsic efficacy",
+  "given": {
+    "signal": "1",
+    "reserve": "1"
+  },
+  "unknowns": [
+    "response"
+  ],
+  "assumptions": [
+    "signal >= 0",
+    "signal <= 1",
+    "reserve >= 0"
+  ],
+  "base_formulas": [
+    "response*(1+reserve*signal) = signal*(1+reserve)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "signal+reserve*signal*(1-signal)/(1+reserve*signal)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "reserve",
+        "at": "0",
+        "expected": "signal"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "signal",
+        "at": "1",
+        "expected": "1"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

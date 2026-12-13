@@ -171,6 +171,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | K1 [皮下釋出](../examples/formal/subcutaneous-release.json)，available ≥ 0（mg），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。零驅動時不釋出 | 皮下儲庫應用固定 load = 1，drive 為通透性接觸量。釋出後進入全身的比例需另給。未估計局部吸收參數 |
 | N2 [共用血漿](../examples/formal/shared-plasma.json)，amount ≥ 0（µmol），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。反向權重為零時得到 amount / base | 聯立兩段交換時固定 base = 1。level 為一次更新後的血漿存量（µmol）。兩段都使用這個值回算，避免各自動用全部血漿 |
 | L4 [兩相轉移](../examples/formal/phase-transfer.json)，donor、receiver 皆非負（µmol），forward、reverse 為非負無因次接觸量 | transfer = (forward × donor − reverse × receiver) / (1 + forward + reverse)。逆向係數為零時只剩單向釋出 | 正值由供體移至受體，負值反向。油相不存在時直接停用交換，避免除以零。N2 相鄰段間的直接交換也可套用此式 |
+| N3 [去甲腎上腺素轉運體可用率](../examples/formal/net-availability.json)，free ≥ 0、kd > 0（nmol/L） | level = kd / (kd + free)。無抑制劑時為一 | free 是游離 atomoxetine 濃度，kd 在此代入抑制常數 Ki。只描述可用轉運體比例，不能直接用這個比例扣減去甲腎上腺素存量 |
+| S3 [囊泡留存量](../examples/formal/vesicle-retention.json)，amount ≥ 0（nmol），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。固定 base = 1 時，沒有出口作用就保留原量 | extra 是動員與直接外排兩個速率各乘步長後的和。兩筆移出量都按本步更新後的同一留存量計算，分別進入胞質和突觸間隙 |
+| R4 [受體儲備](../examples/formal/receptor-reserve.json)，reserve ≥ 0、signal ∈ [0, 1]，皆無因次 | response = signal × (1 + reserve) / (1 + reserve × signal)。零儲備時回傳原訊號，訊號為一時反應為一 | signal 使用受體占據率經內在效能加權後的值。儲備大小、配體競爭及受體密度須獨立求得 |
+
+N3 與 L3 的 Lean 定義相同，但 N3 採 nmol/L、L3 採 µmol/L，且抑制常數和解離常數的用途不同。S3 和 N2 的 Lean 定義也一致，兩者分別輸出 nmol 和 µmol。重用證明時保留各自的變數定義與模型摘要。
 
 K1 和 M2 共用同一 Lean 定義。M2 的 load 和 drive 都以 mg 計，K1 則已正規化。N2 和 D2 也共用 Lean 定義，但 N2 的分母是權重，D2 的分母是 Hb 質量。K1 與 N2 的原始式均允許任意正分母基值，呼叫端需明示上述特例。L4 的隱式更新同時考慮兩側轉移後的存量，兩側須使用同一筆有號轉移量。
 

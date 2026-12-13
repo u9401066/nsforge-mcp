@@ -258,7 +258,7 @@ def test_storage_retention_specializes_general_update_to_one_way_loss() -> None:
     assert engine.equals(retained, engine.parse("1/(1+dt*recovery)", context), context)
 
 
-def test_dpg_phosphate_and_shared_plasma_share_lean_but_not_units() -> None:
+def test_amount_over_total_weight_shared_lean_distinct_units() -> None:
     dpg = replay(
         "recipient-dpg",
         "umol/g",
@@ -280,16 +280,44 @@ def test_dpg_phosphate_and_shared_plasma_share_lean_but_not_units() -> None:
         "502a94b525d35538846a8a1af52e3f0518f9712836c30f24e97c09caa0e28055",
         boundaries=(("extra", "0"),),
     )
-    assert dpg == phosphate == shared
+    vesicle = replay(
+        "vesicle-retention",
+        "nmol",
+        ["amount", "base", "extra"],
+        "0b7c6cd71fd391c4272b228f3a0baa3409d9d11cf44efea7e863032f116deab7",
+        boundaries=(("extra", "0"),),
+    )
+    assert dpg == phosphate == shared == vesicle
 
 
-def test_unbound_lidocaine_positive_dissociation_constant() -> None:
-    replay(
+def test_lidocaine_and_net_availability_share_fraction_with_distinct_inputs() -> None:
+    unbound = replay(
         "unbound-lidocaine",
         "1",
         ["free", "kd"],
         "c14e62eade49880f67e0f165d23cef644c98558a668eea664d6916d6c2e1b66b",
         boundaries=(("free", "0"),),
+    )
+    available = replay(
+        "net-availability",
+        "1",
+        ["free", "kd"],
+        "c20ecef401d51b052c9d2dabdc36aa493f3ea90dbf6cde5aa54a0c42e052ae4e",
+        boundaries=(("free", "0"),),
+    )
+    assert unbound == available
+    for name, unit in [("unbound-lidocaine", "umol/L"), ("net-availability", "nmol/L")]:
+        given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
+        assert given["kd"] == given["free"] == unit
+
+
+def test_receptor_response_with_no_reserve_and_full_signal() -> None:
+    replay(
+        "receptor-reserve",
+        "1",
+        ["reserve", "signal"],
+        "3bcd97de60739b1baa82c50937c811215a8d01f34b7e1a4b83d148d2b455e7f5",
+        boundaries=(("reserve", "0"), ("signal", "1")),
     )
 
 

@@ -1,0 +1,39 @@
+{
+  "name": "vesicle_retention",
+  "goal": "Compute norepinephrine remaining in a vesicle pool after two competing exits, using unit base and summed dimensionless exit exposures",
+  "given": {
+    "amount": "nmol",
+    "base": "1",
+    "extra": "1"
+  },
+  "unknowns": [
+    "level"
+  ],
+  "assumptions": [
+    "amount >= 0",
+    "base > 0",
+    "extra >= 0"
+  ],
+  "base_formulas": [
+    "level*(base+extra) = amount"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "amount/(base+extra)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "extra",
+        "at": "0",
+        "expected": "amount/base"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "nmol"
+  }
+}

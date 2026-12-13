@@ -1,0 +1,37 @@
+{
+  "name": "net_availability",
+  "goal": "Determine the fraction of free norepinephrine transporters at a supplied free atomoxetine concentration and a positive inhibition constant",
+  "given": {
+    "kd": "nmol/L",
+    "free": "nmol/L"
+  },
+  "unknowns": [
+    "level"
+  ],
+  "assumptions": [
+    "kd > 0",
+    "free >= 0"
+  ],
+  "base_formulas": [
+    "level*(kd+free) = kd"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "1/(1+free/kd)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "free",
+        "at": "0",
+        "expected": "1"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}
