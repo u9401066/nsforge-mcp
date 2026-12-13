@@ -38,6 +38,18 @@ uv run --locked nsforge design < examples/design/bed.json
 
 任選一個分庫量測其變化即可還原 `bed`。量得 `pa` 就用 `left + lung_change − pa`，量得 `pv` 就用 `left + pv`。[重播案例](../tests/test_bed_design.py)核對兩種最小方案，也驗證重測總量仍無法區分兩組狀態。跨時段的讀值不能直接套用。
 
+## 已校準的 EIT 通道能辨識哪一葉的位移？
+
+[五葉合成案例](../examples/design/plane.json)以同一對呼吸狀態之間的體積變化（mL）表示各葉位移，依序為左上、左下、右上、右中、右下。`total` 是獨立量得的五葉位移總和，不能直接用口端潮氣量代替。電阻抗斷層掃描（EIT）的通道已配準，原始阻抗變化（AU）已依已知增益（AU/mL）換到共同的 mL 尺度，以下權重無單位。
+
+```sh
+uv run --locked nsforge design < examples/design/plane.json
+```
+
+若只知道 `total` 和權重為 (2, 2, 1, 1, 1) 的 `plane`，左上葉增加 10 mL、左下葉減少 10 mL 會保持兩個讀值不變。將權重加倍的 `scaled` 仍看不出差異。唯一能單獨補足左上葉資訊的候選是權重為 (2, 1, 0, 0, 0) 的 `independent`。
+
+以合成讀值代入，`lul = total + independent − plane = 300 + 250 − 450 = 100 mL`。即使用上全部通道，右上葉與右中葉的等量反向變動仍無法分辨。[重播案例](../tests/test_plane_design.py)核對兩種不可觀測方向。這個結論以已知靈敏度為前提，無法藉此校準裝置或驗證配準。
+
 ## 如何獨立驗算
 
 令 x 為實向量，每列是線性函數。A 疊合已知定律、已有量測和選用的候選量測，t 是目標列。若 A x = b 有解，任兩個解的差 d 滿足 A d = 0。
