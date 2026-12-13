@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from sympy import Rational, simplify, sqrt
+
 from nsforge.application.derive import derive
 from nsforge.domain.entities import Expression
 from nsforge.domain.strict_provenance import canonical_sha256
@@ -807,3 +809,37 @@ def test_bypass_reference_shift_and_variable_core_capacity() -> None:
             assert final * (310 + rise - datum) == initial * (310 - datum) + heat + other
             net.append(heat)
         assert net[1] - net[0] == (loss - gain) * 10
+
+
+def test_implicit_anion_exchange_needs_the_actual_discriminant_root() -> None:
+    replay(
+        "anion-exchange",
+        "mmol/L",
+        ["a", "b", "cell", "discroot", "g", "inside", "outside", "plasma"],
+        "25867cb688bb6ea708c2a98a5b2cf404fc2722f6b82330ba17891561b3431d92",
+        boundaries=(("g", "0"),),
+    )
+    engine = SymPyEngine()
+    flux = derived_rhs(engine, "anion-exchange")
+    half = Rational(1, 2)
+    for a, b, p, r, u, v in [
+        (half, half, 0, 2, 2, 0),
+        (half, 1, 0, 2, 2, 0),
+        (1, half, 2, 0, 0, 2),
+    ]:
+        g = 1
+        inputs = {"a": a, "b": b, "plasma": p, "cell": r, "outside": u, "inside": v, "g": g}
+        s = p + r + b * u + a * v
+        delta = (
+            1 + 2 * g * s + g**2 * ((p + r - b * u - a * v) ** 2 + 4 * (a * r + b * p) * (u + v))
+        )
+        for root in (sqrt(delta), 1):
+            j = simplify(engine.substitute(flux, {**inputs, "discroot": root}).sympy_expr)
+            residual = simplify(j - g * ((r - b * j) * (u - j) - (p + a * j) * (v + j)))
+            if root == 1:
+                # A legal scalar input can still contradict the coupled exchange equation.
+                assert residual != 0
+            else:
+                assert residual == 0
+                assert min(r - b * j, u - j, p + a * j, v + j) >= 0
+                assert simplify((u - j) + (v + j)) == u + v

@@ -207,6 +207,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | P5 [混合順序差](../examples/formal/mixing-order.json)，volume > 0，inlet ≥ 0，0 ≤ draw ≤ volume + inlet（L），incoming、opening 皆非負（mmol/L 全血） | excess = draw × inlet × (incoming − opening) / (volume + inlet)。無入口時差額為零 | 先混勻再抽出的量減去按期初濃度計算的量。draw 超過原體積時，後者僅為比較基準。差額不可再入帳一次 |
 | H7 [體外循環的跨界焓變](../examples/formal/bypass-enthalpy.json)，core、datum、inlet 皆正（K），gain、loss 皆非負（J/K） | net = gain × (inlet − datum) − loss × (core − datum)，單位 J。無抽取時只剩回流項 | gain、loss 是當步實際回流和抽取所帶的熱容量。兩端必須共用溫度基準。若基準增加 s，net 改變 (loss − gain) × s |
 | H8 [核心熱容量變化](../examples/formal/core-capacity.json)，capacity > loss ≥ 0，gain ≥ 0（J/K），core、inlet 皆正（K），other 為有號熱量（J） | rise = (other + gain × (inlet − core)) / (capacity + gain − loss)，單位 K。僅抽血且沒有其他熱交換時，溫度不變 | 期末熱容量作分母。other 僅計體外循環以外的淨熱量，不能再加入 H7 的 net。需另核對混合前提與量測 |
+| C6 [碳酸氫根與氯交換](../examples/formal/anion-exchange.json)，0 < a,b ≤ 1，g ≥ 0（L/mmol），discroot ≥ 1，四庫非負（mmol/L 全血） | flux = 2g(RU − PV) / (1 + gS + discroot)。零交換時為零。正值代表細胞向血漿釋出碳酸氫根，等量氯反向進入細胞 | P、R 為僅水合時的血漿及細胞碳酸氫根，U、V 為交換前的血漿及細胞氯。a、b 分別為血漿及細胞的水合權重，均為 1 / (1 + 該相水合接觸量) |
+
+C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS + g²[(P + R − bU − aV)² + 4(aR + bP)(U + V)]，呼叫端須提供正根 discroot = √Δ。[合成反例](../tests/test_physiology_exports.py) 取 a = b = 1/2，P = V = 0，R = U = 2，g = 1。若只檢查 discroot ≥ 1，代入 1 會得到 8/5，無法滿足兩相交換式。代入正根 4 時通量為 1 mmol/L 全血。此算例不驗證跨步的血氣平衡或水量變化。
 
 [熱帳選測](../tests/test_physiology_exports.py) 用同一組回流和抽取量，在兩個溫度基準下檢查期末焓等於期初焓加 net 與 other。抽取和回流量不相等時，單獨的 net 隨基準改變，核心溫差仍相同。
 

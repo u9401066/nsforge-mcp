@@ -1,0 +1,51 @@
+{
+  "name": "anion_exchange",
+  "goal": "Find signed bicarbonate transfer from cell to plasma per whole volume during simultaneous reversible hydration and chloride exchange given a dimensionless discriminant discroot",
+  "given": {
+    "a": "1",
+    "b": "1",
+    "plasma": "mmol/L",
+    "cell": "mmol/L",
+    "outside": "mmol/L",
+    "inside": "mmol/L",
+    "g": "L/mmol",
+    "discroot": "1"
+  },
+  "unknowns": [
+    "flux"
+  ],
+  "assumptions": [
+    "a > 0",
+    "a <= 1",
+    "b > 0",
+    "b <= 1",
+    "plasma >= 0",
+    "cell >= 0",
+    "outside >= 0",
+    "inside >= 0",
+    "g >= 0",
+    "discroot >= 1"
+  ],
+  "base_formulas": [
+    "flux*(1+g*(plasma+cell+b*outside+a*inside)+discroot) = 2*g*(cell*outside-plasma*inside)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "2*g*(cell*outside-plasma*inside)/(1+g*(plasma+cell+b*outside+a*inside)+discroot)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "g",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}
