@@ -1,0 +1,38 @@
+{
+  "name": "citrate_speciation",
+  "goal": "Find the combined excreted amount of calcium citrate and magnesium citrate in one closed urinary citrate parcel given total citrate and its own sodium counterion amount. Only unpaired citrate has charge minus three. Both 1:1 complexes have charge minus one.",
+  "given": {
+    "citrate": "mmol",
+    "sodium": "mmol"
+  },
+  "unknowns": [
+    "paired"
+  ],
+  "assumptions": [
+    "citrate >= 0",
+    "sodium >= citrate",
+    "sodium <= 3*citrate"
+  ],
+  "base_formulas": [
+    "3*(citrate-paired)+paired=sodium"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(3*citrate-sodium)/2"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "sodium",
+        "at": "citrate",
+        "expected": "citrate"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

@@ -1281,3 +1281,49 @@ def test_divalent_metals_share_sites_and_free_levels_across_two_pools() -> None:
         for (x, y), (tx, ty) in totals.items():
             residual = abs(tc - tx) + abs(tm - ty)
             assert abs(c - x) + abs(m - y) <= residual
+
+
+def test_urinary_citrate_sodium_identifies_combined_pairs_and_bounds_each_metal() -> None:
+    replay(
+        "citrate-speciation",
+        "mmol",
+        ["citrate", "sodium"],
+        "a49f3dce256589021a5c916e54fd18eaaae99a295de544a5f5d36e16d2339dcb",
+        boundaries=(("sodium", "citrate"),),
+    )
+    engine = SymPyEngine()
+    speciation = derived_rhs(engine, "citrate-speciation")
+    excretion = derived_rhs(engine, "urinary-citrate")
+    sodium = derived_rhs(engine, "urinary-potassium")
+    free_load, ca_load, mg_load = 2, 3, 2
+    # Synthetic total citrate, citrate-only sodium and attainable MgCit interval in mmol.
+    for total, counterion, expected in [
+        (0, 0, (0, 0)),
+        (5, 5, (2, 2)),
+        (2, 6, (0, 0)),
+        (5, 7, (1, 2)),
+        (2, 4, (0, 1)),
+        (6, 6, None),
+        (3, 9, None),
+    ]:
+        observed = {"citrate": total, "sodium": counterion}
+        paired = engine.substitute(speciation, observed).sympy_expr
+        free = total - paired
+        low, high = max(0, paired - ca_load), min(paired, mg_load)
+        if not 0 <= free <= free_load or low > high:
+            assert expected is None
+            continue
+        assert (low, high) == expected
+        # Both endpoints must reproduce the same observation from the same filtered loads.
+        for mg in {low, high}:
+            released = []
+            for load, target in [(free_load, free), (ca_load, paired - mg), (mg_load, mg)]:
+                recovery = 1 - Rational(target, load)
+                assert 0 <= recovery <= 1
+                inputs = {"filtered": load, "fraction": recovery}
+                released.append(engine.substitute(excretion, inputs).sympy_expr)
+            u, a, b = released
+            assert (u, a, b) == (free, paired - mg, mg)
+            assert u + a + b == total
+            parcel = {"chloride": 0, "potassium": 0, "bicarbonate": 0, "free": u, "paired": a + b}
+            assert engine.substitute(sodium, parcel).sympy_expr == counterion
