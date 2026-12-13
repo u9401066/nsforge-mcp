@@ -145,8 +145,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | L1 [肺區開放比例](../examples/formal/lung-recruitment.json)，dt ≥ 0（秒），prior、target ∈ [0, 1]，tau > 0（秒） | 隱式鬆弛 current = (dt × target + prior × tau) / (dt + tau)。零步長保留原比例 | 每一步使用固定目標和時間常數。改用舊值計算右側差距會變成顯式更新，步長大時可能超過目標 |
 | L2 [肺區血管通暢度](../examples/formal/lung-patency.json)，fraction、patency、residual ∈ [0, 1] | effective = patency × (residual + (1 − residual) × fraction)。完全塌陷時保留 patency × residual，完全開放時回到 patency | 若原通暢度為零，開放也不恢復傳導。模型未包含壓差、實際灌流與氧合 |
 | D1 [供氣分流](../examples/formal/supply-split.json)，available ≥ 0（L/s），fraction ∈ [0, 1] | retained = available × (1 − fraction)。比例為 0 時全保留，為 1 時不保留 | 在限壓前先扣未供比例，再以剩下的流量扣逸散比例。兩者分開記帳。所得流量仍可能高於實際送達量 |
+| W2 [區域濾出上限](../examples/formal/bed-grant.json)，available ≥ 0（mL），share ∈ [0, 1] | budget = available × share。比例為 0 時上限為零，為 1 時可動用全量 | 每一區共用同一時刻的可用量。兩區若都分到全量會重複計算，須另驗各區份額總和不超過一。實際濾出量仍受局部條件限制 |
+| S2 [血管阻力降幅](../examples/formal/shock-resistance.json)，baseline ≥ 0（mmHg·min/L），fraction ∈ [0, 1] | resistance = baseline × (1 − fraction)。降幅為 0 時維持基礎值，為 1 時阻力歸零 | 若下游要除以阻力，必須再要求正值。模型未從血壓推定阻力、通透性或休克原因 |
+| C1 [腦區血管外水量變化](../examples/formal/cranial-water.json)，cellular、initial、interstitial 皆非負（mL） | change = cellular + interstitial − initial。分別令細胞水與間質水為零，檢查剩餘水量減去初始總量 | 合計低於初始值時變化量為負。只在兩池間移水不改變合計。顱內壓、腦脊液和血管容積須另外建模 |
 
-D1 的 `available`、`fraction`、`retained` 分別對應 R1 的 `filtered`、`fraction`、`excreted`。選測逐字比對三份 `formal.lean`，供下游共用單次分流的實數命題。流率、體積與物質量各有獨立模型摘要，不能直接混算。
+R1 的 `filtered`、`fraction`、`excreted` 依序對應 D1 的 `available`、`fraction`、`retained`，以及 S2 的 `baseline`、`fraction`、`resistance`。選測逐字比對四份 `formal.lean`，供下游共用按比例扣減的實數命題。流率、體積、物質量與阻力各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 
