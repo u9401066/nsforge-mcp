@@ -1144,3 +1144,58 @@ def test_tissue_kcl_moves_paired_ions_toward_fixed_volume_equilibrium() -> None:
                     assert abs(after) < abs(drive)
                 else:
                     assert moved == 0
+
+
+def test_renal_parent_total_concentration_can_rise_despite_excretion() -> None:
+    replay(
+        "renal-parent",
+        "umol/mL",
+        ["amount", "filtered", "free", "recovery", "urine", "volume"],
+        "106c5958d46d304d8089ec2622ad57a0ac4a05cd4270f24836453dca9da20297",
+        boundaries=(("amount", "0"),),
+    )
+    engine = SymPyEngine()
+    change = derived_rhs(engine, "renal-parent")
+    withdrawal = derived_rhs(engine, "carrier-share")
+    excretion = derived_rhs(engine, "renal-solute")
+    volume = 10
+    half = Rational(1, 2)
+    # Keep the filtered drug load fixed while changing the water loss across the threshold.
+    for filtered, free, recovery, urine in [
+        (8, half, half, 1),
+        (8, half, half, 2),
+        (8, half, half, 3),
+        (0, 1, 0, 0),
+        (8, 1, 1, 0),
+        (8, 0, 0, 8),
+        (10, 1, 0, 9),
+    ]:
+        for amount in [0, 7]:
+            # P4 and R1 use mmol and L for this plasma-only withdrawal.
+            carrier = {
+                "stock": Rational(amount * free, 1000),
+                "volume": Rational(volume, 1000),
+                "draw": Rational(filtered, 1000),
+                "fraction": 1,
+            }
+            load = engine.substitute(withdrawal, carrier).sympy_expr
+            renal = {"filtered": load, "fraction": recovery}
+            loss = engine.substitute(excretion, renal).sympy_expr * 1000
+            assert 0 <= loss <= load * 1000 <= amount * free <= amount
+            assert loss + recovery * load * 1000 == load * 1000
+            assert urine > 0 or loss == 0
+            inputs = {
+                "amount": amount,
+                "filtered": filtered,
+                "free": free,
+                "recovery": recovery,
+                "urine": urine,
+                "volume": volume,
+            }
+            delta = engine.substitute(change, inputs).sympy_expr
+            assert (Rational(amount, volume) + delta) * (volume - urine) + loss == amount
+            threshold = filtered * free * (1 - recovery)
+            if amount == 0 or urine == threshold:
+                assert delta == 0
+            else:
+                assert delta * (urine - threshold) > 0

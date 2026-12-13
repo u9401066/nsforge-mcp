@@ -217,6 +217,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | R6 [腎濾過供應上限](../examples/formal/renal-capacity.json)，blood ≥ 0（mL），density > 0（g/mL），0 ≤ hb ≤ blood × density（g），limit、share ∈ [0,1] | capacity = limit × share × (blood − hb / density)。全為紅血球或無血流時上限為零 | 以同一步實際通過的全血量及其中全部 Hb 質量計算。density 是換算至 g/mL 的 MCHC。腎份額及濾過上限分率須獨立提供，未推得個人的腎調節能力 |
 | R7 [尿鉀與共同氯量](../examples/formal/urinary-potassium.json)，bicarbonate、chloride、free、paired、potassium 均為同一步實際排出量（mmol），皆非負且 potassium ≤ chloride | sodium = chloride − potassium + bicarbonate + 3 × free + paired。鉀量等於氯量時，碳酸氫根與檸檬酸鹽仍可能帶走鈉 | free 是未配對的三價檸檬酸根，paired 是一比一配鈣後的單價陰離子量。按固定價態記帳。鈉鉀交換共用原有氯量，不重複扣氯 |
 | C9 [組織 KCl 同向轉運](../examples/formal/tissue-kcl.json)，細胞內鉀、氯量 a、b 與間質鉀、氯量 c、d 均為非負 mmol，N = a + b + c + d > 0。r = weight ∈ [0,1]，α = fraction ∈ [0,1) | D = r × a × b − (1 − r) × c × d，transfer = α × D / N（mmol）。正值代表兩種離子各從細胞移至間質相同的量，負值代表反向 | 固定細胞與間質體積 Vi、Ve > 0，r = Ve² / (Vi² + Ve²)。四庫全空時由呼叫端直接回傳零，避免除以零 |
+| R8 [濾過後的血漿母藥總濃度變化](../examples/formal/renal-parent.json)，母藥量 M ≥ 0（μmol），血漿量 V、濾過量 F、實際尿水量 W 均為 mL，0 ≤ W ≤ F ≤ V 且 W < V。游離比例 f、回收率 r ∈ [0,1] | 尿排母藥量 U = M × f × F × (1 − r) / V。Δ = (M − U) / (V − W) − M / V（μmol/mL）。M = 0 時 Δ = 0 | 只計單步濾過與回收，不含分泌。f 取自步前血漿的游離比例，不能用電中性分子比例代替。W = 0 時尿濃度無定義，呼叫端需排除無水卻有尿排母藥的組合 |
+
+R8 的[合成選測](../tests/test_physiology_exports.py)將 μmol 和 mL 換成 mmol 和 L，沿用 P4 抽取游離母藥、R1 計算尿排量，再換回 μmol 核對收支。當 M > 0，比較 W 與 f × (1 − r) × F 即可判斷血漿總濃度的方向。尿水量大於此值時，即使母藥減少，濃度仍會升高。兩者相等時濃度不變，小於此值時濃度下降。此判準只適用於這個濾過子步。
 
 C9 是教學用的鬆弛近似。可沿用[組織水交換](../examples/graph/tissue-water.jsonl)的 α = dt / (τ + dt)，轉運時間常數 τ 需另給。[合成選測](../tests/test_physiology_exports.py)核對供體上限、各離子總量、兩側各自的鉀氯量差，以及交換內外與體積後的反向轉運。固定體積的測例中，驅力 D 不跨過平衡。若接著移水，先將兩側理想滲透粒子量分別調整 −2 × transfer 與 +2 × transfer（mOsm），再用新體積重算權重與驅力。跨水步時不保證驅力持續減小。
 

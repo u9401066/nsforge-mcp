@@ -1,0 +1,49 @@
+{
+  "name": "renal_parent",
+  "goal": "Find the signed change in total plasma parent concentration after one filtration and reabsorption step, with no secretion. Volumes include the integrated filtrate and actual excreted water.",
+  "given": {
+    "amount": "umol",
+    "free": "1",
+    "filtered": "mL",
+    "recovery": "1",
+    "urine": "mL",
+    "volume": "mL"
+  },
+  "unknowns": [
+    "delta"
+  ],
+  "assumptions": [
+    "amount >= 0",
+    "volume > 0",
+    "urine >= 0",
+    "urine < volume",
+    "filtered >= urine",
+    "filtered <= volume",
+    "free >= 0",
+    "free <= 1",
+    "recovery >= 0",
+    "recovery <= 1"
+  ],
+  "base_formulas": [
+    "delta = (amount-amount*free*filtered*(1-recovery)/volume)/(volume-urine) - amount/volume"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "amount*(urine-free*(1-recovery)*filtered)/(volume*(volume-urine))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "amount",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol/mL"
+  }
+}
