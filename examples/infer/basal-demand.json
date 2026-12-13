@@ -1,0 +1,10 @@
+{
+  "constraints": {
+    "positiveDepthFactor":{"terms":{"d":"1"},"op":">","rhs":"0"},
+    "noGain":{"terms":{"d":"1"},"op":"<=","rhs":"1"},
+    "scaledBasal":{"terms":{"g":"1","d":"-100"},"op":"=","rhs":"0"},
+    "addShiverAndMuscle":{"terms":{"total":"1","g":"-1"},"op":"=","rhs":"100"},
+    "uptakeAtCapacity":{"terms":{"total":"1"},"op":">=","rhs":"150"}
+  },
+  "claim":{"terms":{"total":"1"},"op":">","rhs":"150"}
+}
