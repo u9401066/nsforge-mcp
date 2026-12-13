@@ -205,6 +205,10 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | O5 [動靜脈路由殘差](../examples/formal/route-residual.json)，common、contrast 均非負（mL STPD） | worst = (common + contrast) / 2。總量相符時仍有 contrast / 2 的最大單庫誤差 | 對同一氣體、同一已完成時步，各庫以期末量減期初量，加預期抽出量、減預期回流量，得到有號誤差 a、v。預期路由須由拓撲獨立指定 |
 | P4 [均勻載體抽取](../examples/formal/carrier-share.json)，stock ≥ 0（mmol），0 < fraction ≤ 1，volume > 0 且 0 ≤ draw ≤ volume（L） | exported = stock × draw / volume。零抽取時為零，完整排空時等於原存量 | 只在腔內與抽出血液具有相同正血漿分率時才可約去 fraction。即使簡式中沒有此符號，仍須核對分率及混勻條件 |
 | P5 [混合順序差](../examples/formal/mixing-order.json)，volume > 0，inlet ≥ 0，0 ≤ draw ≤ volume + inlet（L），incoming、opening 皆非負（mmol/L 全血） | excess = draw × inlet × (incoming − opening) / (volume + inlet)。無入口時差額為零 | 先混勻再抽出的量減去按期初濃度計算的量。draw 超過原體積時，後者僅為比較基準。差額不可再入帳一次 |
+| H7 [體外循環的跨界焓變](../examples/formal/bypass-enthalpy.json)，core、datum、inlet 皆正（K），gain、loss 皆非負（J/K） | net = gain × (inlet − datum) − loss × (core − datum)，單位 J。無抽取時只剩回流項 | gain、loss 是當步實際回流和抽取所帶的熱容量。兩端必須共用溫度基準。若基準增加 s，net 改變 (loss − gain) × s |
+| H8 [核心熱容量變化](../examples/formal/core-capacity.json)，capacity > loss ≥ 0，gain ≥ 0（J/K），core、inlet 皆正（K），other 為有號熱量（J） | rise = (other + gain × (inlet − core)) / (capacity + gain − loss)，單位 K。僅抽血且沒有其他熱交換時，溫度不變 | 期末熱容量作分母。other 僅計體外循環以外的淨熱量，不能再加入 H7 的 net。需另核對混合前提與量測 |
+
+[熱帳選測](../tests/test_physiology_exports.py) 用同一組回流和抽取量，在兩個溫度基準下檢查期末焓等於期初焓加 net 與 other。抽取和回流量不相等時，單獨的 net 隨基準改變，核心溫差仍相同。
 
 [順序差案例](../tests/test_physiology_exports.py) 採期初體積 3 L、濃度 2 mmol/L，流入 1 L 後抽出 2 L。入口濃度依序為 0、2 和 4 mmol/L 時，差額分別為 −1、0 和 1 mmol。P4 的共同血漿分率假設不會自動決定 P5 的取樣時序。
 

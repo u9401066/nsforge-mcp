@@ -772,3 +772,38 @@ def test_mixing_order_signed_difference_from_opening_concentration() -> None:
         excess = engine.substitute(difference, inputs).sympy_expr
         mixed = (3 * 2 + incoming) / 4
         assert float(excess) == 2 * mixed - 2 * 2
+
+
+def test_bypass_reference_shift_and_variable_core_capacity() -> None:
+    replay(
+        "bypass-enthalpy",
+        "J",
+        ["core", "datum", "gain", "inlet", "loss"],
+        "6617f116a706f4c6996f6086813b0947caa286b07ba7d6fc4a9e9abc2c211f50",
+        boundaries=(("loss", "0"),),
+    )
+    replay(
+        "core-capacity",
+        "K",
+        ["capacity", "core", "gain", "inlet", "loss", "other"],
+        "9f2c0ed54e66c0cfbc51fa57bda5fcbccdf3f6d915bf6685e86f109e3d846f32",
+        boundaries=(("gain", "0"),),
+    )
+    engine = SymPyEngine()
+    enthalpy = derived_rhs(engine, "bypass-enthalpy")
+    increment = derived_rhs(engine, "core-capacity")
+    for gain, loss, other in [(3, 1, -5), (1, 3, 2), (2, 2, 0), (0, 2, 0)]:
+        inputs = {"core": 310, "inlet": 305, "gain": gain, "loss": loss}
+        initial = 10
+        final = initial + gain - loss
+        rise = engine.substitute(
+            increment, {**inputs, "capacity": initial, "other": other}
+        ).sympy_expr
+        if gain == 0 and other == 0:
+            assert rise == 0
+        net = []
+        for datum in (290, 300):
+            heat = engine.substitute(enthalpy, {**inputs, "datum": datum}).sympy_expr
+            assert final * (310 + rise - datum) == initial * (310 - datum) + heat + other
+            net.append(heat)
+        assert net[1] - net[0] == (loss - gain) * 10

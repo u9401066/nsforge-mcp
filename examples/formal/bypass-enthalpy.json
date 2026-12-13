@@ -1,0 +1,43 @@
+{
+  "name": "bypass_enthalpy",
+  "goal": "Find the signed change in patient blood enthalpy across unequal withdrawal and return using a common temperature reference",
+  "given": {
+    "gain": "J/K",
+    "loss": "J/K",
+    "inlet": "K",
+    "core": "K",
+    "datum": "K"
+  },
+  "unknowns": [
+    "net"
+  ],
+  "assumptions": [
+    "gain >= 0",
+    "loss >= 0",
+    "inlet > 0",
+    "core > 0",
+    "datum > 0"
+  ],
+  "base_formulas": [
+    "net + loss*(core-datum) = gain*(inlet-datum)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "gain*(inlet-datum)-loss*(core-datum)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "loss",
+        "at": "0",
+        "expected": "gain*(inlet-datum)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "J"
+  }
+}
