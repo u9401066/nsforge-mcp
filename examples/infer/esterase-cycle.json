@@ -1,0 +1,161 @@
+{
+  "constraints": {
+    "complex": {
+      "terms": {
+        "offFirst": "1",
+        "convertFirst": "1",
+        "offLast": "1",
+        "convertLast": "1",
+        "capture": "-1"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "converted": {
+      "terms": {
+        "convertFirst": "8",
+        "convertLast": "8"
+      },
+      "rhs": "1",
+      "op": "="
+    },
+    "initialModifiedEmpty": {
+      "terms": {
+        "restoreFirst": "1"
+      },
+      "rhs": "0",
+      "op": "="
+    },
+    "recovery": {
+      "terms": {
+        "restoreLast": "128"
+      },
+      "rhs": "1",
+      "op": "="
+    },
+    "freeParent": {
+      "terms": {
+        "offFirst": "8",
+        "offLast": "8",
+        "capture": "-8"
+      },
+      "rhs": "-1",
+      "op": "="
+    },
+    "available": {
+      "terms": {
+        "offFirst": "128",
+        "offLast": "128",
+        "restoreFirst": "128",
+        "restoreLast": "128",
+        "capture": "-128"
+      },
+      "rhs": "-15",
+      "op": "="
+    },
+    "modifiedSupply": {
+      "terms": {
+        "restoreLast": "1",
+        "convertFirst": "-1"
+      },
+      "rhs": "0",
+      "op": "<="
+    },
+    "captureSupply": {
+      "terms": {
+        "capture": "1",
+        "offFirst": "-1"
+      },
+      "rhs": "1",
+      "op": "<="
+    },
+    "earlyMin": {
+      "terms": {
+        "offFirst": "5",
+        "convertFirst": "5"
+      },
+      "rhs": "1",
+      "op": ">="
+    },
+    "earlyMax": {
+      "terms": {
+        "offFirst": "4",
+        "convertFirst": "4"
+      },
+      "rhs": "1",
+      "op": "<="
+    },
+    "lateMin": {
+      "terms": {
+        "offLast": "4",
+        "convertLast": "4"
+      },
+      "rhs": "1",
+      "op": ">="
+    },
+    "lateMax": {
+      "terms": {
+        "offLast": "3",
+        "convertLast": "3"
+      },
+      "rhs": "1",
+      "op": "<="
+    },
+    "offFirstLow": {
+      "terms": {
+        "offFirst": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "convertFirstLow": {
+      "terms": {
+        "convertFirst": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "restoreFirstLow": {
+      "terms": {
+        "restoreFirst": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "captureLow": {
+      "terms": {
+        "capture": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "offLastLow": {
+      "terms": {
+        "offLast": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "convertLastLow": {
+      "terms": {
+        "convertLast": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "restoreLastLow": {
+      "terms": {
+        "restoreLast": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    }
+  },
+  "claim": {
+    "terms": {
+      "capture": "2"
+    },
+    "rhs": "1",
+    "op": ">"
+  }
+}

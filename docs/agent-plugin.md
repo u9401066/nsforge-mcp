@@ -310,6 +310,15 @@ This [synthetic pool](../examples/infer/hydrolysis.json) starts with 12 µmol of
 
 The [exact replay](../tests/test_hydrolysis_inference.py) uses the [implicit hydrolysis formula](../examples/formal/intermediate-hydrolysis.json). Each transfer equals its dimensionless load times its donor’s closing amount. Set both parent loads to 1 and the three intermediate loads to e, 3 − e and e − 1. Values e = 3/2 and 5/2 reverse the ordering while preserving all four inventories. With unchanged loads, no further input and one backward Euler step per equal window, alcohol after the second window is 7/12 + 1/e µmol, respectively 5/4 or 59/60. Inferring a load from a transfer requires a positive closing donor amount. This example assumes fixed material, pH and temperature and excludes other product losses.
 
+### Do enzyme and parent inventories determine capture?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/esterase-cycle.json`.
+The [synthetic preparation](../examples/infer/esterase-cycle.json) starts with 1 µmol each of available enzyme E, free parent N and intact complex C, with no modified enzyme M or cumulative conversion P. Each half-step permits dissociation, conversion and restoration from its opening pools. A single capture B occurs between them. Restoration returns enzyme only. E+C+M and N+C+P stay fixed.
+
+The final (E, N, C, M, P) is (113/128, 7/8, 1, 15/128, 1/8) µmol. The assumed bounds on complex losses allow 9/20 ≤ B ≤ 7/12 µmol. Measuring total dissociation resolves B by adding 1/8 µmol. A linear witness alone cannot establish that both halves used the same rates.
+
+The [exact checks](../tests/test_esterase_cycle_inference.py) reuse the [finite-pool root](../examples/formal/heme-competition.json) after converting µmol to mmol/L in 1 L. With equal rates across the two halves, a common complex survival fraction q gives B = 1/q − q in µmol for this preparation. Values q = 3/4 and 4/5 produce the same inventories with opposite answers to B > 1/2 µmol. Measuring C before capture distinguishes them. These are local, closed preparations with an initial complex.
+
 ### Can all pairwise measurements verify receptor equilibrium?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/gaba-states.json`.
