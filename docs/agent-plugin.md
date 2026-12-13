@@ -248,6 +248,13 @@ In this [synthetic equilibrium sample](../examples/infer/citrate-pairs.json), to
 
 The claim `a = 1/6` is `underdetermined`. Both `(a,b) = (1/6,1/3)` and `(1/3,1/6)` fit. The [exact checks](../tests/test_citrate_pairs.py) recover different conditional dissociation constants `(lc/a,lm/b)` of (5/2,1) and (1,5/2) mmol/L. Measuring free calcium in the same sample distinguishes them at 5/6 and 2/3 mmol/L respectively. These alternatives assume unknown affinities. The charge calculation covers only the listed species and counts each complex once.
 
+### Can a correct free protein concentration hide swapped complexes?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/protein.json`.
+In this [synthetic sample](../examples/infer/protein.json), each ligand totals 6 µmol/L. Of 8 µmol/L protein sites, 2 are free. At this fixed free concentration the two mass-action residuals are linear. With dissociation constants of 1 and 4 µmol/L, they are `pa − 2a` and `4pb − 2b` in (µmol/L)², where `a,b` are free and `pa,pb` are bound. Swapping the bound concentrations from (4, 2) to (2, 4) and adjusting the free ligands preserves every inventory and the free-site root, but changes the residuals from (0, 0) to (−6, 12).
+
+The [exact checks](../tests/test_protein_inference.py) show that bounding both absolute residuals by 1/8 gives the sharp interval `191/48 ≤ pa ≤ 193/48` µmol/L. Checking A alone allows a deviation of 1/24 µmol/L from 4. The tighter B bound transfers to A because `pa + pb = 6`. These synthetic bounds apply only at the specified free-site concentration.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.

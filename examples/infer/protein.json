@@ -1,0 +1,16 @@
+{
+  "constraints": {
+    "totalA": {"terms":{"a":"1","pa":"1"},"op":"=","rhs":"6"},
+    "totalB": {"terms":{"b":"1","pb":"1"},"op":"=","rhs":"6"},
+    "boundSites": {"terms":{"pa":"1","pb":"1"},"op":"=","rhs":"6"},
+    "freeA": {"terms":{"a":"1"},"op":">=","rhs":"0"},
+    "freeB": {"terms":{"b":"1"},"op":">=","rhs":"0"},
+    "boundA": {"terms":{"pa":"1"},"op":">=","rhs":"0"},
+    "boundB": {"terms":{"pb":"1"},"op":">=","rhs":"0"},
+    "lowA": {"terms":{"pa":"8","a":"-16"},"op":">=","rhs":"-1"},
+    "highA": {"terms":{"pa":"8","a":"-16"},"op":"<=","rhs":"1"},
+    "lowB": {"terms":{"pb":"32","b":"-16"},"op":">=","rhs":"-1"},
+    "highB": {"terms":{"pb":"32","b":"-16"},"op":"<=","rhs":"1"}
+  },
+  "claim":{"terms":{"pa":"48"},"op":"<=","rhs":"193"}
+}
