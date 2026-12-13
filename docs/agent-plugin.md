@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### Can equal gas volumes carry different amounts of oxygen?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/bidirectional-gas.json`.
+In the [synthetic two-gas example](../examples/infer/bidirectional-gas.json), one port sends `d` and receives `r` mL BTPS in a single window. Both volumes are equal and in [0, 100]. With oxygen fractions 2/5 outbound and 3/10 returning, and a synthetic conversion factor of 4/5 mL STPD per mL BTPS, net outbound oxygen is `q = (8d − 6r)/25` mL STPD.
+
+The claim `q > 4` is underdetermined. Outbound readings of 25, 50 and 75 mL BTPS give 2, 4 and 6 mL STPD respectively. A reading of 101 contradicts the range. [Exact checks](../tests/test_bidirectional_gas.py) show how the other gas offsets the oxygen transfer and why equal meter errors can cancel in a net balance. Retain both directions. Transfer at one port alone cannot establish uptake.
+
 ### What can a point on an isobole tell us about interaction?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/stimulus-isobole.json`.
