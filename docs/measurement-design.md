@@ -40,6 +40,19 @@ uv run --locked nsforge design < examples/design/beat-forward.json
 
 共同平移三個標記不改變間期，單獨偏移 J 卻能保持 QT 而改變 JT。工具不檢查事件配對。未觀測或尚未結束的機械窗不可填零，也不能直接用兩次 R 峰之間的總量代替指定搏次的輸出。
 
+## 已知三庫血量變化，還需要量哪一條流路？
+
+同一時窗內以 mL 記有向積分量。中心庫向動脈泵出 `P`，動脈向靜脈送出 `D`，靜脈回到中心庫 `R`。輸入 `I` 和流失 `L` 都在靜脈端。三庫變化依序為 `ΔA = P − D`、`ΔV = D − R + I − L`、`ΔC = R − P`。
+
+```sh
+uv run --locked --extra inference nsforge infer < examples/infer/loop.json
+uv run --locked nsforge design < examples/design/loop.json
+```
+
+[有界合成例](../examples/infer/loop.json)給定三庫變化 (2, −1, 0)、輸入 3、流失 2 和 20 ≤ D ≤ 26。當 D 為 23 或 24 時，P 分別為 25 或 26，所以嚴格大於 25 的命題仍未決。
+
+[線性設計](../examples/design/loop.json)只用收支等式。三條內流同增 1 mL 仍保持所有觀測。候選中單獨補量 D 或 R，即可用 `P = ΔA + D` 或 `P = R − ΔC` 還原。重測外部淨量或全庫變化無效。[精確重播](../tests/test_loop_design.py)也核對反向傳輸，並示範一條邊記反時兩庫誤差如何在總帳相消。此結論不涉及給定壓流關係後的動態解唯一性。
+
 ## 總肺血量變化能辨識通過肺血管床的血量嗎？
 
 [肺循環合成案例](../examples/design/bed.json)只考慮同一時段內的兩個血液分庫，假設沒有其他支路。所有量均為 mL。`right`、`bed`、`left` 分別為右室射出量、通過肺血管床的血量及左室射出量。肺動脈庫變化量 `pa = right − bed`，肺靜脈庫變化量 `pv = bed − left`。
