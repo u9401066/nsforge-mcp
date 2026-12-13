@@ -1748,3 +1748,49 @@ def test_competitive_inhibition_compares_two_passes_without_an_extra_debit() -> 
     )
     assert result["log2_ratio"] == {"Iu": "1", "Ki": "1"}
     assert result["minimum_extra"] == 1
+
+
+def test_intermediate_hydrolysis_preserves_two_structural_units_per_parent() -> None:
+    replay(
+        "intermediate-hydrolysis",
+        "umol",
+        ["acrylate", "esterase", "hofmann", "other", "parent", "secondary"],
+        "41730940bdb93738aa2f2ad5534ae117a71b2655c0443707eb51a40fea751968",
+        boundaries=(("esterase", "0"),),
+    )
+    engine = SymPyEngine()
+    hydrolysis = derived_rhs(engine, "intermediate-hydrolysis")
+    retention = derived_rhs(engine, "vesicle-retention")
+
+    def exits(
+        amount: int | Rational, first: int, second: int
+    ) -> tuple[Rational, Rational, Rational]:
+        # S3 takes nmol. Use the same implicit competing exits at each stage.
+        terms = {"amount": amount * 1000, "base": 1, "extra": first + second}
+        kept = engine.substitute(retention, terms).sympy_expr / 1000
+        assert kept + first * kept + second * kept == amount
+        return kept, first * kept, second * kept
+
+    for parent, a, b, product in [(0, 2, 0, 0), (6, 0, 0, 0), (6, 2, 3, 1)]:
+        for h, n in [(0, 1), (1, 0), (2, 1)]:
+            # Neither downstream pathway can spend the parent pool again.
+            remaining, formed, other = exits(parent, h, n)
+            for e, x, y in [(0, 1, 2), (1, 0, 0), (3, 1, 2)]:
+                inputs = {
+                    "parent": parent,
+                    "acrylate": a,
+                    "hofmann": h,
+                    "other": n,
+                    "esterase": e,
+                    "secondary": x,
+                }
+                moved = engine.substitute(hydrolysis, inputs).sympy_expr
+                a_next, released, secondary = exits(a + formed, e, x)
+                b_next, final, _ = exits(b + moved, y, 0)
+                product_next = product + formed + secondary + final
+                assert 0 <= moved == released <= a + formed
+                assert (moved == 0) == (e == 0 or a + formed == 0)
+                if h == 0 and a > 0 and e > 0:
+                    assert formed == 0 and moved > 0
+                opening = 2 * parent + a + b + product
+                assert opening == 2 * (remaining + other) + a_next + b_next + product_next

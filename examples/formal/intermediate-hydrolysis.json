@@ -1,0 +1,45 @@
+{
+  "name": "intermediate_hydrolysis",
+  "goal": "Find the amount hydrolysed in one implicit interval from an existing intermediate plus its production by a parent with two competing exits. The intermediate has a separate competing exit.",
+  "given": {
+    "parent": "umol",
+    "acrylate": "umol",
+    "hofmann": "1",
+    "other": "1",
+    "esterase": "1",
+    "secondary": "1"
+  },
+  "unknowns": [
+    "hydrolysed"
+  ],
+  "assumptions": [
+    "parent >= 0",
+    "acrylate >= 0",
+    "hofmann >= 0",
+    "other >= 0",
+    "esterase >= 0",
+    "secondary >= 0"
+  ],
+  "base_formulas": [
+    "hydrolysed*(1+esterase+secondary)*(1+hofmann+other) = esterase*(acrylate*(1+hofmann+other)+hofmann*parent)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "esterase*(acrylate+hofmann*parent/(1+hofmann+other))/(1+esterase+secondary)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "esterase",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol"
+  }
+}
