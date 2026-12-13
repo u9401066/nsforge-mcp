@@ -297,7 +297,7 @@ def test_amount_over_total_weight_shared_lean_distinct_units() -> None:
     assert dpg == phosphate == shared == vesicle == film
 
 
-def test_lidocaine_and_net_availability_share_fraction_with_distinct_inputs() -> None:
+def test_lidocaine_net_and_gate_share_fraction_with_distinct_inputs() -> None:
     unbound = replay(
         "unbound-lidocaine",
         "1",
@@ -312,8 +312,19 @@ def test_lidocaine_and_net_availability_share_fraction_with_distinct_inputs() ->
         "c20ecef401d51b052c9d2dabdc36aa493f3ea90dbf6cde5aa54a0c42e052ae4e",
         boundaries=(("free", "0"),),
     )
-    assert unbound == available
-    for name, unit in [("unbound-lidocaine", "umol/L"), ("net-availability", "nmol/L")]:
+    gate = replay(
+        "gaba-gate",
+        "1",
+        ["free", "kd"],
+        "c522d359685c57f91258093d7da6cc29b98cfcd7055ea05b118e98afabd487c8",
+        boundaries=(("free", "0"),),
+    )
+    assert unbound == available == gate
+    for name, unit in [
+        ("unbound-lidocaine", "umol/L"),
+        ("net-availability", "nmol/L"),
+        ("gaba-gate", "1"),
+    ]:
         given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
         assert given["kd"] == given["free"] == unit
 
@@ -340,15 +351,35 @@ def test_wet_volume_uses_absolute_temperatures() -> None:
     )
 
 
-def test_capillary_hydration_uses_dimensionless_exposure() -> None:
-    given = json.loads((EXAMPLES / "capillary-hydration.json").read_text())["given"]
-    assert given["exposure"] == "1"
-    replay(
+def test_capillary_and_coronary_steps_use_dimensionless_exposure() -> None:
+    for name, unit in [("capillary-hydration", "mmol/L"), ("coronary-site", "umol/L")]:
+        given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
+        assert given["exposure"] == "1"
+        assert given["prior"] == given["target"] == unit
+    capillary = replay(
         "capillary-hydration",
         "mmol/L",
         ["exposure", "prior", "target"],
         "39eb1b010c01608b9a00051b7d4c572ad8d80a44e35cca8f7643571ab2eadc3b",
         boundaries=(("exposure", "0"),),
+    )
+    coronary = replay(
+        "coronary-site",
+        "umol/L",
+        ["exposure", "prior", "target"],
+        "b70a794f24ff5a33f7399f3f9d7849466c9274e53dd486369345f2d739362067",
+        boundaries=(("exposure", "0"),),
+    )
+    assert capillary == coronary
+
+
+def test_fetal_saturation_pure_capacity_endpoints() -> None:
+    replay(
+        "fetal-saturation",
+        "1",
+        ["adult", "fetal", "share"],
+        "1b8e004435f7407252c3ff988eee9e6fc562ad215bdb0ce2623818b0a74f04cf",
+        boundaries=(("share", "0"), ("share", "1")),
     )
 
 

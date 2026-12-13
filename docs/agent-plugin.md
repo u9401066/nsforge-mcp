@@ -177,6 +177,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | V5 [蒸氣分流](../examples/formal/vapor-split.json)，0 < saturation < 1，0 ≤ target ≤ saturation，皆無因次 | split = target × (1 − saturation) / (saturation × (1 − target))。目標為零時不分流，目標等於飽和分率時全分流 | 目標為沖洗前的乾氣出口分率。假設載氣流量正且液量足夠。若目標高於飽和分率，這個分流模型無法達標 |
 | A3 [限壓閥排氣](../examples/formal/apl-spill.json)，available ≥ 0（mL STPD），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。驅動為零時不排氣 | 固定 load = 1，以導通係數乘步長再除以正順應性得到 drive。只把超過開啟閾值的乾氣量列入 available |
 | F3 [水膜留存](../examples/formal/film-retention.json)，amount ≥ 0（mL），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。固定 base = 1，排水率為零時保留所有額外液量 | 先加反應產水，再取超出基礎水膜的液量。extra 是排水率乘步長。基礎水膜不參與排水，無法模擬乾涸 |
+| G3 [GABA 通道開放分率](../examples/formal/gaba-gate.json)，free ≥ 0、kd > 0，皆無因次 | level = kd / (free + kd)。閉態權重為零時分率為一 | 在此 kd 代表開態權重，free 代表閉態權重。比較閉態權重的影響時要固定開態權重。無法直接推得離子電流或鎮靜程度 |
+| C3 [冠脈灌流效應室](../examples/formal/coronary-site.json)，exposure ≥ 0，prior、target 皆非負（µmol/L） | current = (prior + exposure × target) / (1 + exposure)。零灌流時保留原濃度 | target 為血漿中游離利多卡因濃度。接觸量為冠脈流量（L/min）乘步長（min）再除以正的有效容積（L）。效應室更新不額外扣除母藥 |
+| H3 [成人與胎兒型血紅素混合飽和度](../examples/formal/fetal-saturation.json)，adult、fetal、share ∈ [0, 1] | mixed = (1 − share) × adult + share × fetal。兩個純組分端點分別回傳 adult 和 fetal | 兩個飽和度須在同一氧分壓取得。share 是 HbF 的功能性攜氧容量占比。未校準氧解離曲線或反算誤差 |
+
+G3 與 L3、N3 共用 Lean 定義，但 G3 的兩個輸入是配分權重。C3 與 C2 共用隱式步進，分別以 µmol/L 和 mmol/L 記錄不同物質的濃度。重用實數證明時須分開檢查物理意義和單位。
 
 A3 與 K1、M2 共用 Lean 定義。F3 與 D2、P2、N2、S3 共用另一份。A3 和 F3 都輸出 mL，但前者記標準乾氣量，後者記液態水體積，須分開核對。此處只檢查集總模型的單步代數，沒有實機流量、濃度或濕度校準。
 
