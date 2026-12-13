@@ -287,6 +287,13 @@ Repeating the same mixture leaves `carbDeoxy > carbOxy` underdetermined. At W = 
 
 The [exact checks](../tests/test_carbamate_inference.py) distinguish a swapped allocation that hides opposite site errors from genuine equilibria with different [site constants](../examples/formal/thermal-carbamate.json). With 8 mmol of sites per litre of whole blood, all three half-mixtures give 2 mmol/L of carbamate carbon and a contribution of −4 mEq/L to the negative-charge balance. These totals cannot establish either endpoint's equilibrium.
 
+### Do four inventories determine five transfers?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/hydrolysis.json`.
+This [synthetic pool](../examples/infer/hydrolysis.json) starts with 12 µmol of parent and no products. After one window it contains 4 µmol of parent, 1 each of acrylate and alcohol, and 6 of laudanosine. Hofmann conversion and other parent removal each account for 4 µmol. If J µmol of acrylate hydrolyses to alcohol, secondary exits X and Y are 3 − J and J − 1 µmol. The nonnegative balances allow 1 ≤ J ≤ 3. Even counting two structural units per parent leaves X > Y undetermined. An independent J measurement settles the question, with equality at J = 2.
+
+The [exact replay](../tests/test_hydrolysis_inference.py) uses the [implicit hydrolysis formula](../examples/formal/intermediate-hydrolysis.json). Each transfer equals its dimensionless load times its donor’s closing amount. Set both parent loads to 1 and the three intermediate loads to e, 3 − e and e − 1. Values e = 3/2 and 5/2 reverse the ordering while preserving all four inventories. With unchanged loads, no further input and one backward Euler step per equal window, alcohol after the second window is 7/12 + 1/e µmol, respectively 5/4 or 59/60. Inferring a load from a transfer requires a positive closing donor amount. This example assumes fixed material, pH and temperature and excludes other product losses.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.

@@ -1,0 +1,81 @@
+{
+  "constraints": {
+    "parent": {
+      "terms": {
+        "hofmann": "1",
+        "other": "1"
+      },
+      "op": "=",
+      "rhs": "8"
+    },
+    "acrylate": {
+      "terms": {
+        "hofmann": "1",
+        "hydrolysis": "-1",
+        "acrylateExit": "-1"
+      },
+      "op": "=",
+      "rhs": "1"
+    },
+    "alcohol": {
+      "terms": {
+        "hydrolysis": "1",
+        "alcoholExit": "-1"
+      },
+      "op": "=",
+      "rhs": "1"
+    },
+    "laudanosine": {
+      "terms": {
+        "hofmann": "1",
+        "acrylateExit": "1",
+        "alcoholExit": "1"
+      },
+      "op": "=",
+      "rhs": "6"
+    },
+    "hofmannLow": {
+      "terms": {
+        "hofmann": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "otherLow": {
+      "terms": {
+        "other": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "hydrolysisLow": {
+      "terms": {
+        "hydrolysis": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "acrylateExitLow": {
+      "terms": {
+        "acrylateExit": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    },
+    "alcoholExitLow": {
+      "terms": {
+        "alcoholExit": "1"
+      },
+      "op": ">=",
+      "rhs": "0"
+    }
+  },
+  "claim": {
+    "terms": {
+      "acrylateExit": "1",
+      "alcoholExit": "-1"
+    },
+    "op": ">",
+    "rhs": "0"
+  }
+}
