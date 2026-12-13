@@ -2146,3 +2146,67 @@ def test_heme_redistribution_is_signed_local_and_weighted_by_final_volume() -> N
     # A nonnegative but inconsistent terminal vacancy can overdraw the donor.
     wrong = {"bound": 0, "free": 1, "before": 3, "after": 0, "g": 1}
     assert engine.substitute(redistribution, wrong).sympy_expr == Rational(3, 2) > wrong["free"]
+
+
+def test_heme_perfusion_uses_only_exposed_volume_and_reconciles_each_form() -> None:
+    replay(
+        "heme-perfusion",
+        "mmol",
+        ["bound", "dissolved", "free", "occupied", "shunt", "volume"],
+        "0403624d80cd42184317fe8c9593a38013b3d43041fded5989fcfe8f42e7c5ab",
+        boundaries=(("shunt", "1"),),
+    )
+    engine = SymPyEngine()
+    perfusion = derived_rhs(engine, "heme-perfusion")
+    contact = derived_rhs(engine, "heme-contact")
+    series = derived_rhs(engine, "series-capacity")
+    # No exposed blood means no outlet specimen or volume normalization.
+    for boundary in ({"volume": 0}, {"shunt": 1}):
+        assert simplify(engine.substitute(perfusion, boundary).sympy_expr) == 0
+
+    # Reuse M9's synthetic endpoint with unit blood solubility and two sites.
+    half = Rational(1, 2)
+    occupied = dissolved = pressure = 1
+    for volume, shunt in [(2, half), (1, 0), (1, half), (3, Rational(1, 3))]:
+        exposed = volume * (1 - shunt)
+        for bound, free, load, conductance in [
+            (0, 0, 5, 1),
+            (2, half, 0, 1),
+            (0, 2, 1, 1),
+            (2, 0, 4, 0),
+        ]:
+            gas, capacity, membrane = exposed * load, exposed, exposed * conductance
+            normalized = {
+                "gas": Rational(gas, exposed),
+                "capacity": Rational(capacity, exposed),
+                "contact": Rational(membrane, exposed),
+                "pressure": pressure,
+            }
+            inputs = {
+                "volume": volume,
+                "shunt": shunt,
+                "bound": bound,
+                "free": free,
+                "occupied": occupied,
+                "dissolved": dissolved,
+            }
+            uptake = engine.substitute(perfusion, inputs).sympy_expr
+            assert uptake == exposed * engine.substitute(contact, normalized).sympy_expr
+            binding = exposed * (occupied - bound)
+            solution = exposed * (dissolved - free)
+            assert uptake == binding + solution
+            bypass = volume * shunt * (bound + free)
+            mixed = bypass + exposed * (occupied + dissolved)
+            assert mixed == volume * (bound + free) + uptake
+            assert -exposed * (bound + free) <= uptake <= gas
+            chamber = (gas - uptake) / capacity
+            assert uptake == membrane * (chamber - pressure)
+            # Reuse A4's real identity on two capacities in the same units.
+            pair = {"membrane": membrane, "blood": capacity, "fraction": 1}
+            effective = engine.substitute(series, pair).sympy_expr
+            assert uptake == effective * (Rational(gas, capacity) - pressure)
+            if load == 1:
+                assert binding == -solution > 0 and uptake == 0
+            if volume == 2 and load == 5:
+                assert uptake == 2
+                assert volume * (occupied + dissolved - bound - free) == 4

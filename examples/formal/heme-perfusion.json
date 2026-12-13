@@ -1,0 +1,46 @@
+{
+  "name": "heme_perfusion",
+  "goal": "Compute net CO uptake by a single blood parcel passing a finite exchange chamber. Volume is actual blood volume in litres before bypass, shunt the unexposed fraction. Entry and exit concentrations are per litre of blood on the exposed path only. A positive uptake leaves the chamber.",
+  "given": {
+    "volume": "L",
+    "shunt": "1",
+    "bound": "mmol/L",
+    "free": "mmol/L",
+    "occupied": "mmol/L",
+    "dissolved": "mmol/L"
+  },
+  "unknowns": [
+    "uptake"
+  ],
+  "assumptions": [
+    "volume >= 0",
+    "shunt >= 0",
+    "shunt <= 1",
+    "bound >= 0",
+    "free >= 0",
+    "occupied >= 0",
+    "dissolved >= 0"
+  ],
+  "base_formulas": [
+    "uptake + volume*(bound+free) = volume*(shunt*(bound+free)+(1-shunt)*(occupied+dissolved))"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "volume*(1-shunt)*(occupied+dissolved-bound-free)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "shunt",
+        "at": "1",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}
