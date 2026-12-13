@@ -1,0 +1,12 @@
+{
+  "name": "bolus_concentration",
+  "goal": "Isolate concentration in the integrated mass balance for one well-mixed compartment",
+  "given": {"clearance":"L/h", "mass":"mg", "time":"h", "volume":"L"},
+  "unknowns": ["concentration"],
+  "assumptions": ["clearance > 0", "mass > 0", "time >= 0", "volume > 0"],
+  "base_formulas": ["mass = concentration * volume * exp(clearance*time/volume)"],
+  "acceptance": [
+    {"kind":"boundary","params":{"variable":"time","at":"0","expected":"mass/volume"}},
+    {"kind":"equivalence","params":{"reference":"mass/volume * exp(-(clearance/volume)*time)"}}
+  ]
+}

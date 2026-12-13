@@ -94,7 +94,7 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 
 用 `nsforge derive < examples/formal/ppv.json` 重播[脈壓變異率](../examples/formal/ppv.json)。CLI 與 MCP 的 `task_run` 共用 `formal`。輸入是兩個同單位脈壓，輸出 ppv 採百分數。範例的等價驗算與原式來自同一定義，只能檢查代數。
 
-- `blocked` 表示未通過符號驗收。`unsupported` 表示無法完整編碼。首版支援單一實數方程、一個目標、整數常數、四則運算、1 到 8 的整數次方（輸入使用 **）與簡單比較條件。多式、修改分支及未支援語法不移交。
+- `blocked` 表示未通過符號驗收。`unsupported` 表示無法完整編碼。首版支援單一實數方程、一個目標、整數常數、四則運算、1 到 8 的整數次方（輸入使用 **）、一元 exp 與簡單比較條件。多式、修改分支及未支援語法不移交。
 - `unchecked` 附上 `nsforge.real/v1` 前序運算樹、原式代入後的等式與前提，包括原式與結果所有分母非零。依 `arguments` 順序綁定 Lean 的 x0、x1 等實數。`given` 標記由使用者提供，Lean 未檢查單位。模型摘要採 UTF-8、鍵排序、無多餘空白的 JSON SHA-256，另保留輸入摘要、產生版本與 Lean 原文。摘要只辨識內容。
 - 先搜尋現有定理，再核對 `admissible` 下的 `satisfies`，另證需求性質。記錄定理、原始碼、工具鏈及公理。沒有證明唯一解或可識別性時不可推論兩者。禁止直接執行外來字串。
 - 數值實作只接受審查過的運算樹、單位與有效範圍。更改參數角色、求值精度或離散方法須另驗。模型參數的校準和外部效度由下游實驗記錄。
@@ -105,3 +105,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 
 - PPV 回傳 `invariant`，次數為 0。若有非零可行輸入且可共同縮放，單一輸出不能分辨兩個輸入的絕對尺度。已知獨立絕對壓力或額外界限時要重查。
 - `homogeneous` 回報非零次數，並不保證能唯一估計所有參數。這是結構檢查，沒有處理量測噪音、樣本量、固定的外部輸入、可行集非空性或數值條件。結論仍須按模型獨立查證。
+
+### 單室消除與指數函數
+
+用 `nsforge derive < examples/formal/bolus.json` 重播[已知輸入質量的單室案例](../examples/formal/bolus.json)。正的 CL、V、M，時間 t ≥ 0。假設瞬時均勻混合、無背景量、無後續輸入、一階消除。從已積分的質量平衡式 M = C(t) V exp(CL t / V) 隔離濃度，並檢查 C(0) = M/V 與參考式等價。此處未用符號求解器解微分方程。外部驗證應另檢查導數、兩個不同時點的可識別性與有限精度梯度。
+
+一元 `exp(x)` 對應 `["exp", x]` 和 `Real.exp`。不接受屬性存取、任意函式或關鍵字參數。輸入依序為 clearance (L/h)、mass (mg)、time (h)、volume (L)，指數無量綱，輸出 concentration (mg/L)。單位須由呼叫端核對。`common_scale` 並未固定時間與質量，回報 unknown。不能據此推斷能否擬合 CL、V。固定合成輸入用於數學檢查，無個人給藥用途。

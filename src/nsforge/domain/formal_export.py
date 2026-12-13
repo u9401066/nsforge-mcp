@@ -37,6 +37,8 @@ def _scale_degree(tree: Tree, result_degree: int | None = None) -> int | None:
     a = _scale_degree(tree[1], result_degree)
     if a is None:
         return None
+    if op == "exp":
+        return 0 if a == 0 else None
     if op == "pow":
         return a * int(tree[2])
     b = _scale_degree(tree[2], result_degree)
@@ -104,6 +106,16 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
             and node.value.bit_length() <= 53
         ):
             return ["int", node.value]
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "exp"
+            and "exp" not in names
+            and output != "exp"
+            and len(node.args) == 1
+            and not node.keywords
+        ):
+            return ["exp", lower(node.args[0], allow_output)]
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return ["-", ["int", 0], lower(node.operand, allow_output)]
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
@@ -127,6 +139,8 @@ def _export(spec: DerivationTaskSpec, derived: str) -> dict[str, Any]:
             return names[t[1]]
         if t[0] == "result":
             return f"(value {binders})"
+        if t[0] == "exp":
+            return f"(Real.exp {lean(t[1])})"
         if t[0] == "pow":
             return f"({lean(t[1])} ^ ({t[2]} : ℕ))"
         if t[0] == "int":

@@ -79,3 +79,23 @@ def test_power_tracks_degree_and_fixed_measurements() -> None:
     assert formal_export(shifted, "ppv = hi + 1", "verified")["common_scale"] == {
         "status": "unknown"
     }
+
+
+def test_bolus_export_preserves_units_exponential_and_equation() -> None:
+    spec = json.loads((Path(__file__).parents[1] / "examples/formal/bolus.json").read_text())
+    result = derive(spec)
+    assert result["verification_status"] == "verified"
+    formal = result["formal"]
+    assert isinstance(formal, dict) and formal["status"] == "unchecked"
+    assert formal["arguments"] == ["clearance", "mass", "time", "volume"]
+    assert formal["model"]["inputs"] == spec["given"]
+    assert formal["model"]["expression"][1][2][0] == "exp"
+    assert formal["lean"].count("Real.exp") == 2
+    assert ["≠", ["input", "volume"], ["int", 0]] in formal["model"]["requires"]
+    assert formal["common_scale"] == {"status": "unknown"}
+
+
+@pytest.mark.parametrize("expr", ["exp()", "exp(hi,lo)", "exp(x=lo)", "hi.exp(lo)", "expm1(hi)"])
+def test_only_unary_real_exp_is_exported(expr: str) -> None:
+    spec = DerivationTaskSpec.from_dict(TASK)
+    assert formal_export(spec, "ppv = " + expr, "verified")["status"] == "unsupported"
