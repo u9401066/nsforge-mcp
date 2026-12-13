@@ -142,6 +142,13 @@ In this [synthetic interval](../examples/infer/evaporation-volume.json), skin lo
 
 Replace the claim with `{"terms":{"a":"1"},"op":"=","rhs":"4"}`. Both `(s,a) = (6,4)` and `(11/2,9/2)` fit, so the split is `underdetermined`. If humidification needs 7 mg and a heat and moisture exchanger (HME) actually returns 3 mg, the airway supplies 4 mg. Another 2 mg captured on expiration enters the device store. Charging that capture to the body again would give 0.012 mL, contradicting the [shared mass balance](../tests/test_evaporation_volume.py).
 
+### Does the same latent heat imply the same sodium loss?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/sweat-loss.json`.
+In this [synthetic 0.25 s window](../examples/infer/sweat-loss.json), the airway loses 4 mg, basal skin evaporation contributes 2 mg and 4 mg of sweat evaporates. The latent heat stays at 24.2 J. Up to 8 mg of sweat water `s` leaves the donor, including runoff `r = s − 4`. At 1000 mg/mL, total water loss `v` spans 0.010 to 0.014 mL. Count the salts in all secreted sweat, including any residue after evaporation.
+
+With supplied Na, K and Cl concentrations of 50, 5 and 55 mmol/L of sweat water, the claim that sodium loss exceeds 0.3 µmol is `underdetermined`. Independent total losses of 10, 12 and 14 mg imply 0.2, 0.3 and 0.4 µmol of sodium respectively. Both 9 and 15 mg contradict the model. [Exact checks](../tests/test_sweat_loss.py) cover charge balance and concentration changes before cell exchange. The model excludes skin storage, other ions and sensible heat carried by liquid water.
+
 ### Does equal plasma exchange leave the solute inventory unchanged?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/plasma-exchange.json`.
