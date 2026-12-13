@@ -174,6 +174,13 @@ A fixed single donor must supply all 12 µL. Test each assignment separately. Wi
 
 The [exact checks](../tests/test_regional_evaporation.py) reuse the [filtration budget](../examples/formal/bed-grant.json) and [cell water exchange](../examples/graph/tissue-water.jsonl). A 12 µL fall in regional water can also arise from movement into cells. Measure the region before that movement or subtract the independently known signed cell uptake.
 
+### Can total lactate removal identify first-pass routing?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/portal-lactate.json`.
+The [synthetic window](../examples/infer/portal-lactate.json) combines 3 mL of portal plasma with 1 mL of arterial plasma at a common baseline of 1 mmol/L. Up to 2 µmol of newly generated local lactate can enter through the portal branch. This amount D is already part of total production. Removing 3 µmol fixes the extraction fraction at `3/(4+D)` for these units.
+
+Routing 0 or 2 µmol gives the same total removal and different hepatic venous concentrations of ¼ and ¾ mmol/L. Measuring portal concentration distinguishes them. The [exact checks](../tests/test_portal_lactate.py) verify the nonlinear extraction step separately from linear inference, including blood loss, local production limits, zero flow and recycling of removed lactate exactly once.
+
 ### When does a Figge charge balance determine phosphate?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/figge-phosphate.json`.

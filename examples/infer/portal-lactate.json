@@ -1,0 +1,41 @@
+{
+  "constraints": {
+    "nonnegative": {
+      "terms": {
+        "portalIncrement": "1"
+      },
+      "rhs": "0",
+      "op": ">="
+    },
+    "sourceLimit": {
+      "terms": {
+        "portalIncrement": "1"
+      },
+      "rhs": "2",
+      "op": "<="
+    },
+    "outflow": {
+      "terms": {
+        "hepaticVein": "4",
+        "portalIncrement": "-1"
+      },
+      "rhs": "1",
+      "op": "="
+    },
+    "inlet": {
+      "terms": {
+        "portalConcentration": "3",
+        "portalIncrement": "-1"
+      },
+      "rhs": "3",
+      "op": "="
+    }
+  },
+  "claim": {
+    "terms": {
+      "hepaticVein": "2"
+    },
+    "rhs": "1",
+    "op": ">"
+  }
+}
