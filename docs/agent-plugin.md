@@ -174,6 +174,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | N3 [去甲腎上腺素轉運體可用率](../examples/formal/net-availability.json)，free ≥ 0、kd > 0（nmol/L） | level = kd / (kd + free)。無抑制劑時為一 | free 是游離 atomoxetine 濃度，kd 在此代入抑制常數 Ki。只描述可用轉運體比例，不能直接用這個比例扣減去甲腎上腺素存量 |
 | S3 [囊泡留存量](../examples/formal/vesicle-retention.json)，amount ≥ 0（nmol），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。固定 base = 1 時，沒有出口作用就保留原量 | extra 是動員與直接外排兩個速率各乘步長後的和。兩筆移出量都按本步更新後的同一留存量計算，分別進入胞質和突觸間隙 |
 | R4 [受體儲備](../examples/formal/receptor-reserve.json)，reserve ≥ 0、signal ∈ [0, 1]，皆無因次 | response = signal × (1 + reserve) / (1 + reserve × signal)。零儲備時回傳原訊號，訊號為一時反應為一 | signal 使用受體占據率經內在效能加權後的值。儲備大小、配體競爭及受體密度須獨立求得 |
+| V5 [蒸氣分流](../examples/formal/vapor-split.json)，0 < saturation < 1，0 ≤ target ≤ saturation，皆無因次 | split = target × (1 − saturation) / (saturation × (1 − target))。目標為零時不分流，目標等於飽和分率時全分流 | 目標為沖洗前的乾氣出口分率。假設載氣流量正且液量足夠。若目標高於飽和分率，這個分流模型無法達標 |
+| A3 [限壓閥排氣](../examples/formal/apl-spill.json)，available ≥ 0（mL STPD），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。驅動為零時不排氣 | 固定 load = 1，以導通係數乘步長再除以正順應性得到 drive。只把超過開啟閾值的乾氣量列入 available |
+| F3 [水膜留存](../examples/formal/film-retention.json)，amount ≥ 0（mL），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。固定 base = 1，排水率為零時保留所有額外液量 | 先加反應產水，再取超出基礎水膜的液量。extra 是排水率乘步長。基礎水膜不參與排水，無法模擬乾涸 |
+
+A3 與 K1、M2 共用 Lean 定義。F3 與 D2、P2、N2、S3 共用另一份。A3 和 F3 都輸出 mL，但前者記標準乾氣量，後者記液態水體積，須分開核對。此處只檢查集總模型的單步代數，沒有實機流量、濃度或濕度校準。
 
 N3 與 L3 的 Lean 定義相同，但 N3 採 nmol/L、L3 採 µmol/L，且抑制常數和解離常數的用途不同。S3 和 N2 的 Lean 定義也一致，兩者分別輸出 nmol 和 µmol。重用證明時保留各自的變數定義與模型摘要。
 

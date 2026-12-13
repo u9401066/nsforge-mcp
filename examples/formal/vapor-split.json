@@ -1,0 +1,40 @@
+{
+  "name": "vapor_split",
+  "goal": "Infer carrier split from the target dry outlet fraction before flush and a feasible saturated vapor fraction",
+  "given": {
+    "target": "1",
+    "saturation": "1"
+  },
+  "unknowns": [
+    "split"
+  ],
+  "assumptions": [
+    "target >= 0",
+    "target < 1",
+    "saturation > 0",
+    "saturation < 1",
+    "target <= saturation"
+  ],
+  "base_formulas": [
+    "split*saturation*(1-target) = target*(1-saturation)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "target*(1-saturation)/(saturation*(1-target))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "target",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

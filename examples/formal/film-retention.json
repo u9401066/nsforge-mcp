@@ -1,0 +1,39 @@
+{
+  "name": "film_retention",
+  "goal": "Retain excess wet film after incoming reaction water and implicit drainage at unit base and dimensionless drainage exposure",
+  "given": {
+    "amount": "mL",
+    "base": "1",
+    "extra": "1"
+  },
+  "unknowns": [
+    "level"
+  ],
+  "assumptions": [
+    "amount >= 0",
+    "base > 0",
+    "extra >= 0"
+  ],
+  "base_formulas": [
+    "level*(base+extra) = amount"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "amount/(base+extra)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "extra",
+        "at": "0",
+        "expected": "amount/base"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}

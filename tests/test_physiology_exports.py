@@ -287,7 +287,14 @@ def test_amount_over_total_weight_shared_lean_distinct_units() -> None:
         "0b7c6cd71fd391c4272b228f3a0baa3409d9d11cf44efea7e863032f116deab7",
         boundaries=(("extra", "0"),),
     )
-    assert dpg == phosphate == shared == vesicle
+    film = replay(
+        "film-retention",
+        "mL",
+        ["amount", "base", "extra"],
+        "5ef3bf2d452d4f8234f07ad93f30a40105fea7fd9a130cb32e96f0cd4635dacb",
+        boundaries=(("extra", "0"),),
+    )
+    assert dpg == phosphate == shared == vesicle == film
 
 
 def test_lidocaine_and_net_availability_share_fraction_with_distinct_inputs() -> None:
@@ -372,7 +379,7 @@ def test_perfused_exchange_same_equation_and_lean_distinct_units() -> None:
     assert [drug_spec["given"][key] for key in args] == ["mg", "L", "1", "L", "mg"]
 
 
-def test_saturable_pass_and_subcutaneous_release_reuse_same_equation() -> None:
+def test_metabolism_depot_and_apl_spill_reuse_same_equation() -> None:
     metabolic = replay(
         "saturable-pass",
         "mg",
@@ -387,8 +394,15 @@ def test_saturable_pass_and_subcutaneous_release_reuse_same_equation() -> None:
         "ceee09e2d3134a849b89bfb7392c4c17ec4a1e3a34ee0f2d9dcf3c5bc6d5ac0c",
         boundaries=(("drive", "0"),),
     )
-    assert metabolic == depot
-    for name, unit in [("saturable-pass", "mg"), ("subcutaneous-release", "1")]:
+    spill = replay(
+        "apl-spill",
+        "mL",
+        ["available", "drive", "load"],
+        "764b01539fd0ad9acb36a57e8ce49ddcdc81930ce7f4bb268a7a32387b4c8bd6",
+        boundaries=(("drive", "0"),),
+    )
+    assert metabolic == depot == spill
+    for name, unit in [("saturable-pass", "mg"), ("subcutaneous-release", "1"), ("apl-spill", "1")]:
         given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
         assert given["load"] == given["drive"] == unit
 
@@ -401,3 +415,19 @@ def test_phase_transfer_zero_reverse_exposure() -> None:
         "b556ce72923542619d19db17381980dafc3fdcb6343498cd383b2f6ad7b6067a",
         boundaries=(("reverse", "0"),),
     )
+
+
+def test_vapor_split_when_target_is_zero_or_matches_saturation() -> None:
+    replay(
+        "vapor-split",
+        "1",
+        ["saturation", "target"],
+        "0c272ca05022dcfcd758fea76d28ddecc7c5cf129ada39c8f163514eebf3178b",
+        boundaries=(("target", "0"),),
+    )
+    # Keep the published input intact while also checking the upper feasible target.
+    task = json.loads((EXAMPLES / "vapor-split.json").read_text())
+    task["acceptance"].append(
+        {"kind": "boundary", "params": {"variable": "target", "at": "saturation", "expected": "1"}}
+    )
+    assert derive(task)["verification_status"] == "verified"
