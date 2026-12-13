@@ -303,6 +303,15 @@ All pairwise margins together leave four degrees of freedom. Fixing o1m, o1f and
 
 The [exact checks](../tests/test_gaba_states_inference.py) show that t = 1/2 preserves positive fractions and open probability 1/2 while violating GABA binding, modulator binding and conformation ratios. They also replay the [two-weight gate](../examples/formal/gaba-gate.json) with unequal affinities and zero free ligand limits. The 33 cross products test conditional equilibrium only, without estimating rates or receptor abundance.
 
+### Does zero net binding rule out a release and rebinding cycle?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/sodium-cycle.json`.
+In this [synthetic channel step](../examples/infer/sodium-cycle.json), resting and high-affinity states each start with 1/4 µmol free sites and 1/4 µmol bound sites. Both gating targets are 1/2. The step and relaxation time are each 1/4 s. Opposite [gate transfers](../examples/formal/phase-transfer.json) of 1/16 µmol cancel on each chain. These directional amounts describe one discrete step.
+
+With unknown rates, both states can release and rebind the same amount t. The imposed range 1/16 ≤ t ≤ 1/8 µmol leaves total release > 3/16 µmol underdetermined, with equality at t = 3/32. The [exact checks](../tests/test_sodium_cycle_inference.py) use the [saturable fraction](../examples/formal/saturable-pass.json) with dimensionless loads and count the shared drug supply once.
+
+At equal affinities, charged fraction 1/2 and volume 1/100 L, start with 1 µmol free drug. Repeat on an independently prepared sample with the same initial site amounts and rates, changing only the initial free drug to zero. Released drug remains available. Per-state net binding in µmol is then −t/(1 + 2t + 8t²), using numerical amounts in µmol. This falls strictly from −2/37 to −1/11 on the stated interval, so the second measurement distinguishes the candidates under these assumptions.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
