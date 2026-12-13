@@ -156,6 +156,13 @@ The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH 
 
 The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
 
+### Do total phosphate and its charge verify all three dissociations?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/phosphate.json`.
+The [synthetic sample](../examples/infer/phosphate.json) contains H₃PO₄, H₂PO₄⁻, HPO₄²⁻ and PO₄³⁻ in that order. Their concentrations `x0…x3` total 3.89185435188 mmol/L. The absolute negative charge `x1 + 2x2 + 3x3` is 6.56373305564 mEq/L. This differs from the [charge change relative to a reference](../examples/formal/phosphate-charge.json). Fix free hydrogen at 100 nmol/L and the three apparent dissociation constants at 12200000, 219 and 0.00166 nmol/L.
+
+The middle equality `219x1 = 100x2` is underdetermined. Adding `0.00001 × (1, −1, −1, 1)` mmol/L to the equilibrium vector preserves both totals while violating all three equalities. [Exact checks](../tests/test_phosphate_inference.py) show how two distinct species measurements complete the balances. If all three equilibria are assumed, total phosphate alone fixes the four species at these constants and hydrogen level. This exercise excludes binding and activity corrections.
+
 ### Can blood volume and hemoglobin loss identify the exit?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/blood-partition.json`.
