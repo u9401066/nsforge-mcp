@@ -224,6 +224,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | C11 [微血管鈣鎂轉移](../examples/formal/divalent-transfer.json)，單一金屬總量 X、蛋白結合量 B 均為 mmol，0 ≤ B ≤ X。小分子、蛋白路徑實際抽取分率 i、p ∈ [0,1] | 轉移量 J = i × (X − B) + p × B。游離與檸檬酸鹽配對部分同走小分子路徑。若 i = p，轉移量為 i × X | 每個方向各用其供體。當 i、p 均不超過區域份額 g 時，J ≤ g × X。共用供體的各路徑須一起核對預算，淋巴與回吸不能各自取用全量 |
 | M6 [血基質非氧結合權重](../examples/formal/heme-weight.json)，COHb、MetHb 占全部血基質位點的分率 c、m ≥ 0 且 c + m ≤ 1。可用位點的氧飽和度 S 及異常位點端點權重 u、v 均在 [0,1] | 令 r = 1 − c − m，插值權重 Y = rS + cu + mv。固定 c、m、u、v 時，Y 隨 S 的變化量為 r × ΔS。全阻斷時 Y 與 S 無關 | Y 只用於氨基甲酸及質子結合插值。給定總位點量 N，結合氧占用 NrS 個位點，若用 NY 會多計 N(cu + mv)。溶解氧另計一次 |
 | M7 [氧化還原後的 MetHb 總占比](../examples/formal/heme-redox-share.json)，同一血池輸運後總 Hb 當量 H > 0，COHb、MetHb 占總量分率 c、m ≥ 0 且 c + m ≤ 1。步長 t（秒）、氧化率 a、還原率 b（每秒）皆非負 | 固定 H 與 COHb，m′ = (m + ta × (1 − c)) / (1 + t × (a + b))。c < 1 時以 m / (1 − c) 作 M1 的 prior，將結果乘以 1 − c 即得 m′ | c = 1 時跳過 M1，m 和 m′ 都為零。M6 直接使用 c 與 m′。各血池分別更新，速率須另行提供 |
+| M8 [單一檢體的 CO 競爭結合](../examples/formal/heme-competition.json)，總 CO 濃度 T、扣除 MetHb 後的位點濃度 A 均為非負 mmol/L 全血，g ≥ 0（L/mmol） | 結合 CO 濃度 x = 2gTA / (1 + g(T + A) + D)。呼叫端須核對無因次正根 D = √(1 + 2g(T + A) + g²(T − A)²) | 固定 CO 總量及氧張力 PO₂ > 0。未結合 CO 的容量 κ > 0 包含溶解與定容氣室兩部分。條件氧合程度 S ∈ [0,1] 與親和比 M ≥ 0 外給，g = MS / (κ PO₂)。此式不處理零氧張力 |
+
+M8 的匯出前提只限制 discroot ≥ 1，等價驗收並未證明輸入為正確的 D。[合成反例](../tests/test_physiology_exports.py)取 T = A = 1、g = 1。若傳入 1，雖然輸出 x = 1/2 仍在庫存範圍內，卻不滿足 x = g(T − x)(A − x)。測例另以正根對照 C6 的變數代換，分開核對氣室、溶解與結合 CO，並以 M6 的兩個異常位點權重都設為零核對氧合占用量。這個平衡模型固定 pH、二氧化碳張力與溫度，未涵蓋肺部交換或人體動力學。
 
 M7 的[合成選測](../tests/test_physiology_exports.py)分別核對氧化與還原量的供體上限，再將更新後的位點量與 M6 的插值權重對照。例如 COHb 占一半、MetHb 占四分之一，氧化與還原率均為每秒 1，步長 2 秒。M1 在非 COHb 中得到 1/2，M7 在全部 Hb 中得到 1/4。若誤用全部 Hb 的 1/4 作 M1 初值並直接採用輸出，會得到 9/20。若對 M7 結果重複乘以非 COHb 比例，則會低估為 1/8。
 

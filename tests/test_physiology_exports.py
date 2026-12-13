@@ -1505,3 +1505,64 @@ def test_redox_handoff_preserves_total_heme_and_excludes_carboxy_sites() -> None
     correct = engine.substitute(total_step, {**rates, "carboxy": c, "met": m}).sympy_expr
     wrong_pool = engine.substitute(relative_step, {**rates, "prior": m}).sympy_expr
     assert (1 - c) * correct == Rational(1, 8) < correct == m < wrong_pool == Rational(9, 20)
+
+
+def test_heme_competition_requires_the_actual_root_and_keeps_co_separate() -> None:
+    replay(
+        "heme-competition",
+        "mmol/L",
+        ["discroot", "g", "sites", "total"],
+        "1c52291d9e32939b096f26b9a60099c51d468f23f3ea00d9c9b806615f687aa7",
+        boundaries=(("g", "0"),),
+    )
+    engine = SymPyEngine()
+    binding = derived_rhs(engine, "heme-competition")
+    exchange = derived_rhs(engine, "anion-exchange")
+    heme = derived_rhs(engine, "heme-weight")
+    for total, sites, g in [(0, 2, 1), (2, 0, 1), (2, 2, 0), (1, 1, 1), (1, 3, 2), (3, 1, 2)]:
+        root = sqrt(1 + 2 * g * (total + sites) + g**2 * (total - sites) ** 2)
+        inputs = {"sites": sites, "total": total, "g": g, "discroot": root}
+        bound = simplify(engine.substitute(binding, inputs).sympy_expr)
+        assert 0 <= bound <= min(total, sites)
+        assert simplify(bound - g * (total - bound) * (sites - bound)) == 0
+        if total and sites:
+            assert simplify(bound / ((total - bound) * (sites - bound))) == g
+
+        # Reuse the C6 root under a change of variables, with its own discriminant.
+        a = Rational(1, 2 * (1 + g * sites))
+        cell = (1 - a) * total
+        delta = 1 + 4 * g * (cell + sites) + 4 * g**2 * ((cell - sites) ** 2 + 4 * a * cell * sites)
+        mapped = {
+            "a": a,
+            "b": 1,
+            "plasma": 0,
+            "cell": cell,
+            "outside": sites,
+            "inside": 0,
+            "g": 2 * g,
+            "discroot": sqrt(delta),
+        }
+        assert simplify(engine.substitute(exchange, mapped).sympy_expr - bound) == 0
+
+        # Synthetic dissolved and gas-space capacities and a fixed MetHb pool.
+        dissolved, headspace = 1, 2
+        pressure = (total - bound) / (dissolved + headspace)
+        assert simplify(dissolved * pressure + headspace * pressure + bound) == total
+        met, saturation = 1, Rational(2, 3)
+        count = sites + met
+        occupancy = {
+            "carboxy": bound / count,
+            "met": Rational(met, count),
+            "saturation": saturation,
+            "carbweight": 0,
+            "metweight": 0,
+        }
+        oxy = engine.substitute(heme, occupancy).sympy_expr * count
+        deoxy = (sites - bound) * (1 - saturation)
+        assert simplify(oxy + deoxy + bound + met) == count
+
+    # An admissible scalar and even a bounded output can fail mass action.
+    wrong = {"sites": 1, "total": 1, "g": 1, "discroot": 1}
+    candidate = engine.substitute(binding, wrong).sympy_expr
+    assert candidate == Rational(1, 2)
+    assert candidate != (1 - candidate) ** 2
