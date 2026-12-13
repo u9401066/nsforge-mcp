@@ -4,6 +4,8 @@
 
 # NSForge
 
+[引用方式 · Cite this software](CITING.md) · [BibTeX](CITATION.bib)
+
 [Agent contract](agent-contract.json)
 
 **Turn *concepts* into verifiable, traceable *formulas*.**

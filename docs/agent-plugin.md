@@ -111,3 +111,16 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 用 `nsforge derive < examples/formal/bolus.json` 重播[已知輸入質量的單室案例](../examples/formal/bolus.json)。正的 CL、V、M，時間 t ≥ 0。假設瞬時均勻混合、無背景量、無後續輸入、一階消除。從已積分的質量平衡式 M = C(t) V exp(CL t / V) 隔離濃度，並檢查 C(0) = M/V 與參考式等價。此處未用符號求解器解微分方程。外部驗證應另檢查導數、兩個不同時點的可識別性與有限精度梯度。
 
 一元 `exp(x)` 對應 `["exp", x]` 和 `Real.exp`。不接受屬性存取、任意函式或關鍵字參數。輸入依序為 clearance (L/h)、mass (mg)、time (h)、volume (L)，指數無量綱，輸出 concentration (mg/L)。單位須由呼叫端核對。`common_scale` 並未固定時間與質量，回報 unknown。不能據此推斷能否擬合 CL、V。固定合成輸入用於數學檢查，無個人給藥用途。
+
+### Ordered biexponential decay
+
+Run `nsforge derive < examples/formal/biexponential.json`. The input isolates the
+slow amplitude. The solver recovers concentration and checks the initial sum and
+the [SSbiexp curve](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/SSbiexp.html)
+with α = exp(lrc1) > β = exp(lrc2) > 0, positive amplitudes in mg/L and hours.
+The order removes label swapping. Equal rates collapse to one exponential, so
+two amplitudes cannot then be recovered separately. This is a macro curve.
+It does not derive tissue transfer equations or identify a dose.
+See [Kwan et al. (1976)](https://doi.org/10.1007/BF01063617) for the study
+behind the R Indometh example. Carry the model hash, units, argument order and
+predicates together. The Lean export remains unchecked until independently compiled.

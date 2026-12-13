@@ -4,6 +4,8 @@
 
 # NSForge
 
+[引用方式 · Cite this software](CITING.md) · [BibTeX](CITATION.bib)
+
 [Agent 交接契約](agent-contract.json)
 
 **把「概念」鍛造成可驗證、可溯源的「公式」。**

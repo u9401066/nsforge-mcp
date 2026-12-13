@@ -99,3 +99,19 @@ def test_bolus_export_preserves_units_exponential_and_equation() -> None:
 def test_only_unary_real_exp_is_exported(expr: str) -> None:
     spec = DerivationTaskSpec.from_dict(TASK)
     assert formal_export(spec, "ppv = " + expr, "verified")["status"] == "unsupported"
+
+
+def test_biexponential_preserves_ordered_modes_and_time_domain() -> None:
+    spec = json.loads(
+        (Path(__file__).parents[1] / "examples/formal/biexponential.json").read_text()
+    )
+    result = derive(spec)
+    assert result["verification_status"] == "verified"
+    formal = result["formal"]
+    assert isinstance(formal, dict) and formal["status"] == "unchecked"
+    assert formal["arguments"] == ["alpha", "beta", "fast", "slow", "time"]
+    assert formal["model"]["inputs"] == spec["given"]
+    assert formal["model"]["requires"][0] == [">", ["input", "alpha"], ["input", "beta"]]
+    assert formal["model"]["requires"][-1] == ["≥", ["input", "time"], ["int", 0]]
+    assert formal["lean"].count("Real.exp") == 4
+    assert formal["common_scale"] == {"status": "unknown"}

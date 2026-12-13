@@ -75,3 +75,8 @@ Success = the amount the AI computes by hand approaches zero.
 - 保留未知、矛盾與不可識別的差異。既有量表、病例歸因、長時間耦合模擬和 Lean 清冊由各自專案維護。
 - 選配後端要測試有安裝和缺少套件兩種路徑。更新鎖檔時核對 SDK、協定與工具雜湊，再跑全部 14 項檢查。
 - 提議新證明前，先用 [proof-search](docs/agent-plugin.md#search-for-prior-proofs) 查清冊名稱與上游結論。記錄來源版本、型別、假設、映射及剩餘缺口。優先引用可重用的定理。查無結果、來源缺漏或映射未決時，保留未驗證狀態，不自動展開證明。
+
+## 引用與來源
+
+- 名稱、作者、授權或套件版本改動時同步 CITATION.cff、CITATION.bib 和 CITING.md。引用時記錄實際使用的完整 Git SHA。DOI、ORCID 只填已確認的識別碼。
+- 新增研究結果要分別記錄軟體、文獻或資料、數學前提與驗證範圍。保留第三方授權，不公開病例、受限資料或私人相依清單。
