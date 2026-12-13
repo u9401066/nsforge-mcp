@@ -26,6 +26,20 @@ uv run --locked nsforge design < examples/design/foot.json
 
 在這份候選清單內，唯一最小方案同時需要時鐘同步量測 `sync` 與裝置校正量測 `calibration`。把合成讀值代入回傳係數，得到 `vascular = foot − sync − calibration = 18 − 4 − 3 = 11 ms`。對調通道後，結果為 −11 ms。若時鐘已校正，就不能再扣一次偏移差。若能直接獨立量到兩種偏移的總和，只需新增一項量測，見[重播案例](../tests/test_foot_design.py)。工具不檢查兩處是否同搏，也不提供裝置校正資料。
 
+## 同一搏的 QT 能決定 JT 或前向射血量嗎？
+
+兩個合成案例都假設 Q、J、T 三個標記來自同一搏、同一時鐘，按先後排序。以秒記錄時刻，則 `QRS = 1000(J − Q)`、`JT = 1000(T − J)`，兩者相加得到 QT（ms）。前向射血量 `ejected`（mL）另由該搏完整機械窗量得。模型沒有把心電間期換算成血量的方程。
+
+```sh
+uv run --locked nsforge design < examples/design/beat-jt.json
+uv run --locked nsforge design < examples/design/beat-forward.json
+```
+
+- [求 JT](../examples/design/beat-jt.json) 時，QT 同為 340 ms，QRS 與 JT 仍可能分別為 100、240 ms 或 140、200 ms。即使射血量同為 50 mL，仍須補量 `qrsWidth` 才能用 `JT = QT − QRS` 還原目標。
+- [求前向射血量](../examples/design/beat-forward.json) 時，已知 QT、QRS，再量 JT 只會重複已有資訊。[重播案例](../tests/test_beat_design.py)固定三個時刻，兩個完整的 ¼ 秒機械窗可分別量到 0 和 50 mL。候選中只有 `forwardVolume` 能分辨兩者。
+
+共同平移三個標記不改變間期，單獨偏移 J 卻能保持 QT 而改變 JT。工具不檢查事件配對。未觀測或尚未結束的機械窗不可填零，也不能直接用兩次 R 峰之間的總量代替指定搏次的輸出。
+
 ## 總肺血量變化能辨識通過肺血管床的血量嗎？
 
 [肺循環合成案例](../examples/design/bed.json)只考慮同一時段內的兩個血液分庫，假設沒有其他支路。所有量均為 mL。`right`、`bed`、`left` 分別為右室射出量、通過肺血管床的血量及左室射出量。肺動脈庫變化量 `pa = right − bed`，肺靜脈庫變化量 `pv = bed − left`。
