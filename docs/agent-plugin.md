@@ -255,6 +255,13 @@ In this [synthetic sample](../examples/infer/protein.json), each ligand totals 6
 
 The [exact checks](../tests/test_protein_inference.py) show that bounding both absolute residuals by 1/8 gives the sharp interval `191/48 ≤ pa ≤ 193/48` µmol/L. Checking A alone allows a deviation of 1/24 µmol/L from 4. The tighter B bound transfers to A because `pa + pb = 6`. These synthetic bounds apply only at the specified free-site concentration.
 
+### Do two acetylcholine inventories identify the dominant exit?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/cleft.json`.
+In this [synthetic pulse](../examples/infer/cleft.json), the releasable pool falls from 64 to 60 pmol without refill. The cleft starts empty and ends with 2 pmol. Release transfers 4 pmol between pools, so hydrolysis H and escape E together remove 2 pmol. Clearing only the empty cleft before release cannot explain this loss.
+
+The [exact checks](../tests/test_cleft_inference.py) find that `H > E` is underdetermined. Measuring H as 0 or 1 pmol refutes it, 2 supports it and 3 contradicts the inventories. Without the refill measurement, even release is undetermined. Separately assume constant post-pulse exit rates ln(2) and 3 ln(2) per second. Over ¼ second they remove ½ and 1½ pmol respectively. Swapping the rates preserves the cleft trajectory and reverses the dominant exit. These rates are synthetic. The linear solver checks only the balance equations and supplied ratios.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
