@@ -1,0 +1,39 @@
+{
+  "name": "shared_plasma",
+  "goal": "Resolve one shared aqueous plasma inventory after simultaneous exchange with two local depots using a unit base and summed reverse weights",
+  "given": {
+    "amount": "umol",
+    "base": "1",
+    "extra": "1"
+  },
+  "unknowns": [
+    "level"
+  ],
+  "assumptions": [
+    "amount >= 0",
+    "base > 0",
+    "extra >= 0"
+  ],
+  "base_formulas": [
+    "level*(base+extra) = amount"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "amount/(base+extra)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "extra",
+        "at": "0",
+        "expected": "amount/base"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol"
+  }
+}

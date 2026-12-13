@@ -1,0 +1,41 @@
+{
+  "name": "phase_transfer",
+  "goal": "Resolve signed lidocaine transfer between two finite phases at fixed forward and reverse exposure",
+  "given": {
+    "donor": "umol",
+    "receiver": "umol",
+    "forward": "1",
+    "reverse": "1"
+  },
+  "unknowns": [
+    "transfer"
+  ],
+  "assumptions": [
+    "donor >= 0",
+    "receiver >= 0",
+    "forward >= 0",
+    "reverse >= 0"
+  ],
+  "base_formulas": [
+    "transfer=forward*(donor-transfer)-reverse*(receiver+transfer)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(forward*donor-reverse*receiver)/(1+forward+reverse)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "reverse",
+        "at": "0",
+        "expected": "forward*donor/(1+forward)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "umol"
+  }
+}

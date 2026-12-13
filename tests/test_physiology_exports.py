@@ -258,7 +258,7 @@ def test_storage_retention_specializes_general_update_to_one_way_loss() -> None:
     assert engine.equals(retained, engine.parse("1/(1+dt*recovery)", context), context)
 
 
-def test_recipient_dpg_and_plasma_phosphate_share_lean_but_not_units() -> None:
+def test_dpg_phosphate_and_shared_plasma_share_lean_but_not_units() -> None:
     dpg = replay(
         "recipient-dpg",
         "umol/g",
@@ -273,7 +273,14 @@ def test_recipient_dpg_and_plasma_phosphate_share_lean_but_not_units() -> None:
         "391d5148ccb729014f46e899f81dc147636869ae92e25e3c26faa45b44567cd9",
         boundaries=(("outflow", "0"),),
     )
-    assert dpg == phosphate
+    shared = replay(
+        "shared-plasma",
+        "umol",
+        ["amount", "base", "extra"],
+        "502a94b525d35538846a8a1af52e3f0518f9712836c30f24e97c09caa0e28055",
+        boundaries=(("extra", "0"),),
+    )
+    assert dpg == phosphate == shared
 
 
 def test_unbound_lidocaine_positive_dissociation_constant() -> None:
@@ -337,11 +344,32 @@ def test_perfused_exchange_same_equation_and_lean_distinct_units() -> None:
     assert [drug_spec["given"][key] for key in args] == ["mg", "L", "1", "L", "mg"]
 
 
-def test_saturable_pass_no_drive() -> None:
-    replay(
+def test_saturable_pass_and_subcutaneous_release_reuse_same_equation() -> None:
+    metabolic = replay(
         "saturable-pass",
         "mg",
         ["available", "drive", "load"],
         "b021620452c6e8ffe40ff2397b848e43f350c2da8f64b8afce348721e22aacba",
         boundaries=(("drive", "0"),),
+    )
+    depot = replay(
+        "subcutaneous-release",
+        "mg",
+        ["available", "drive", "load"],
+        "ceee09e2d3134a849b89bfb7392c4c17ec4a1e3a34ee0f2d9dcf3c5bc6d5ac0c",
+        boundaries=(("drive", "0"),),
+    )
+    assert metabolic == depot
+    for name, unit in [("saturable-pass", "mg"), ("subcutaneous-release", "1")]:
+        given = json.loads((EXAMPLES / f"{name}.json").read_text())["given"]
+        assert given["load"] == given["drive"] == unit
+
+
+def test_phase_transfer_zero_reverse_exposure() -> None:
+    replay(
+        "phase-transfer",
+        "umol",
+        ["donor", "forward", "receiver", "reverse"],
+        "b556ce72923542619d19db17381980dafc3fdcb6343498cd383b2f6ad7b6067a",
+        boundaries=(("reverse", "0"),),
     )

@@ -168,6 +168,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | G2 [器官氣體交換](../examples/formal/organ-gas.json)，blood、tissue 為非負標準乾氣量（mL STPD），capacity > 0、parcel ≥ 0（mL），contact ∈ [0, 1] | uptake 是血液交給組織的有號氣量。零接觸時無交換 | 設 contact = 1 使用完全接觸的特例。血量和組織等效血量雖同為 mL，不能與標準乾氣量相加 |
 | P3 [肺區首過交換](../examples/formal/regional-pass.json)，blood、tissue 為非負母藥量（mg），capacity > 0、parcel ≥ 0（L），contact ∈ [0, 1] | uptake 為有號母藥轉移量（mg）。零接觸時無交換 | 採用 PS / (PS + Q) 時，通透性與表面積乘積 PS、流量 Q 須同單位且合計為正。負值代表組織釋回母藥，沒有發生代謝 |
 | M2 [單次通過的飽和代謝](../examples/formal/saturable-pass.json)，available ≥ 0、drive ≥ 0、load > 0，皆為 mg | metabolized = available × drive / (load + drive)。零驅動時無代謝 | 單步內固定飽和分母。需另驗代謝產物與未歸屬部分的母藥當量、參數及步長敏感性 |
+| K1 [皮下釋出](../examples/formal/subcutaneous-release.json)，available ≥ 0（mg），drive ≥ 0、load > 0（無因次） | released = available × drive / (load + drive)。零驅動時不釋出 | 皮下儲庫應用固定 load = 1，drive 為通透性接觸量。釋出後進入全身的比例需另給。未估計局部吸收參數 |
+| N2 [共用血漿](../examples/formal/shared-plasma.json)，amount ≥ 0（µmol），base > 0、extra ≥ 0（無因次） | level = amount / (base + extra)。反向權重為零時得到 amount / base | 聯立兩段交換時固定 base = 1。level 為一次更新後的血漿存量（µmol）。兩段都使用這個值回算，避免各自動用全部血漿 |
+| L4 [兩相轉移](../examples/formal/phase-transfer.json)，donor、receiver 皆非負（µmol），forward、reverse 為非負無因次接觸量 | transfer = (forward × donor − reverse × receiver) / (1 + forward + reverse)。逆向係數為零時只剩單向釋出 | 正值由供體移至受體，負值反向。油相不存在時直接停用交換，避免除以零。N2 相鄰段間的直接交換也可套用此式 |
+
+K1 和 M2 共用同一 Lean 定義。M2 的 load 和 drive 都以 mg 計，K1 則已正規化。N2 和 D2 也共用 Lean 定義，但 N2 的分母是權重，D2 的分母是 Hb 質量。K1 與 N2 的原始式均允許任意正分母基值，呼叫端需明示上述特例。L4 的隱式更新同時考慮兩側轉移後的存量，兩側須使用同一筆有號轉移量。
 
 G2 與 P3 共用 `uptake = contact × (blood × capacity − tissue × parcel) / (capacity + contact × parcel)`。從通過的血液扣除 uptake，向組織加入同一量。沒有血液通過時須同時令 parcel 和 blood 為零。兩題的實數式及 Lean 定義逐字相同，模型的輸入單位不同。交接時分別保留 `input_digest` 與 `formal.model_sha256`。
 

@@ -1,0 +1,39 @@
+{
+  "name": "subcutaneous_release",
+  "goal": "Compute released ketamine base from a depot at normalized load one and dimensionless unbound neutral permeability exposure",
+  "given": {
+    "available": "mg",
+    "load": "1",
+    "drive": "1"
+  },
+  "unknowns": [
+    "released"
+  ],
+  "assumptions": [
+    "available >= 0",
+    "load > 0",
+    "drive >= 0"
+  ],
+  "base_formulas": [
+    "load*released = drive*(available-released)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "available*drive/(load+drive)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "drive",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mg"
+  }
+}
