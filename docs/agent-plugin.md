@@ -215,6 +215,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | C8 [Van Slyke 鹼剩餘](../examples/formal/base-excess.json)，37 °C 血漿碳酸氫根 bicarb ≥ 0，0 ≤ hb ≤ cell，cell > 0（mmol/L），0 < ratio ≤ 1，fraction ∈ [0,1] | 令 h = fraction × hb，F = 1 − (1 − ratio) × h / cell。excess = F × (bicarb − reference + (beta + slope × h) × (ph − phref))。參考點歸零 | hb 採全血總 Hb 的鐵位點濃度，cell 採紅血球內相同基準。須另驗採樣溫度與檢體來源。只輸出報告量，不回寫血液存量 |
 | P6 [無機磷酸鹽電荷差](../examples/formal/phosphate-charge.json)，baseline、current 皆非負（mmol/L），h、kone、kthree、ktwo 皆正（nmol/L） | extra = z × (current − baseline)，單位為 mmol 負電荷當量/L。總濃度相等時歸零，濃度降低時為負 | 兩側共用同一候選氫離子濃度 h，避免重複計入基準緩衝。P2 的混合濃度可作 current。此式不求 pH，也未驗證活度、溫度校正或結合 |
 | R6 [腎濾過供應上限](../examples/formal/renal-capacity.json)，blood ≥ 0（mL），density > 0（g/mL），0 ≤ hb ≤ blood × density（g），limit、share ∈ [0,1] | capacity = limit × share × (blood − hb / density)。全為紅血球或無血流時上限為零 | 以同一步實際通過的全血量及其中全部 Hb 質量計算。density 是換算至 g/mL 的 MCHC。腎份額及濾過上限分率須獨立提供，未推得個人的腎調節能力 |
+| R7 [尿鉀與共同氯量](../examples/formal/urinary-potassium.json)，bicarbonate、chloride、free、paired、potassium 均為同一步實際排出量（mmol），皆非負且 potassium ≤ chloride | sodium = chloride − potassium + bicarbonate + 3 × free + paired。鉀量等於氯量時，碳酸氫根與檸檬酸鹽仍可能帶走鈉 | free 是未配對的三價檸檬酸根，paired 是一比一配鈣後的單價陰離子量。按固定價態記帳。鈉鉀交換共用原有氯量，不重複扣氯 |
+
+R7 的[合成選測](../tests/test_physiology_exports.py) 先區分未回收的 KCl 和 NaCl。遠端交換取請求量、剩餘 NaCl、未濾過血漿能提供的鉀和扣除已排鉀後的可用鉀庫四者中的最小值。每增加 1 mmol 鉀便減少 1 mmol 鈉。這些供體限制需由外部提供，匯出式只依已接受的排出量核對離子收支，未模擬轉運蛋白或腎臟調節。
 
 R6 的 [合成選測](../tests/test_physiology_exports.py) 先將濾過需求和供應上限統一為單步 mL，借用 O2 的最小值恆等式，另取 mismatch 為兩者差的絕對值。所得實際濾過量再送入 R1 水量回收式。此處只重用 O2 的代數，未使用氧流率或假設固定的正常濾過分率。
 

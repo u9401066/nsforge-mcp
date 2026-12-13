@@ -1,0 +1,44 @@
+{
+  "name": "urinary_potassium",
+  "goal": "Find sodium excretion after distal potassium replaces sodium in a shared chloride pool, including paired bicarbonate and two citrate routes. All inputs are actual amounts excreted in the same interval.",
+  "given": {
+    "chloride": "mmol",
+    "potassium": "mmol",
+    "bicarbonate": "mmol",
+    "free": "mmol",
+    "paired": "mmol"
+  },
+  "unknowns": [
+    "sodium"
+  ],
+  "assumptions": [
+    "chloride >= 0",
+    "potassium >= 0",
+    "potassium <= chloride",
+    "bicarbonate >= 0",
+    "free >= 0",
+    "paired >= 0"
+  ],
+  "base_formulas": [
+    "sodium + potassium + 2*paired = chloride + bicarbonate + 3*(free+paired)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "chloride-potassium+bicarbonate+3*free+paired"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "potassium",
+        "at": "chloride",
+        "expected": "bicarbonate+3*free+paired"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol"
+  }
+}

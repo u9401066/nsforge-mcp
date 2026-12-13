@@ -1063,3 +1063,35 @@ def test_renal_filtration_follows_paired_blood_and_hemoglobin_delivery() -> None
                 urine = engine.substitute(excretion, {"filtered": filtered, "fraction": fraction})
                 assert 0 <= urine.sympy_expr <= filtered <= renal_plasma
                 assert urine.sympy_expr + fraction * filtered == filtered
+
+
+def test_distal_potassium_replaces_sodium_without_another_chloride_draw() -> None:
+    replay(
+        "urinary-potassium",
+        "mmol",
+        ["bicarbonate", "chloride", "free", "paired", "potassium"],
+        "affcf0f66e8a9fa0b41d2c5fc7f838638bb5434587cbde62e5305780a46eeec1",
+        boundaries=(("potassium", "chloride"),),
+    )
+    engine = SymPyEngine()
+    sodium = derived_rhs(engine, "urinary-potassium")
+    # Synthetic amounts after reabsorption. Each exchanged mmol replaces a cation.
+    for kcl, nacl in [(0, 0), (2, 0), (2, 3)]:
+        chloride = kcl + nacl
+        for request, supply, stock_left in [(0, 5, 5), (5, 0, 5), (5, 2, 1), (5, 5, 5)]:
+            exchange = min(request, nacl, supply, stock_left)
+            potassium = kcl + exchange
+            for bicarbonate, free, paired in [(0, 0, 0), (1, 2, 3)]:
+                inputs = {
+                    "chloride": chloride,
+                    "potassium": potassium,
+                    "bicarbonate": bicarbonate,
+                    "free": free,
+                    "paired": paired,
+                }
+                amount = engine.substitute(sodium, inputs).sympy_expr
+                assert amount == nacl - exchange + bicarbonate + 3 * free + paired
+                assert amount >= 0
+                assert amount + potassium + 2 * paired == chloride + bicarbonate + 3 * (
+                    free + paired
+                )
