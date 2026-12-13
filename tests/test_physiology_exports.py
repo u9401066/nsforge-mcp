@@ -677,3 +677,41 @@ def test_bed_glucose_availability_with_no_plasma_transit() -> None:
         "edef7a4aa99157077f0bd171ffc758d68d1a5d6f08dbea8dcc3d51e2a3fab587",
         boundaries=(("plasma", "0"),),
     )
+
+
+def test_nonmuscle_demand_vanishes_at_full_muscle_share() -> None:
+    replay(
+        "muscle-share",
+        "1",
+        ["muscle", "others", "weight"],
+        "31ae02c25baf99a545a9ea85a1b5416c5e373d0b54fb79e46ad49cf60f28795f",
+        boundaries=(("muscle", "1"),),
+    )
+
+
+def test_signed_atp_storage_change() -> None:
+    replay(
+        "atp-recovery",
+        "mmol",
+        ["glycolytic", "hydrolysis", "oxidative"],
+        "ddd608c30bd9eaa5b06a57a289920d0597528a19f25f54b5cea84aa7e5fb998c",
+        boundaries=(("hydrolysis", "0"),),
+    )
+
+
+def test_unserved_recovery_is_not_new_oxygen_debt() -> None:
+    replay(
+        "bed-recovery",
+        "mL",
+        ["deferred", "request", "uptake"],
+        "0771047465a754b1431c10ca1674be46f9e0e016421ffd7db3599c52d476019d",
+        boundaries=(("deferred", "0"),),
+    )
+    task = json.loads((EXAMPLES / "bed-recovery.json").read_text())
+    task["acceptance"].append(
+        {
+            "kind": "boundary",
+            "params": {"variable": "deferred", "at": "request-uptake", "expected": "0"},
+        }
+    )
+    assert derive(task)["verification_status"] == "verified"

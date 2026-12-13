@@ -199,6 +199,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | O2 [局部氧攝取](../examples/formal/bed-uptake.json)，需求 demand、可提取供應 capacity 皆非負，0 ≤ mismatch ≤ demand + capacity，均為 mL STPD/s | uptake = (demand + capacity − mismatch) / 2。差距為零時回傳兩者平均 | **外加條件為 `mismatch = abs(demand - capacity)`**。呼叫端必須核對才能把結果解讀成兩者最小值。匯出的範圍條件無法保證這項關係 |
 | O3 [合併高估量](../examples/formal/pooling-bias.json)，0 ≤ local ≤ pooled（mL STPD/s） | bias = pooled − local。兩者相等時偏差為零 | local 為同一積分級所有獨立區域各自攝取量的合計，pooled 為總需求與總可提取供應的較小者。不可用時間平均值或氧債替代 |
 | G4 [區域可提取葡萄糖](../examples/formal/bed-glycolysis.json)，concentration ≥ 0（mmol/L），extraction ∈ [0, 1]，plasma ≥ 0（L） | available = concentration × extraction × plasma（mmol）。無血漿通過時為零 | plasma 為該次過床的血漿體積。結果只給可用上限，實際消耗還要核對共用來源與局部需求，不能由此估算胞內存量 |
+| M4 [肌肉需求分配](../examples/formal/muscle-share.json)，muscle ∈ [0, 1]，0 ≤ weight ≤ others，others > 0，均無因次 | 非肌肉區域的 fraction = (1 − muscle) × weight / others。肌肉份額為一時，其他區域皆為零 | 呼叫端須以所有非肌肉區域的權重總和作為共同的 others，才能保證各區與肌肉份額合計為一。需求份額不代表實測灌流 |
+| M5 [ATP 淨儲存變化](../examples/formal/atp-recovery.json)，glycolytic、hydrolysis、oxidative 皆非負（mmol ATP） | stored = oxidative + glycolytic − hydrolysis。零水解時為兩路再生量之和，水解超過再生量時為負 | 僅計已實際交付的單步轉移。要限制回補不得超過原缺額，需另驗兩路再生總量不超過當步水解加原缺額。未從此式推估轉化效率或產熱 |
+| O4 [新增氧缺額](../examples/formal/bed-recovery.json)，deferred、request、uptake 皆非負，uptake + deferred ≤ request，均為 mL STPD | fresh = request − uptake − deferred。若全部未供量來自重複回補請求，新增缺額為零 | request 包含本步回補請求 R，且 0 ≤ R ≤ request。先供應當期需求，呼叫端另取 deferred = min(R, request − uptake)。未用的供應能力不能抵銷舊欠量 |
+
+O4 逐區以同段體積記帳。若上游為 O2 的速率，先按相同區域和時段積分。M5 的回補量以 mmol ATP 計，沒有經驗證的轉換關係時，不可直接從氧欠量扣除。
 
 [合成反例](../tests/test_physiology_exports.py) 令一區需求為 3、供應為 1，若誤填 mismatch = 0，公式會回傳 2，超過可用供應。正確設定差距後，該區只攝取 1。若另一區需求為 1、供應為 3，兩區個別攝取合計 2，先合併計算卻得 4，因而高估 2 mL STPD/s。
 

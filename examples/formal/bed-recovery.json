@@ -1,0 +1,40 @@
+{
+  "name": "bed_recovery",
+  "goal": "Separate new unmet oxygen demand from unserved repeat requests for reserve restoration",
+  "given": {
+    "request": "mL",
+    "uptake": "mL",
+    "deferred": "mL"
+  },
+  "unknowns": [
+    "fresh"
+  ],
+  "assumptions": [
+    "request >= 0",
+    "uptake >= 0",
+    "deferred >= 0",
+    "uptake + deferred <= request"
+  ],
+  "base_formulas": [
+    "fresh + uptake + deferred = request"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "request-uptake-deferred"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "deferred",
+        "at": "0",
+        "expected": "request-uptake"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}
