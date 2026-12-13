@@ -319,6 +319,15 @@ All pairwise margins together leave four degrees of freedom. Fixing o1m, o1f and
 
 The [exact checks](../tests/test_gaba_states_inference.py) show that t = 1/2 preserves positive fractions and open probability 1/2 while violating GABA binding, modulator binding and conformation ratios. They also replay the [two-weight gate](../examples/formal/gaba-gate.json) with unequal affinities and zero free ligand limits. The 33 cross products test conditional equilibrium only, without estimating rates or receptor abundance.
 
+### Can a single transfer identify two phase parameters?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/phase-window.json`.
+The [synthetic example](../examples/infer/phase-window.json) starts with 4 µmol in water and none in oil. Both phases are closed. Water volume V = 1/2 L, oil volume W = 1/4 L and the free neutral fraction f = 1/2 stay fixed. For flow Q in L/min, step h = 1 s and partition coefficient K > 0, set d = Qh/60, a = df/V, b = d/(KW). The [net transfer](../examples/formal/phase-transfer.json) is J = αA − βB, where A and B are the opening amounts and (α, β) = (a, b)/(1+a+b).
+
+The first transfer of 1 µmol fixes α = 1/4. Under the assumed range 1 ≤ 12β ≤ 5, the next transfer can be anywhere from 1/3 to 2/3 µmol. The strict claim J₂ > 1/2 µmol is underdetermined. Measuring J₂ = 1/2 µmol gives Q = 30 L/min and K = 4. If f is unknown, Q = 15, K = 2 and f = 1 give the same entire sequence.
+
+The [exact checks](../tests/test_phase_window_inference.py) also cover reverse transfer, scaling and the zero-transfer equilibrium where the ratio J₂/J₁ is undefined. An absent oil phase requires B = J = 0 before dividing by W. The model describes physical redistribution only.
+
 ### Does zero net binding rule out a release and rebinding cycle?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/sodium-cycle.json`.
