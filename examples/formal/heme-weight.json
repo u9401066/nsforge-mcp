@@ -1,0 +1,47 @@
+{
+  "name": "heme_weight",
+  "goal": "Compute the deoxy-to-oxy interpolation weight for non-oxygen binding on one heme sample. The carbon monoxide and methemoglobin site fractions have fixed endpoint weights. Do not use this weight as oxygen occupancy.",
+  "given": {
+    "carboxy": "1",
+    "met": "1",
+    "saturation": "1",
+    "carbweight": "1",
+    "metweight": "1"
+  },
+  "unknowns": [
+    "weight"
+  ],
+  "assumptions": [
+    "carboxy >= 0",
+    "met >= 0",
+    "carboxy + met <= 1",
+    "saturation >= 0",
+    "saturation <= 1",
+    "carbweight >= 0",
+    "carbweight <= 1",
+    "metweight >= 0",
+    "metweight <= 1"
+  ],
+  "base_formulas": [
+    "weight-(1-carboxy-met)*saturation=carboxy*carbweight+met*metweight"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "saturation+carboxy*(carbweight-saturation)+met*(metweight-saturation)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "met",
+        "at": "0",
+        "expected": "(1-carboxy)*saturation+carboxy*carbweight"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

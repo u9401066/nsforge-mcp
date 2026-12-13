@@ -7,6 +7,7 @@ from sympy import Rational, exp, simplify, sqrt
 
 from nsforge.application.derive import derive
 from nsforge.domain.entities import Expression
+from nsforge.domain.measurement_design import design
 from nsforge.domain.strict_provenance import canonical_sha256
 from nsforge.domain.value_objects import MathContext
 from nsforge.infrastructure.sympy_engine import SymPyEngine
@@ -1385,3 +1386,70 @@ def test_divalent_transfer_respects_shared_site_and_regional_budgets() -> None:
         ca_out += jca
         mg_out += jmg
     assert ca_out <= ca and mg_out <= mg
+
+
+def test_heme_interpolation_is_distinct_from_oxygen_occupancy() -> None:
+    replay(
+        "heme-weight",
+        "1",
+        ["carboxy", "carbweight", "met", "metweight", "saturation"],
+        "4537255c1fbaf4b4dbbd7b44966e7f1a6b56f900cd67f7699470cdb6b2c8fbec",
+        boundaries=(("met", "0"),),
+    )
+    engine = SymPyEngine()
+    heme = derived_rhs(engine, "heme-weight")
+    # Reuse H3 only for the algebra of a convex combination.
+    mix = derived_rhs(engine, "fetal-saturation")
+    u, v = Rational(3, 4), Rational(1, 4)
+    for c, m in [(0, 0), (1, 0), (0, 1), (u, v), (v, v)]:
+        available = 1 - c - m
+        blocked = 0
+        if c + m:
+            endpoints = {"adult": u, "fetal": v, "share": Rational(m, c + m)}
+            blocked = engine.substitute(mix, endpoints).sympy_expr
+        for s in [0, Rational(1, 3), 1]:
+            inputs = {"carboxy": c, "met": m, "carbweight": u, "metweight": v, "saturation": s}
+            weight = engine.substitute(heme, inputs).sympy_expr
+            combined = {"adult": s, "fetal": blocked, "share": c + m}
+            assert weight == engine.substitute(mix, combined).sympy_expr
+            assert 0 <= weight <= 1
+            for count in [0, 24]:
+                oxy = count * available * s
+                deoxy = count * available * (1 - s)
+                assert oxy + deoxy + count * (c + m) == count
+                assert count * weight - oxy == count * (c * u + m * v)
+                if oxy + deoxy:
+                    assert Rational(oxy, oxy + deoxy) == s
+                else:
+                    assert count == 0 or available == 0
+
+
+def test_heme_endpoints_require_independent_site_fractions_for_linear_recovery() -> None:
+    engine = SymPyEngine()
+    heme = derived_rhs(engine, "heme-weight")
+    known = {"u": Rational(3, 4), "v": Rational(1, 4)}
+    rows, readings = {}, {}
+    for label, a, b in [("first", 2, 1), ("scaled", 4, 2), ("swapped", 1, 2)]:
+        c, m, s = Rational(a, 8), Rational(b, 8), Rational(1, 3)
+        rows[label] = {"u": str(c), "v": str(m)}
+        inputs = {
+            "carboxy": c,
+            "met": m,
+            "carbweight": known["u"],
+            "metweight": known["v"],
+            "saturation": s,
+        }
+        readings[label] = engine.substitute(heme, inputs).sympy_expr - (1 - c - m) * s
+    for target, value in known.items():
+        result = design(
+            {
+                "variables": ["u", "v"],
+                "observations": {"first": rows["first"], "scaled": rows["scaled"]},
+                "target": {target: "1"},
+                "candidates": {"swapped": rows["swapped"]},
+            }
+        )
+        assert result["status"] == "additional_measurements"
+        plan = result["plans"][0]
+        assert plan["add"] == ["swapped"]
+        assert sum(Rational(k) * readings[row] for row, k in plan["coefficients"].items()) == value
