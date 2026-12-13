@@ -1,0 +1,40 @@
+{
+  "name": "oxygen_balance",
+  "goal": "Isolate oxygen debt after adding a nonnegative deficit and crediting at most the prior debt",
+  "given": {
+    "prior": "mL",
+    "deficit": "mL",
+    "credit": "mL"
+  },
+  "unknowns": [
+    "remaining"
+  ],
+  "assumptions": [
+    "prior >= 0",
+    "deficit >= 0",
+    "credit >= 0",
+    "credit <= prior"
+  ],
+  "base_formulas": [
+    "remaining + credit = prior + deficit"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "prior-credit+deficit"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "credit",
+        "at": "0",
+        "expected": "prior+deficit"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mL"
+  }
+}

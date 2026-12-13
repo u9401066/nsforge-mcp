@@ -130,6 +130,16 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 - 先搜尋現有定理，再核對 `admissible` 下的 `satisfies`，另證需求性質。記錄定理、原始碼、工具鏈及公理。沒有證明唯一解或可識別性時不可推論兩者。禁止直接執行外來字串。
 - 數值實作只接受審查過的運算樹、單位與有效範圍。更改參數角色、求值精度或離散方法須另驗。模型參數的校準和外部效度由下游實驗記錄。
 
+### 四個獨立的生理問題
+
+以 `nsforge derive < examples/formal/renal-water.json` 重播，另三題替換檔名即可。每題單獨記錄完整版本 SHA、`input_digest`、`formal.model_sha256` 與 `formal.lean`。[選測](../tests/test_physiology_exports.py) 固定參數順序、單位、模型摘要及驗收項目。以下均為合成模型的代數檢查，尚需獨立驗證生理假設、參數及實作。
+
+| 題目與輸入順序 | 推導與邊界 | 適用範圍與反例 |
+|---|---|---|
+| R1 [水量](../examples/formal/renal-water.json)與[溶質量](../examples/formal/renal-solute.json)，filtered ≥ 0，fraction ∈ [0, 1] | 單步排出量 excreted = filtered × (1 − fraction)。重吸收比例為 0 時全排，為 1 時不排 | 只計濾過和重吸收。相同濾過量可有不同排出量。兩題共用實數定義，但水用 mL、溶質用 mmol，重吸收比例須分別指定。另核對濾過量不超過可用量 |
+| T1 [熱稀釋](../examples/formal/thermal-bias.json)，area > 0，tail ≥ 0，皆為 K·s | 固定正分子下，截窗反算值相對完整值的偏差 bias = tail / area。尾面積為 0 時無偏差 | 以兩個面積倒數的相對差驗算。截窗面積相同仍可有不同尾面積。基線漂移或負尾面積需要另建模型 |
+| O1 [氧欠量](../examples/formal/oxygen-balance.json)，credit、deficit、prior 皆非負，單位為 mL 氧，credit ≤ prior | 本步結餘 remaining = prior + deficit − credit。未償還時直接累加 | 僅抵銷舊欠量。超額抵銷即使結餘非負也違反前提。抵銷量須另外提供，不能由結餘推斷器官損傷 |
+
 ### 訓練前的共同縮放檢查
 
 `formal.common_scale` 在所有輸入同乘一個正數的條件下，檢查輸出、代回原式與每個前提的齊次性。乘法加上次數、除法減去次數、`["pow", base, n]` 將次數乘 n，加減要求兩端同次。若無法確認前提在縮放下仍成立就回傳 `unknown`。整份輸入與結果最多接受 256 個待轉換節點。
