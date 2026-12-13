@@ -1,0 +1,10 @@
+{
+  "constraints": {
+    "charge":{"terms":{"p":"17249","x":"10000"},"op":"=","rhs":"129580"},
+    "piMin":{"terms":{"p":"1"},"op":">=","rhs":"0"},
+    "piMax":{"terms":{"p":"1"},"op":"<=","rhs":"15"},
+    "xMin":{"terms":{"x":"1"},"op":">=","rhs":"-1000"},
+    "xMax":{"terms":{"x":"1"},"op":"<=","rhs":"1000"}
+  },
+  "claim":{"terms":{"p":"2"},"op":">","rhs":"3"}
+}

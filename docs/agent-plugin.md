@@ -149,6 +149,13 @@ In this [synthetic 0.25 s window](../examples/infer/sweat-loss.json), the airway
 
 With supplied Na, K and Cl concentrations of 50, 5 and 55 mmol/L of sweat water, the claim that sodium loss exceeds 0.3 µmol is `underdetermined`. Independent total losses of 10, 12 and 14 mg imply 0.2, 0.3 and 0.4 µmol of sodium respectively. Both 9 and 15 mg contradict the model. [Exact checks](../tests/test_sweat_loss.py) cover charge balance and concentration changes before cell exchange. The model excludes skin storage, other ions and sensible heat carried by liquid water.
 
+### When does a Figge charge balance determine phosphate?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/figge-phosphate.json`.
+The [synthetic 37 °C example](../examples/infer/figge-phosphate.json) fixes pH at 7.10, PaCO₂ at 50 mmHg, albumin at 40 g/L and SID4 (Na + K − Cl − lactate) at 38 mEq/L. Bicarbonate and albumin contribute 15.35 and 9.692 mEq/L. For phosphate `p` in mmol/L and residual anion charge `x` in mEq/L, the remaining balance is `1.7249p + x = 12.958`.
+
+The synthetic claim `p > 1.5` is underdetermined. Independent values of `x` at 11.2331, 9.5082 and 10.37065 give 1, 2 and 1.5 mmol/L respectively. At 13 mEq/L there is no solution in [0,15]. [Exact checks](../tests/test_figge_phosphate.py) show why adding ionized calcium and magnesium to SID requires changing the residual basis too. Deriving `x` from the same phosphate result only checks arithmetic. Record both specimens’ collection and result times and keep the target out of any independent prediction.
+
 ### Does equal plasma exchange leave the solute inventory unchanged?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/plasma-exchange.json`.
