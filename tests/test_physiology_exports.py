@@ -1566,3 +1566,44 @@ def test_heme_competition_requires_the_actual_root_and_keeps_co_separate() -> No
     candidate = engine.substitute(binding, wrong).sympy_expr
     assert candidate == Rational(1, 2)
     assert candidate != (1 - candidate) ** 2
+
+
+def test_series_capacity_scales_both_paths_once_without_a_denominator_floor() -> None:
+    replay(
+        "series-capacity",
+        "L/(min*Pa)",
+        ["blood", "fraction", "membrane"],
+        "40df9c1a6e1ea2795829a98927abe02333e997b71512b616bc2c1d3a4eca85ff",
+        boundaries=(("fraction", "0"),),
+    )
+    engine = SymPyEngine()
+    series = derived_rhs(engine, "series-capacity")
+    removal = derived_rhs(engine, "saturable-pass")
+    tiny = Rational(1, 10**9)
+    for membrane, blood in [(0, 3), (4, 0), (4, 3), (tiny, tiny)]:
+        for fraction in [0, Rational(1, 3), 1]:
+            inputs = {"membrane": membrane, "blood": blood, "fraction": fraction}
+            capacity = engine.substitute(series, inputs).sympy_expr
+            assert 0 <= capacity <= fraction * min(membrane, blood)
+            # Reuse only M2's rational identity. Its mass unit does not carry over.
+            for load, drive in [(membrane, blood), (blood, membrane)]:
+                if load > 0:
+                    terms = {"available": load, "load": load, "drive": drive}
+                    assert capacity == fraction * engine.substitute(removal, terms).sympy_expr
+            # A closed pair has zero capacity outside the positive-sum export.
+            d, b = fraction * membrane, fraction * blood
+            scaled = {"membrane": d, "blood": b, "fraction": 1}
+            direct = engine.substitute(series, scaled).sympy_expr if d + b > 0 else 0
+            assert capacity == direct
+            if d > 0 and b > 0:
+                assert 1 / capacity == Rational(1, d) + Rational(1, b)
+            else:
+                assert capacity == 0
+
+    epsilon = Rational(1, 10**8)
+    inputs = {"membrane": tiny, "blood": tiny, "fraction": 1}
+    exact = engine.substitute(series, inputs).sympy_expr
+    floored = tiny * tiny / max(2 * tiny, epsilon)
+    assert exact == 5 * tiny / 10
+    assert floored == tiny / 10
+    assert floored / exact == 2 * tiny / epsilon

@@ -225,6 +225,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | M6 [血基質非氧結合權重](../examples/formal/heme-weight.json)，COHb、MetHb 占全部血基質位點的分率 c、m ≥ 0 且 c + m ≤ 1。可用位點的氧飽和度 S 及異常位點端點權重 u、v 均在 [0,1] | 令 r = 1 − c − m，插值權重 Y = rS + cu + mv。固定 c、m、u、v 時，Y 隨 S 的變化量為 r × ΔS。全阻斷時 Y 與 S 無關 | Y 只用於氨基甲酸及質子結合插值。給定總位點量 N，結合氧占用 NrS 個位點，若用 NY 會多計 N(cu + mv)。溶解氧另計一次 |
 | M7 [氧化還原後的 MetHb 總占比](../examples/formal/heme-redox-share.json)，同一血池輸運後總 Hb 當量 H > 0，COHb、MetHb 占總量分率 c、m ≥ 0 且 c + m ≤ 1。步長 t（秒）、氧化率 a、還原率 b（每秒）皆非負 | 固定 H 與 COHb，m′ = (m + ta × (1 − c)) / (1 + t × (a + b))。c < 1 時以 m / (1 − c) 作 M1 的 prior，將結果乘以 1 − c 即得 m′ | c = 1 時跳過 M1，m 和 m′ 都為零。M6 直接使用 c 與 m′。各血池分別更新，速率須另行提供 |
 | M8 [單一檢體的 CO 競爭結合](../examples/formal/heme-competition.json)，總 CO 濃度 T、扣除 MetHb 後的位點濃度 A 均為非負 mmol/L 全血，g ≥ 0（L/mmol） | 結合 CO 濃度 x = 2gTA / (1 + g(T + A) + D)。呼叫端須核對無因次正根 D = √(1 + 2g(T + A) + g²(T − A)²) | 固定 CO 總量及氧張力 PO₂ > 0。未結合 CO 的容量 κ > 0 包含溶解與定容氣室兩部分。條件氧合程度 S ∈ [0,1] 與親和比 M ≥ 0 外給，g = MS / (κ PO₂)。此式不處理零氧張力 |
+| A4 [氣體串聯傳輸能力](../examples/formal/series-capacity.json)，膜側導通量 D、血側導通量 B = θ × Vc 均非負且 D + B > 0。兩側共用交換比例 f ∈ [0,1] | K = f × D × B / (D + B)，介於 0 與 f × min(D,B) 之間。D、B、K 皆以同一氣體體積基準的 L/(min·Pa) 表示 | [Roughton–Forster 串聯阻力模型](https://doi.org/10.1152/jappl.1957.11.2.290)另加共同縮放假設。將兩側導通量各乘 f，等同只將 K 的未縮放值乘一次 f。f 與血流份額不同，勿再據此縮減灌流或毛細血管容積 |
+
+A4 的[合成選測](../tests/test_physiology_exports.py)沿用 M2 的代數形式驗算兩側上界。只有 f、D、B 都為正時才可取阻力倒數。單側閉合時 K = 0，若兩側都閉合，呼叫端直接回傳零。若把正分母 D + B 強制提高至下限 ε，當 0 < D + B < ε 且 K > 0，所得值只剩原值的 (D + B) / ε。取 D = B = 10⁻⁹、f = 1、ε = 10⁻⁸，正確的 K 為 5 × 10⁻¹⁰，套用下限後只剩 10⁻¹⁰。此例核對精確有理數，未評估浮點誤差或人體參數。
 
 M8 的匯出前提只限制 discroot ≥ 1，等價驗收並未證明輸入為正確的 D。[合成反例](../tests/test_physiology_exports.py)取 T = A = 1、g = 1。若傳入 1，雖然輸出 x = 1/2 仍在庫存範圍內，卻不滿足 x = g(T − x)(A − x)。測例另以正根對照 C6 的變數代換，分開核對氣室、溶解與結合 CO，並以 M6 的兩個異常位點權重都設為零核對氧合占用量。這個平衡模型固定 pH、二氧化碳張力與溫度，未涵蓋肺部交換或人體動力學。
 
