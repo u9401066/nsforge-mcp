@@ -52,3 +52,31 @@ flowchart LR
 `inspect --schedule` 輸出 `nsforge.schedule/v1`。steps 的零起算索引識別節點，每個運算只引用較早的節點。input 帶名稱與單位，int 帶整數，exp 帶一個索引，pow 帶底數索引及整數次方，四則帶左右索引。outputs 的 value 是結果索引，parents 為直接前驅，requires 比較兩個節點。**取用任何輸出前，必須遞迴檢查其 parents 和所有 requires**，先排除無效除數等未定義運算。失敗的輸出不會納入排程。
 
 只有結構相同或交換加法、乘法兩個運算元的實數子式會共用步驟。same_expression_as 表示相同輸出單位與值節點，仍各有假設，不能據此交換兩份證據。例如 loss 要求正質量，flux 允許零。保留每份原模型與方程；此層不做一般代數等價判定、浮點誤差承諾、跨公式前提可滿足性證明或全圖 Lean 驗證。排程明列 unchecked。
+
+## W1 組織細胞與間質的水分交換
+
+[雙水池範例](../examples/graph/tissue-water.jsonl) 把水交換拆成兩個可獨立重播的問題。先取外部交換後的狀態。細胞內與間質各有正水量 `vi, ve`（mL）和正的有效滲透粒子量 `ni, ne`（mOsm）。這個子步只移動水，兩側粒子量固定。時間常數是模型輸入，沒有使用臨床估計值。
+
+| JSONL 行 | 前提 | 推導結果 | 驗算參考與限制 |
+|---|---|---|---|
+| 2 | 步長 dt ≥ 0，時間常數 tau > 0，兩者以秒計 | alpha = dt / (dt + tau) | 假設向平衡水量作一階隱式鬆弛，以無因次比 dt / tau 表示剩餘比例，並檢查 dt = 0 |
+| 3 | 四個池參數均正，0 ≤ alpha ≤ 1 | shift = alpha × (ni × ve − ne × vi) / (ni + ne) | 以兩側等濃度時細胞分得的總水量比例 ni / (ni + ne) 計算目標差額，另檢查 alpha = 0 |
+
+正的 shift（mL）表示流入細胞，細胞加、間質減同一筆。alpha = 1 只適用於第二式獨立指定的理想平衡。若兩池起始水量相同但間質粒子較多，流向反轉，將負值截為零會破壞鬆弛模型。tau = 0 違反前提，即使某些步長下算式仍有值也要拒絕。
+
+```sh
+f=examples/graph/tissue-water.jsonl
+uv run --locked nsforge graph --store water.sqlite3 < "$f"
+uv run --locked nsforge inspect --store water.sqlite3 --schedule
+sed -n '2p' "$f" | uv run --locked nsforge derive
+sed -n '3p' "$f" | uv run --locked nsforge derive
+```
+
+單題重播以 `derive` 的 `input_digest` 為準，圖內帶引擎設定的 `effective_input_sha256` 另有用途。交接時另記實際版本的完整 Git SHA。
+
+| 輸出與 Lean 參數順序 | input_digest | formal.model_sha256 |
+|---|---|---|
+| alpha (dt, tau) | `2119166e67d675d702837b82d0861c8c8585b0dfc7998e7f0844548dea385d92` | `f2210599fb44ad813b2ace359dfb0fb97d6061fbac714059ec5ef7d7c1a9825e` |
+| shift (alpha, ne, ni, ve, vi) | `15b8bb1b352c396b4d8293717455d10f58776be6a0a8452abff2013a050b1f5a` | `38dc03734da555bbd91aa7a5f95e18b24469d15122c0a089a2d62bda3a73c8e2` |
+
+[回歸測例](../tests/test_tissue_water.py) 用精確有理數重播正向、反向、等張及零步長。兩種驗算參考都來自同一模型。工具保留各式的 Lean 定義供下游核對，標為 unchecked。跨步前提、浮點誤差、時間常數與粒子量的選取及臨床效度仍須分別審查。
