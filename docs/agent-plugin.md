@@ -142,6 +142,15 @@ In this [synthetic interval](../examples/infer/evaporation-volume.json), skin lo
 
 Replace the claim with `{"terms":{"a":"1"},"op":"=","rhs":"4"}`. Both `(s,a) = (6,4)` and `(11/2,9/2)` fit, so the split is `underdetermined`. If humidification needs 7 mg and a heat and moisture exchanger (HME) actually returns 3 mg, the airway supplies 4 mg. Another 2 mg captured on expiration enters the device store. Charging that capture to the body again would give 0.012 mL, contradicting the [shared mass balance](../tests/test_evaporation_volume.py).
 
+### Does equal plasma exchange leave the solute inventory unchanged?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/plasma-exchange.json`.
+The [synthetic chamber](../examples/infer/plasma-exchange.json) starts with 200 mL of whole blood and exchanges 100 mL each way. At a uniform hematocrit of 1/2, the initial plasma volume is 0.1 L and each transfer carries 0.05 L of plasma. Unequal hematocrits would require separate carrier volumes.
+
+For one passive solute, the patient supplies `c = 4` mmol/L of plasma. The chamber starts at `p ≥ 0` mmol/L. Withdrawal `w = 0.05c` and [mixed return](../examples/formal/carrier-share.json) `r = (0.1p + w)/3` are in mmol. The patient's net gain `d = r − w` is zero only for a matched prime. Without `p`, the claim is `underdetermined`.
+
+At `p = 1, 4, 7`, [exact checks](../tests/test_plasma_exchange.py) give `d = −1/10, 0, 1/10` mmol respectively. At `p = 1`, mixing before the draw returns 1/10 mmol, but drawing first would return 1/20. The [order difference](../examples/formal/mixing-order.json) is positive even though the patient loses solute. Count only the actual transfer.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.

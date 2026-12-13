@@ -1,0 +1,10 @@
+{
+  "constraints": {
+    "mobile": {"terms":{"c":"1"}, "op":"=", "rhs":"4"},
+    "prime": {"terms":{"p":"1"}, "op":">=", "rhs":"0"},
+    "withdrawal": {"terms":{"w":"20","c":"-1"}, "op":"=", "rhs":"0"},
+    "mixedReturn": {"terms":{"r":"30","p":"-1","w":"-10"}, "op":"=", "rhs":"0"},
+    "net": {"terms":{"d":"1","r":"-1","w":"1"}, "op":"=", "rhs":"0"}
+  },
+  "claim": {"terms":{"d":"1"}, "op":"=", "rhs":"0"}
+}
