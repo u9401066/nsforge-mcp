@@ -1,0 +1,54 @@
+{
+  "schema": "nsforge.batch/v1",
+  "mode": "compare",
+  "workload_sha256": "1d07c93663e57e0b5ee3b5244763613a1f02a5dcc7b47954f734d6574d2439f6",
+  "decision_sha256": "fd6c09d3916920ff7569ff2b11934ba63bc7fd05d544ce35764f4670932c96a4",
+  "rows": 4,
+  "reused": 1,
+  "outcomes": {
+    "accepted": 4
+  },
+  "attention": 0,
+  "sample_rows": [],
+  "node_starts": 1,
+  "processing_ms": 1754.204,
+  "engines": {
+    "cortex/v1": {
+      "attempts": 3,
+      "outcomes": {
+        "accepted": 3
+      },
+      "ms": {
+        "first": 1222.416,
+        "later_p50": 113.018,
+        "later_p95": 115.216,
+        "total": 1450.65
+      },
+      "report_bytes": 8837
+    },
+    "sympy": {
+      "attempts": 3,
+      "outcomes": {
+        "accepted": 3
+      },
+      "ms": {
+        "first": 49.89,
+        "later_p50": 58.099,
+        "later_p95": 167.618,
+        "total": 275.607
+      },
+      "report_bytes": 5939
+    }
+  },
+  "runtime": {
+    "nsforge": "0.5.0",
+    "python": "3.12.14",
+    "sympy": "1.14.0",
+    "system": "Linux",
+    "arch": "x86_64",
+    "cortex": "0.219.0",
+    "cortex_adapter_sha256": "8bd95d8d9e9e1e1c706ca92dfc41df4e5725e38d50699cf73dec5d125cc435fe",
+    "node_lock_sha256": "41922a2fd0fa2d49d1173487f4106a3d5280b5829b896860e46218d437cadcb7",
+    "node": "v26.13.0"
+  }
+}

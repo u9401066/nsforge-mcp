@@ -1,6 +1,7 @@
 // Standalone scalar symbolic algebra. No expression strings are executed.
 import {createHash} from 'node:crypto'
 import {readSync} from 'node:fs'
+import {createInterface} from 'node:readline'
 import {ComputeEngine,version} from '@cortex-js/compute-engine'
 import type {MathJsonExpression as MathJSON} from '@cortex-js/compute-engine/math-json'
 
@@ -71,6 +72,7 @@ function checkOrder(guards:Guard[]) {
     check(!(edges[index(l)]![index(r)] && edges[index(r)]![index(l)]),'contradictory inequality')
 }
 
+const engine = new ComputeEngine()
 function isolate(task:unknown) {
   check(record(task) && task.schema==='nsforge.equation/v1' &&
     Object.keys(task).sort().join(',')==='equation,inputs,output,requires,schema','invalid equation envelope')
@@ -157,7 +159,7 @@ function isolate(task:unknown) {
     throw new Error('unsupported MathJSON result')
   }
   const residual:MathJSON=['Subtract',encode(lhs),encode(rhs)]
-  const roots=new ComputeEngine().expr(residual).solve('x')
+  const roots=engine.expr(residual).solve('x')
   check(Array.isArray(roots) && roots.length===1 && roots[0]?.json!==undefined,'expected one symbolic solution')
   const answer=roots[0].json
   const value=term(decode(answer))
@@ -186,16 +188,8 @@ function isolate(task:unknown) {
     steps,formal:{status:'unchecked',model,arguments:names,model_sha256:hash(model)}}
 }
 
-try {
-  const buffer=Buffer.alloc(65537)
-  let n=0
-  while(n<buffer.length){
-    const size=readSync(0,buffer,n,buffer.length-n,null)
-    if(!size) break
-    n+=size
-  }
-  check(n<buffer.length,'input exceeds 64 KiB')
-  const raw=new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,n))
+function solve(raw:string) {
+  check(Buffer.byteLength(raw)<=65536,'input exceeds 64 KiB')
   // Preserve unique object keys before JSON.parse can overwrite them.
   const stack:Set<string>[]=[]
   for(const m of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)){
@@ -208,7 +202,31 @@ try {
       keys.add(key)
     }
   }
-  console.log(JSON.stringify(isolate(JSON.parse(raw))))
+  return isolate(JSON.parse(raw))
+}
+
+// Private pipe from the host. Each request has a separate symbol map.
+// The parent bounds each line and retires the worker after a fixed number of requests.
+if (process.argv[2]==='--worker') {
+  const input=createInterface({input:process.stdin,crlfDelay:Infinity})
+  for await (const line of input) {
+    try {
+      console.log(JSON.stringify(solve(line)))
+    } catch(error) {
+      console.log(JSON.stringify({error:error instanceof Error?error.message:'invalid equation'}))
+    }
+  }
+} else try {
+  const buffer=Buffer.alloc(65537)
+  let n=0
+  while(n<buffer.length){
+    const size=readSync(0,buffer,n,buffer.length-n,null)
+    if(!size) break
+    n+=size
+  }
+  check(n<buffer.length,'input exceeds 64 KiB')
+  const raw=new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,n))
+  console.log(JSON.stringify(solve(raw)))
 } catch(error) {
   console.log(JSON.stringify({error:error instanceof Error?error.message:'invalid equation'}))
   process.exitCode=2

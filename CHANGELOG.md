@@ -6,6 +6,8 @@
 專案遵循 [語義化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+
+- 0.5.0 開發版加入 [batch、inspect 與雙室 PK](docs/batch-and-pk.md)，以 SQLite 保存逐題結果、比較同一份工作檔的判定與成本。Skill 按任務載入說明。Cortex 可共用程序，Julia 的 StructuralIdentifiability.jl 可選現算或查閱明示的歷史紀錄。
 - 新增 `nsforge groups`（Pint 無因次群）與 `nsforge infer`（可選 Z3 線性實數推論、反例與矛盾前提），共用 Agent Skill。
 
 - 新增 NSForge Agent Skill、Codex 和 Claude Code 外掛描述檔，並提供本機 JSON CLI。

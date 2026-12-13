@@ -1,0 +1,57 @@
+{
+  "known_input": {
+    "forcing": "known_input",
+    "formal": "unchecked",
+    "manifest_sha256": "36a9ff62aec33d769ccf63c58290cb90ad3ab15f6d44777d04f88b296e73e733",
+    "parameters": {
+      "CL": "globally",
+      "Q": "globally",
+      "Vc": "globally",
+      "Vp": "globally"
+    },
+    "prob_threshold": 0.99,
+    "runtime": "1.12.7",
+    "schema": "nsforge.pk-ode/v1",
+    "scope": "Generic known exciting waveform, generic initial states, single experiment",
+    "script_sha256": "c828e6b08d2f3f40de7423cfaaad411341fe07b1dc29f8a83a26904157ac0653",
+    "seed": 42,
+    "solver": "StructuralIdentifiability.jl 0.6.1"
+  },
+  "unit_gain": {
+    "forcing": "unit_gain",
+    "formal": "unchecked",
+    "manifest_sha256": "36a9ff62aec33d769ccf63c58290cb90ad3ab15f6d44777d04f88b296e73e733",
+    "parameters": {
+      "CL": "nonidentifiable",
+      "Q": "nonidentifiable",
+      "Vc": "nonidentifiable",
+      "Vp": "nonidentifiable"
+    },
+    "prob_threshold": 0.99,
+    "runtime": "1.12.7",
+    "schema": "nsforge.pk-ode/v1",
+    "scope": "Generic known exciting waveform, generic initial states, single experiment",
+    "script_sha256": "c828e6b08d2f3f40de7423cfaaad411341fe07b1dc29f8a83a26904157ac0653",
+    "seed": 42,
+    "solver": "StructuralIdentifiability.jl 0.6.1"
+  },
+  "unknown_input_scale": {
+    "forcing": "unknown_input_scale",
+    "formal": "unchecked",
+    "manifest_sha256": "36a9ff62aec33d769ccf63c58290cb90ad3ab15f6d44777d04f88b296e73e733",
+    "parameters": {
+      "CL": "nonidentifiable",
+      "D": "nonidentifiable",
+      "Q": "nonidentifiable",
+      "Vc": "nonidentifiable",
+      "Vp": "nonidentifiable"
+    },
+    "prob_threshold": 0.99,
+    "runtime": "1.12.7",
+    "schema": "nsforge.pk-ode/v1",
+    "scope": "Generic known exciting waveform, generic initial states, single experiment",
+    "script_sha256": "c828e6b08d2f3f40de7423cfaaad411341fe07b1dc29f8a83a26904157ac0653",
+    "seed": 42,
+    "solver": "StructuralIdentifiability.jl 0.6.1"
+  }
+}

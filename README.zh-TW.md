@@ -20,7 +20,7 @@ NSForge 提供可追溯的符號推導核心。Agent 可透過外掛、JSON CLI 
 
 </div>
 
-**開發版** · [安裝 Agent 外掛及 CLI](docs/agent-plugin.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 醫學研究規劃](docs/v0.5-plan.md) · [專案分工與相依原則](docs/responsibilities.md)
+**開發版** · [安裝 Agent 外掛及 CLI](docs/agent-plugin.md) · [低輸出批次推導與雙室藥動學](docs/batch-and-pk.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 醫學研究規劃](docs/v0.5-plan.md) · [專案分工與相依原則](docs/responsibilities.md)
 
 ---
 

@@ -4,6 +4,32 @@ check_cortex_types() {
     local d=plugins/nsforge/skills/nsforge/scripts/nsforge_discovery
     (cd "$d"; node_modules/.bin/tsc --strict --noUncheckedIndexedAccess --target es2022 --module nodenext --types node --skipLibCheck --noEmit cortex.mts)
 }
+if [[ "${1:-}" == "--plugin-files" ]]; then
+    out=$(mktemp -d)
+    trap 'rm -rf "$out"' EXIT
+    uv build --wheel --out-dir "$out"
+    python3 - "$out"/*.whl <<'PYTHON'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as wheel:
+    names = set(wheel.namelist())
+    for filename in ["cortex.mts", "package.json", "package-lock.json", "julia/identify.jl", "julia/Project.toml", "julia/Manifest.toml", "julia/observed.json"]:
+        if "nsforge_discovery/" + filename not in names:
+            raise SystemExit("missing backend file " + filename)
+    if any("node_modules/" in name or name.endswith(".sqlite3") for name in names):
+        raise SystemExit("unexpected local files in package")
+    print("Packaged backend files present")
+PYTHON
+    exit
+fi
+if [[ "${1:-}" == "--batch" ]]; then
+    uv run --locked --extra dev pytest -s -q --tb=short -o addopts= tests/test_batch.py tests/test_pk.py
+    exit
+fi
+if [[ "${1:-}" == "--pk-ode" ]]; then
+    NSFORGE_TEST_JULIA=1 uv run --locked --extra dev pytest -q -s --tb=short -o addopts= tests/test_julia.py
+    exit
+fi
 if [[ "${1:-}" == "--cortex" ]]; then
     check_cortex_types
     NSFORGE_TEST_CORTEX=1 uv run --locked --extra dev pytest -q --tb=short -o addopts= tests/test_cortex.py
@@ -19,6 +45,13 @@ changed() { grep -Eq "$1" <<<"$files"; }
 if changed '^(uv.lock|pyproject\.toml)$'; then uv lock --check; fi
 python_files=()
 tests=()
+if changed '^(src/nsforge/(application/(batch|derive|pk)|cli|infrastructure/cortex)\.py|examples/batch/)'; then
+    tests+=(tests/test_batch.py tests/test_pk.py)
+fi
+if changed '^(src/nsforge/cli.py|plugins/nsforge/skills/nsforge/(SKILL.md|references/))'; then
+    tests+=(tests/test_agent_cli.py::test_installer_contracts_and_examples tests/test_agent_cli.py::test_duplicate_keys_are_rejected)
+fi
+if changed 'plugins/.*/julia/'; then tests+=(tests/test_julia.py); fi
 if changed '^(plugins/.*/(cortex.mts|package(-lock)?.json)|examples/equations/|src/nsforge/(infrastructure/cortex|application/(task_orchestrator|strict_run))\.py|src/nsforge_mcp/tools/task.py)'; then
     tests+=(tests/test_cortex.py tests/test_strict_run_kernel.py::test_verified_run_persists_canonical_events_evidence_and_artifacts)
     if [[ "${NSFORGE_TEST_CORTEX:-}" = 1 ]]; then check_cortex_types; fi

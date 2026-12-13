@@ -38,7 +38,13 @@ def test_installer_contracts_and_examples():
         manifest = json.loads((PLUGIN / f".{host}-plugin/plugin.json").read_text())
         assert manifest["name"] == entry["name"]
         assert PLUGIN / manifest["skills"] / "nsforge/SKILL.md" == SKILL
-    task, claim, inference, groups = re.findall(r"```json\n(.*?)\n```", SKILL.read_text(), re.S)
+    refs = SKILL.parent / "references"
+    for link in re.findall(r"\]\((references/[^)]+)\)", SKILL.read_text()):
+        assert (SKILL.parent / link).is_file()
+    task, claim, inference, groups = [
+        re.findall(r"```json\n(.*?)\n```", (refs / f"{name}.md").read_text(), re.S)[0]
+        for name in ("derive", "clearance", "infer", "groups")
+    ]
     assert len(cli("groups", groups, 0)["candidates"]) == 2
     result = cli("derive", task, 0)
     assert result["verification_status"] == "verified"

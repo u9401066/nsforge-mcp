@@ -52,3 +52,5 @@ secrets/
 derivation_sessions/
 data/
 artifacts/
+*.sqlite3
+*.sqlite3-*

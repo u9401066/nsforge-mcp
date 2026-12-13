@@ -4,7 +4,12 @@ title: "NSForge"
 message: "Please cite this software with its exact Git commit and cite the original publications and datasets used."
 authors:
   - name: "NSForge Team"
+contact:
+  - family-names: "Gau"
+    given-names: "TZ Ping"
+    email: "u9401066@gap.kmu.edu.tw"
+    orcid: "https://orcid.org/0000-0001-9331-505X"
 repository-code: "https://github.com/u9401066/nsforge-mcp"
 license: Apache-2.0
 abstract: "NSForge provides deterministic derivation, identifiability checks, minimal measurement plans and replayable counterexamples for AI agents via CLI, skills and MCP."
-version: "0.4.0"
+version: "0.5.0"

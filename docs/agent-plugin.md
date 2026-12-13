@@ -1,6 +1,10 @@
 # NSForge for agents
 
-The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.4.0 includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
+The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. Plugin 0.5.0 adds [streamed JSONL jobs, compact replies, local history comparisons and two-compartment PK](batch-and-pk.md). It includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
+
+## Start with a file
+
+Run `nsforge batch --store run.sqlite3 < examples/batch/bolus.jsonl` once. This example exits 1 because rows 2 and 3 need another observation. Page issues with `nsforge inspect --store run.sqlite3 --after 0`. Read one full result with `--row 2`. For previously computed generic-input classifications, pass `"source":"recorded"` to `pk-ode`. See [the guide](batch-and-pk.md) for fresh Julia runs. This local workflow keeps raw reports out of the conversation. The MCP catalog is unchanged.
 
 ## Local setup
 
@@ -71,6 +75,8 @@ A timeout or other undecided solver response yields `unknown`. Exit 0 means the 
 **Example workflow.** Start with the units of clearance, volume and rate. Dimensional analysis suggests a dimensionless product. Choose a justified model before imposing an equation. Encode the measured rate ratio as a fixed coefficient, and test whether a clearance decrease follows. Change the allowed volume interval and rerun. Compare the conclusion with `nsforge clearance`, which uses a separate exact interval calculation. An unknown rate multiplied by an unknown volume would be nonlinear and lies outside this backend.
 
 ## Search for prior proofs
+
+The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
 
 ### Codex field report and regression case
 

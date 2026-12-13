@@ -1,0 +1,3 @@
+{"schema":"nsforge.pk/v1","model":"two_compartment_iv","observation":"absolute_known_dose"}
+{"schema":"nsforge.pk/v1","model":"two_compartment_iv","observation":"absolute_unknown_dose"}
+{"schema":"nsforge.pk/v1","model":"two_compartment_iv","observation":"normalized_known_dose"}

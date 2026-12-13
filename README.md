@@ -20,7 +20,7 @@ NSForge gives agents a traceable symbolic derivation engine through a portable s
 
 </div>
 
-**Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
+**Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [Batch derivations and PK (繁體中文)](docs/batch-and-pk.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
 
 ---
 
