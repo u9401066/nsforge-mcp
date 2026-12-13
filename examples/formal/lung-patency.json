@@ -1,0 +1,50 @@
+{
+  "name": "lung_patency",
+  "goal": "Compute regional vascular patency with residual transmission at complete collapse",
+  "given": {
+    "patency": "1",
+    "residual": "1",
+    "fraction": "1"
+  },
+  "unknowns": [
+    "effective"
+  ],
+  "assumptions": [
+    "patency >= 0",
+    "patency <= 1",
+    "residual >= 0",
+    "residual <= 1",
+    "fraction >= 0",
+    "fraction <= 1"
+  ],
+  "base_formulas": [
+    "effective = patency*(residual+(1-residual)*fraction)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "patency - patency*(1-residual)*(1-fraction)"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "0",
+        "expected": "patency*residual"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "1",
+        "expected": "patency"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

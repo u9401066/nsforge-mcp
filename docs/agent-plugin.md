@@ -142,6 +142,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | V1 [呼吸頻率](../examples/formal/breath-rate.json)，target ≥ 0（mL/min），volume > 0（mL） | rate = target / volume（1/min）。目標為 0 時頻率為 0 | 每次潮氣量固定。若肌力受限或頻率截頂，實際分鐘通氣量可能低於目標 |
 | S1 [化學刺激下的心率儲備](../examples/formal/chemo-reserve.json)，reserve ≥ 0（1/min），stimulus ≥ 0（無因次） | extra = reserve × stimulus / (1 + stimulus)。零刺激時增量為 0 | 僅描述正向增量。若刺激可為負，分母可能為零，模型不適用 |
 | N1 [接合處慢狀態](../examples/formal/junction-state.json)，dt ≥ 0（秒），entry、recovery ≥ 0（每秒），prior ∈ [0, 1] | slow = (prior + dt × entry) / (1 + dt × (entry + recovery))。零步長保留舊值 | 兩態轉移採隱式單步更新。步內速率固定，模型沒有辨識或校準這些速率 |
+| L1 [肺區開放比例](../examples/formal/lung-recruitment.json)，dt ≥ 0（秒），prior、target ∈ [0, 1]，tau > 0（秒） | 隱式鬆弛 current = (dt × target + prior × tau) / (dt + tau)。零步長保留原比例 | 每一步使用固定目標和時間常數。改用舊值計算右側差距會變成顯式更新，步長大時可能超過目標 |
+| L2 [肺區血管通暢度](../examples/formal/lung-patency.json)，fraction、patency、residual ∈ [0, 1] | effective = patency × (residual + (1 − residual) × fraction)。完全塌陷時保留 patency × residual，完全開放時回到 patency | 若原通暢度為零，開放也不恢復傳導。模型未包含壓差、實際灌流與氧合 |
+| D1 [供氣分流](../examples/formal/supply-split.json)，available ≥ 0（L/s），fraction ∈ [0, 1] | retained = available × (1 − fraction)。比例為 0 時全保留，為 1 時不保留 | 在限壓前先扣未供比例，再以剩下的流量扣逸散比例。兩者分開記帳。所得流量仍可能高於實際送達量 |
+
+D1 的 `available`、`fraction`、`retained` 分別對應 R1 的 `filtered`、`fraction`、`excreted`。選測逐字比對三份 `formal.lean`，供下游共用單次分流的實數命題。流率、體積與物質量各有獨立模型摘要，不能直接混算。
 
 N1 保留輸出同時出現在兩邊的原始方程。SymPy 路徑在代換後檢查右側自由符號。若左側只有未知數，右側仍含同一符號，就交給求解器隔離未知數。[回歸測例](../tests/test_implicit_target.py) 檢查求解來源、等價、邊界和參數順序。這類隱式定義若沒有單一明確候選式，保留未決，避免任選分支。僅找到一個候選仍需檢查定義域和唯一性。
 
