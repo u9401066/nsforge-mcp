@@ -121,6 +121,13 @@ The [synthetic example](../examples/infer/caval-conductance.json) assumes a comm
 
 At drops of (6, 3) mmHg, the total flow gives `6u + 3l = 4.5` L/min. At (4, 3) mmHg, `q = 4u + 3l`. Both `(u, l) = (1/2, 1/2)` and `(5/8, 1/4)` fit the first observation, predicting 3.5 and 3.25 L/min respectively. The claim `q = 3.5` is `underdetermined`. Halving both drops and the observed flow adds no information. An independent 6 L/min at (6, 6) mmHg supports the claim. Reserve the measured flow at (4, 3) for validation.
 
+### How much oxygen did the muscle consume?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/regional-oxygen.json`.
+The [synthetic example](../examples/infer/regional-oxygen.json) uses mL of O₂ at STPD over one interval. Net respiratory input is 30, total oxygen stores increase by 4 and there are no other external transfers. Muscle consumption `m` and all other consumption `o` therefore satisfy `m + o = 26`. The total store change already includes the signed change `d` in muscle stores.
+
+An independent measurement of net oxygen transfer into muscle gives `m + d = 6`. Both `(m, o, d) = (5, 21, 1)` and `(4, 22, 2)` fit, so `m = 5` is `underdetermined`. Measuring `d = 1` supports the claim. With a release of one unit (`d = −1`), consumption is 7. A model that assumes constant local stores supplies no independent evidence for `d = 0`.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
