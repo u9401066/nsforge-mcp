@@ -241,6 +241,13 @@ For one passive solute, the patient supplies `c = 4` mmol/L of plasma. The chamb
 
 At `p = 1, 4, 7`, [exact checks](../tests/test_plasma_exchange.py) give `d = −1/10, 0, 1/10` mmol respectively. At `p = 1`, mixing before the draw returns 1/10 mmol, but drawing first would return 1/20. The [order difference](../examples/formal/mixing-order.json) is positive even though the patient loses solute. Count only the actual transfer.
 
+### Can two exchanges hide a change in the middle?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/plasma-window.json`.
+This [synthetic window](../examples/infer/plasma-window.json) starts with 4 mmol in 100 mL of mobile plasma. The two chambers hold M and 6 − M mmol in 50 and 100 mL of plasma respectively, with 2 ≤ M ≤ 5. Each exchanges 25 mL in both directions. The first mixes before returning fluid. The second returns its opening mixture and draws from the updated mobile pool.
+
+The mobile amount ends at 4 mmol for every first gain t = (M − 2)/3 mmol. Measuring the intermediate amount 4 + t distinguishes the cases, including equality at 4.5 mmol. Reusing the opening concentration for the second draw gives 4 + t/4 mmol at the end while the combined total still closes. The [exact checks](../tests/test_plasma_window_inference.py) replay [carrier share](../examples/formal/carrier-share.json) and [mixing order](../examples/formal/mixing-order.json) with uniform plasma fraction 1/2. They also model rejection and retry as a reference rule. Software that posts the transfers needs its own rollback tests.
+
 ### Does unchanged NaOH imply zero heat release?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/absorber-heat.json`.
