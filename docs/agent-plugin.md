@@ -158,6 +158,13 @@ In this [synthetic 0.25 s window](../examples/infer/sweat-loss.json), the airway
 
 With supplied Na, K and Cl concentrations of 50, 5 and 55 mmol/L of sweat water, the claim that sodium loss exceeds 0.3 µmol is `underdetermined`. Independent total losses of 10, 12 and 14 mg imply 0.2, 0.3 and 0.4 µmol of sodium respectively. Both 9 and 15 mg contradict the model. [Exact checks](../tests/test_sweat_loss.py) cover charge balance and concentration changes before cell exchange. The model excludes skin storage, other ions and sensible heat carried by liquid water.
 
+### How much sensible heat leaves with liquid sweat?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/runoff-enthalpy.json`.
+In the [sweat balance](../examples/infer/sweat-loss.json), 12 mg of total water loss leaves 2 mg of liquid runoff after 10 mg evaporate. A supplied specific heat of 4000 J/(kg K) gives a capacity loss L of 8 mJ/K. Relative to 30 °C, [outlets from 32 to 34 °C](../examples/infer/runoff-enthalpy.json) export 16 to 32 mJ. The claim that export exceeds 24 mJ is `underdetermined`. Exactly 33 °C gives equality.
+
+For a synthetic store at T with capacity C > L, outlet x and existing heat increment Q, the [exact checks](../tests/test_runoff_enthalpy.py) reuse H7 and H8 below. The temperature change is `(Q + L(T − x))/(C − L)`. Carry the reduced capacity forward. Charge latent heat only for evaporation in Q. Changing the common temperature reference shifts both stored and exported heat while preserving the final temperature.
+
 ### Can the first and last readings locate peak sweat secretion?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/sweat-peak.json`.

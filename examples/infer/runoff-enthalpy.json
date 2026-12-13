@@ -1,0 +1,33 @@
+{
+  "constraints": {
+    "low": {
+      "terms": {
+        "outletC": "1"
+      },
+      "rhs": "32",
+      "op": ">="
+    },
+    "high": {
+      "terms": {
+        "outletC": "1"
+      },
+      "rhs": "34",
+      "op": "<="
+    },
+    "enthalpy": {
+      "terms": {
+        "sensibleMilliJ": "1",
+        "outletC": "-8"
+      },
+      "rhs": "-240",
+      "op": "="
+    }
+  },
+  "claim": {
+    "terms": {
+      "sensibleMilliJ": "1"
+    },
+    "rhs": "24",
+    "op": ">"
+  }
+}
