@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from sympy import Rational, exp, simplify, sqrt
+from sympy import Rational, Symbol, exp, simplify, sqrt
 
 from nsforge.application.derive import derive
 from nsforge.domain.entities import Expression
@@ -2032,3 +2032,62 @@ def test_heme_contact_reconstructs_physical_stores_from_effective_competition() 
     assert readings[:2] == [(1, 1, 2, half, 3), (1, 1, -half, half, half)]
     assert readings[3] == (1, 1, 0, half, 1)
     assert readings[4] == (1, 1, 0, Rational(3, 4), 1)
+
+
+def test_heme_sensitivity_matches_local_and_finite_changes_at_the_m8_root() -> None:
+    replay(
+        "heme-sensitivity",
+        "mmol/L",
+        ["bound", "free", "g", "vacant"],
+        "a65696a8e417689adbaea210663be5e188795082d1545cb197938b012d50c4d4",
+        boundaries=(("bound", "0"),),
+    )
+    engine = SymPyEngine()
+    competition = derived_rhs(engine, "heme-competition")
+    contact = derived_rhs(engine, "heme-contact")
+    sensitivity = derived_rhs(engine, "heme-sensitivity")
+    affinity = Symbol("affinity", nonnegative=True)
+    # Unit liquid, headspace and contact capacities, hence alpha = 1/2.
+    for blood, gas, sites, levels in [
+        (0, 5, 2, [0, Rational(2, 3), 3]),
+        (0, 2, 1, [0, 2, 10**6 * (10**6 - 1)]),
+        (0, 2, 0, [0, 1]),
+        (0, 0, 2, [0, 1]),
+    ]:
+        total = blood + Rational(gas, 2)
+        disc = sqrt(1 + 2 * affinity * (total + sites) + affinity**2 * (total - sites) ** 2)
+        inputs = {"total": total, "sites": sites, "g": affinity, "discroot": disc}
+        root = engine.substitute(competition, inputs).sympy_expr
+        derivative = root.diff(affinity)
+        previous_g = previous_x = 0
+        for g in levels:
+            x = simplify(root.subs(affinity, g))
+            free, vacant = total - x, sites - x
+            pressure = free / Rational(3, 2)
+            parcel = {"gas": gas, "capacity": 1, "contact": 1, "pressure": pressure}
+            moved = engine.substitute(contact, parcel).sympy_expr
+            assert simplify(blood + moved - pressure - x) == 0
+            sample = {"bound": x, "free": free, "vacant": vacant, "g": g}
+            response = simplify(engine.substitute(sensitivity, sample).sympy_expr)
+            assert simplify(1 + g * (free + vacant) - disc.subs(affinity, g)) == 0
+            assert 0 <= response <= min(x, free, vacant)
+            assert simplify(response - g * derivative.subs(affinity, g)) == 0
+            if g == 0:
+                assert response == 0 and derivative.subs(affinity, 0) == total * sites
+            if g > previous_g:
+                scale = 1 + g * (free + sites - previous_x)
+                secant = (x - previous_x) * scale
+                assert (
+                    simplify(
+                        secant - (g - previous_g) * (total - previous_x) * (sites - previous_x)
+                    )
+                    == 0
+                )
+            previous_g, previous_x = g, x
+            trial = Rational(min(total, sites), 2)
+            residual = trial - g * (total - trial) * (sites - trial)
+            assert abs(trial - x) <= abs(residual)
+            # Conditional saturation 1/2. Only oxygen tension varies.
+            for slope in [0, Rational(1, 4), 1]:
+                oxygen_slope = (vacant - response) * slope + response / 2
+                assert oxygen_slope >= 0

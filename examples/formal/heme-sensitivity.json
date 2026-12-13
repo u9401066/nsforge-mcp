@@ -1,0 +1,41 @@
+{
+  "name": "heme_sensitivity",
+  "goal": "Solve for the implicit log-affinity response of competitive binding at nonnegative affinity (at zero use the continuous extension), holding total CO and usable sites fixed. Free CO and open sites are the unbound remainders at the same root.",
+  "given": {
+    "bound": "mmol/L",
+    "free": "mmol/L",
+    "vacant": "mmol/L",
+    "g": "L/mmol"
+  },
+  "unknowns": [
+    "response"
+  ],
+  "assumptions": [
+    "bound >= 0",
+    "free >= 0",
+    "vacant >= 0",
+    "g >= 0"
+  ],
+  "base_formulas": [
+    "response*(1+g*(free+vacant)) = bound"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "bound/(1+g*(free+vacant))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "bound",
+        "at": "0",
+        "expected": "0"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}
