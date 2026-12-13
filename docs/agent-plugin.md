@@ -177,6 +177,19 @@ In the [synthetic example](../examples/infer/urine-window.json), each 0.25 s int
 
 For volumes `u` and `v` in mL, divide total amount by total volume to get `1000(a + b)/(u + v)` mmol/L. A dry window has no concentration. A dry final interval leaves the comparison undefined. [Exact checks](../tests/test_urine_window.py) cover unequal volumes, water alone, and errors that cancel in the charge balance or across intervals. Check each solute and transfer separately. Other flows can also change plasma stores.
 
+### Does the pressure drop determine the Reynolds number?
+
+Run both synthetic checks from the project root.
+
+```sh
+uv run --locked --extra inference nsforge infer < examples/infer/airway-reynolds.json
+uv run --locked --extra inference nsforge infer < examples/infer/airway-viscosity.json
+```
+
+A 4 × 12 mm rectangular section has area 48 mm² and hydraulic diameter 6 mm. For signed local flow `q` in L/s, use density `ρ` in kg/m³ and dynamic viscosity `u` in µPa·s at the same conditions. At `q = 1/2`, the synthetic Rohrer law `2q + 4|q|q` gives 2 cmH₂O. With `u = 20`, `Re = 3125ρ`. Density from 4/5 to 8/5 leaves `Re > 3750` underdetermined.
+
+With positive `u` from 15 to 25, the same comparison reduces to `50ρ − 3u > 0`. At `ρ = 6/5`, viscosities 19, 20 and 21 give values above, at and below the reference. [Exact SI checks](../tests/test_airway_reynolds.py) also show how reversing flow with different directional coefficients can change the pressure-drop magnitude at equal Re. Use actual flow at the section. The synthetic reference does not classify flow regimes or justify an additional pressure loss.
+
 ### Can equal gas volumes carry different amounts of oxygen?
 
 Run `uv run --locked --extra inference nsforge infer < examples/infer/bidirectional-gas.json`.
