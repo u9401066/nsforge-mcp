@@ -78,6 +78,21 @@ A timeout or other undecided solver response yields `unknown`. Exit 0 means the 
 
 **Example workflow.** Start with the units of clearance, volume and rate. Dimensional analysis suggests a dimensionless product. Choose a justified model before imposing an equation. Encode the measured rate ratio as a fixed coefficient, and test whether a clearance decrease follows. Change the allowed volume interval and rerun. Compare the conclusion with `nsforge clearance`, which uses a separate exact interval calculation. An unknown rate multiplied by an unknown volume would be nonlinear and lies outside this backend.
 
+### Can two right-censored results be ordered?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/censored-order.json`.
+The [synthetic example](../examples/infer/censored-order.json) compares two durations measured in seconds by the same method. A timeout supplies a lower bound only when the report states one. A failed measurement supplies no such bound.
+
+| First result | Second result | Verdict for `b > a` | Reason |
+|---|---|---|---|
+| `a > 20` | `b > 30` | underdetermined | Both (21, 31) and (40, 31) fit. |
+| `a = 30` | `b > 30` | supported | The lower bound excludes a tie. |
+| `a = 30` | `b >= 30` | underdetermined | Equality is possible. |
+| `a = 20` | `b = 10` | refuted | The second duration is shorter. |
+| `a > 20` | `b > 30` and `b <= 30` | inconsistent | No duration satisfies both bounds. |
+
+The solver can return different rational witnesses. Check each pair against the reported bounds and the corresponding side of the claim.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
