@@ -1453,3 +1453,55 @@ def test_heme_endpoints_require_independent_site_fractions_for_linear_recovery()
         plan = result["plans"][0]
         assert plan["add"] == ["swapped"]
         assert sum(Rational(k) * readings[row] for row, k in plan["coefficients"].items()) == value
+
+
+def test_redox_handoff_preserves_total_heme_and_excludes_carboxy_sites() -> None:
+    replay(
+        "heme-redox-share",
+        "1",
+        ["carboxy", "dt", "entry", "met", "recovery"],
+        "821f5cb55266822ae0045745834e7ae1fe0d10169c7bfc1d147a1e4525846f8c",
+        boundaries=(("dt", "0"),),
+    )
+    engine = SymPyEngine()
+    relative_step = derived_rhs(engine, "met-redox")
+    total_step = derived_rhs(engine, "heme-redox-share")
+    heme = derived_rhs(engine, "heme-weight")
+    total = 12
+    saturation, u, v = Rational(1, 2), Rational(3, 4), Rational(1, 4)
+    for carboxy, met in [(0, 0), (0, 12), (6, 3), (6, 6), (12, 0)]:
+        c, m = Rational(carboxy, total), Rational(met, total)
+        active = total - carboxy - met
+        for dt, entry, recovery in [(0, 1, 1), (2, 1, 1), (3, 2, 0), (3, 0, 1)]:
+            rates = {"dt": dt, "entry": entry, "recovery": recovery}
+            current = engine.substitute(total_step, {**rates, "carboxy": c, "met": m}).sympy_expr
+            assert 0 <= current <= 1 - c
+            if c == 1:
+                assert m == current == 0
+            else:
+                prior = m / (1 - c)
+                relative = engine.substitute(relative_step, {**rates, "prior": prior}).sympy_expr
+                assert (1 - c) * relative == current
+            denominator = 1 + dt * (entry + recovery)
+            oxidized = Rational(active * dt * entry, denominator)
+            reduced = Rational(met * dt * recovery, denominator)
+            assert 0 <= oxidized <= active and 0 <= reduced <= met
+            assert total * current == met + oxidized - reduced
+            remaining = active - oxidized + reduced
+            assert remaining + carboxy + total * current == total
+            inputs = {
+                "saturation": saturation,
+                "carboxy": c,
+                "met": current,
+                "carbweight": u,
+                "metweight": v,
+            }
+            weight = engine.substitute(heme, inputs).sympy_expr
+            assert total * weight == remaining * saturation + carboxy * u + total * current * v
+
+    # Same initial sample, two denominator errors with opposite biases.
+    rates = {"dt": 2, "entry": 1, "recovery": 1}
+    c, m = Rational(1, 2), Rational(1, 4)
+    correct = engine.substitute(total_step, {**rates, "carboxy": c, "met": m}).sympy_expr
+    wrong_pool = engine.substitute(relative_step, {**rates, "prior": m}).sympy_expr
+    assert (1 - c) * correct == Rational(1, 8) < correct == m < wrong_pool == Rational(9, 20)

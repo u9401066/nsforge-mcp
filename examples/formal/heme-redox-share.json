@@ -1,0 +1,44 @@
+{
+  "name": "heme_redox_share",
+  "goal": "Convert an implicit oxidation and reduction interval in the non-carboxylated pool to methemoglobin as a fraction of total heme in a single compartment, with fixed total heme and fixed carboxyhemoglobin during reaction.",
+  "given": {
+    "carboxy": "1",
+    "met": "1",
+    "dt": "s",
+    "entry": "1/s",
+    "recovery": "1/s"
+  },
+  "unknowns": [
+    "finalmet"
+  ],
+  "assumptions": [
+    "carboxy >= 0",
+    "met >= 0",
+    "carboxy + met <= 1",
+    "dt >= 0",
+    "entry >= 0",
+    "recovery >= 0"
+  ],
+  "base_formulas": [
+    "finalmet = met + dt*(entry*(1-carboxy-finalmet)-recovery*finalmet)"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(met+dt*entry*(1-carboxy))/(1+dt*(entry+recovery))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "dt",
+        "at": "0",
+        "expected": "met"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "1"
+  }
+}

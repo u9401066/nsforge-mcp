@@ -223,6 +223,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | R9 [尿檸檬酸鹽配對量](../examples/formal/citrate-speciation.json)，同一步檸檬酸鹽排出總量 T ≥ 0，專屬配鈉量 S 滿足 T ≤ S ≤ 3T（mmol） | CaCit⁻ 與 MgCit⁻ 排出量合計 P = (3T − S) / 2。S = T 時全部配對，S = 3T 時全為 Cit³⁻ | 沿用 R5 分別計算三種形態的排出量，R7 只計該筆檸檬酸鹽的配鈉量。不能以整份尿鈉代入 S。假設價態固定，無管腔再平衡或分泌 |
 | C11 [微血管鈣鎂轉移](../examples/formal/divalent-transfer.json)，單一金屬總量 X、蛋白結合量 B 均為 mmol，0 ≤ B ≤ X。小分子、蛋白路徑實際抽取分率 i、p ∈ [0,1] | 轉移量 J = i × (X − B) + p × B。游離與檸檬酸鹽配對部分同走小分子路徑。若 i = p，轉移量為 i × X | 每個方向各用其供體。當 i、p 均不超過區域份額 g 時，J ≤ g × X。共用供體的各路徑須一起核對預算，淋巴與回吸不能各自取用全量 |
 | M6 [血基質非氧結合權重](../examples/formal/heme-weight.json)，COHb、MetHb 占全部血基質位點的分率 c、m ≥ 0 且 c + m ≤ 1。可用位點的氧飽和度 S 及異常位點端點權重 u、v 均在 [0,1] | 令 r = 1 − c − m，插值權重 Y = rS + cu + mv。固定 c、m、u、v 時，Y 隨 S 的變化量為 r × ΔS。全阻斷時 Y 與 S 無關 | Y 只用於氨基甲酸及質子結合插值。給定總位點量 N，結合氧占用 NrS 個位點，若用 NY 會多計 N(cu + mv)。溶解氧另計一次 |
+| M7 [氧化還原後的 MetHb 總占比](../examples/formal/heme-redox-share.json)，同一血池輸運後總 Hb 當量 H > 0，COHb、MetHb 占總量分率 c、m ≥ 0 且 c + m ≤ 1。步長 t（秒）、氧化率 a、還原率 b（每秒）皆非負 | 固定 H 與 COHb，m′ = (m + ta × (1 − c)) / (1 + t × (a + b))。c < 1 時以 m / (1 − c) 作 M1 的 prior，將結果乘以 1 − c 即得 m′ | c = 1 時跳過 M1，m 和 m′ 都為零。M6 直接使用 c 與 m′。各血池分別更新，速率須另行提供 |
+
+M7 的[合成選測](../tests/test_physiology_exports.py)分別核對氧化與還原量的供體上限，再將更新後的位點量與 M6 的插值權重對照。例如 COHb 占一半、MetHb 占四分之一，氧化與還原率均為每秒 1，步長 2 秒。M1 在非 COHb 中得到 1/2，M7 在全部 Hb 中得到 1/4。若誤用全部 Hb 的 1/4 作 M1 初值並直接採用輸出，會得到 9/20。若對 M7 結果重複乘以非 COHb 比例，則會低估為 1/8。
 
 M6 的[合成選測](../tests/test_physiology_exports.py)沿用 H3 的加權平均算法，依血基質位點分率計算。c + m = 0 時直接取 Y = S。N = 0 或 r = 0 時，無法從占用量回算功能性氧飽和度。若多份樣本共用固定 u、v，且各有 S、c、m 與 Y，可把 Y − rS 作為讀值，交由 [nsforge design](measurement-design.md) 核對可辨識性。兩份樣本的 (c,m) 成比例時，線性反解缺少獨立資訊。測例加入一份比例不同的樣本後才還原兩個合成權重。這些權重未經臨床校準。
 
