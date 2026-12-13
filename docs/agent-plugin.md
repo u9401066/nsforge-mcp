@@ -107,6 +107,13 @@ The [synthetic example](../examples/infer/twitch-limit.json) uses two valid resp
 
 Both `(v, r) = (0, 0)` and `(2/15, 1/15)` fit. The claim `r = 0` is `underdetermined`. Report the bound `0 <= r < 0.1`. If the instrument reports `v <= 0.2`, the ratio can equal 0.1. This linear example requires a known positive first amplitude. An invalid stimulus supplies no detection bound.
 
+### Can one ventricular load predict pressure at another volume?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/ventricular-load.json`.
+The [synthetic example](../examples/infer/ventricular-load.json) fixes the chamber, contractile state and measurement method. End-systolic transmural pressure follows `P = e max(V − V₀, 0)`, with `0.05 ≤ e ≤ 20` mmHg/mL and `−150 ≤ V₀ ≤ 300` mL. An exact 80 mmHg at 50 mL implies `V₀ < 50` mL. At 50 mL and above, the solver can use `P = eV + b` with `b = −eV₀`.
+
+At 60 mL the claim `p = 100` mmHg is `underdetermined`. Both `(e, b) = (2, −20)` and `(2.1, −25)` fit the first load, predicting 100 and 101 mmHg respectively. Repeating that exact load adds no constraint. Adding an independent 120 mmHg at 70 mL supports the claim. Keep the actual 60 mL reading separate for validation. The calculation assumes exact observations within the positive-pressure branch.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.

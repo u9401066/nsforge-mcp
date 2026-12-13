@@ -1,0 +1,58 @@
+{
+    "constraints": {
+        "minSlope": {
+            "terms": {
+                "e": "1"
+            },
+            "op": ">=",
+            "rhs": "0.05"
+        },
+        "maxSlope": {
+            "terms": {
+                "e": "1"
+            },
+            "op": "<=",
+            "rhs": "20"
+        },
+        "minIntercept": {
+            "terms": {
+                "b": "1",
+                "e": "300"
+            },
+            "op": ">=",
+            "rhs": "0"
+        },
+        "maxIntercept": {
+            "terms": {
+                "b": "1",
+                "e": "-150"
+            },
+            "op": "<=",
+            "rhs": "0"
+        },
+        "firstLoad": {
+            "terms": {
+                "e": "50",
+                "b": "1"
+            },
+            "op": "=",
+            "rhs": "80"
+        },
+        "targetLoad": {
+            "terms": {
+                "p": "1",
+                "e": "-60",
+                "b": "-1"
+            },
+            "op": "=",
+            "rhs": "0"
+        }
+    },
+    "claim": {
+        "terms": {
+            "p": "1"
+        },
+        "op": "=",
+        "rhs": "100"
+    }
+}
