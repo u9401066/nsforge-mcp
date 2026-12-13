@@ -1,0 +1,33 @@
+{
+    "constraints": {
+        "amplitude": {
+            "terms": {
+                "v": "1"
+            },
+            "op": ">=",
+            "rhs": "0"
+        },
+        "belowLimit": {
+            "terms": {
+                "v": "1"
+            },
+            "op": "<",
+            "rhs": "0.2"
+        },
+        "fixedFirst": {
+            "terms": {
+                "r": "2",
+                "v": "-1"
+            },
+            "op": "=",
+            "rhs": "0"
+        }
+    },
+    "claim": {
+        "terms": {
+            "r": "1"
+        },
+        "op": "=",
+        "rhs": "0"
+    }
+}

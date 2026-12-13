@@ -100,6 +100,13 @@ The [synthetic example](../examples/infer/recovery-window.json) assumes one nega
 
 The difference `t − s` lies in `(−0.125, 1]` seconds. Both `(t, s) = (60.2, 60.25)` and `(61, 60.1)` fit, so `t > s` is `underdetermined`. Change the lower bound to `t > 60.25` and the claim is `supported`. With `t >= 60.25`, a tie is possible. This analysis cannot establish a single transition or a causal effect from the observations alone.
 
+### Does a response below the detection limit imply a zero ratio?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/twitch-limit.json`.
+The [synthetic example](../examples/infer/twitch-limit.json) uses two valid responses on one calibrated EMG channel. The first amplitude is exactly 2 mV. The fourth amplitude `v`, in mV, is only known to satisfy `0 <= v < 0.2`. The ratio `r = T4/T1` therefore satisfies `2r = v`.
+
+Both `(v, r) = (0, 0)` and `(2/15, 1/15)` fit. The claim `r = 0` is `underdetermined`. Report the bound `0 <= r < 0.1`. If the instrument reports `v <= 0.2`, the ratio can equal 0.1. This linear example requires a known positive first amplitude. An invalid stimulus supplies no detection bound.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
