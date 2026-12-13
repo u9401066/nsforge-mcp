@@ -1,0 +1,54 @@
+{
+  "name": "base_excess",
+  "goal": "Recover the Van Slyke base excess for a specified dilution of total hemoglobin on the iron-site basis, given plasma bicarbonate and pH at 37 degrees Celsius",
+  "given": {
+    "bicarb": "mmol/L",
+    "reference": "mmol/L",
+    "hb": "mmol/L",
+    "cell": "mmol/L",
+    "beta": "mmol/L",
+    "ph": "1",
+    "phref": "1",
+    "ratio": "1",
+    "slope": "1",
+    "fraction": "1"
+  },
+  "unknowns": [
+    "excess"
+  ],
+  "assumptions": [
+    "cell > 0",
+    "hb >= 0",
+    "hb <= cell",
+    "ratio > 0",
+    "ratio <= 1",
+    "fraction >= 0",
+    "fraction <= 1",
+    "bicarb >= 0",
+    "reference > 0",
+    "beta > 0",
+    "slope >= 0"
+  ],
+  "base_formulas": [
+    "excess*cell=(cell-(1-ratio)*fraction*hb)*(bicarb-reference+(beta+slope*fraction*hb)*(ph-phref))"
+  ],
+  "acceptance": [
+    {
+      "kind": "equivalence",
+      "params": {
+        "reference": "(1-(1-ratio)*fraction*hb/cell)*(bicarb-reference+(beta+slope*fraction*hb)*(ph-phref))"
+      }
+    },
+    {
+      "kind": "boundary",
+      "params": {
+        "variable": "fraction",
+        "at": "0",
+        "expected": "bicarb-reference+beta*(ph-phref)"
+      }
+    }
+  ],
+  "metadata": {
+    "output_unit": "mmol/L"
+  }
+}

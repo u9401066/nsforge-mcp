@@ -959,3 +959,37 @@ def test_same_draw_after_mixing_changes_venous_outlet() -> None:
     assert first == 6
     assert 10 - mixed_draw == 5
     assert first - (10 - mixed_draw) == excess == 1
+
+
+def test_base_excess_dilutes_both_hemoglobin_terms() -> None:
+    replay(
+        "base-excess",
+        "mmol/L",
+        ["beta", "bicarb", "cell", "fraction", "hb", "ph", "phref", "ratio", "reference", "slope"],
+        "d0809cc0b043f0eee8ce742fb64295a902e99437ba2032d01028c1448c7c2233",
+        boundaries=(("fraction", "0"),),
+    )
+    engine = SymPyEngine()
+    excess = derived_rhs(engine, "base-excess")
+    # Synthetic 37 °C sample using the Siggaard-Andersen Van Slyke convention.
+    constants = {
+        "cell": 21,
+        "hb": 9,
+        "reference": Rational("24.5"),
+        "phref": Rational("7.40"),
+        "beta": Rational("7.7"),
+        "slope": Rational("2.3"),
+        "ratio": Rational("0.57"),
+    }
+    for fraction in (Rational(0), Rational("0.33"), Rational(1)):
+        inputs = {**constants, "fraction": fraction}
+        reference = {**inputs, "ph": constants["phref"], "bicarb": constants["reference"]}
+        assert engine.substitute(excess, reference).sympy_expr == 0
+        sample = {**inputs, "ph": Rational("7.30"), "bicarb": Rational("22.5")}
+        actual = engine.substitute(excess, sample).sympy_expr
+        h = fraction * constants["hb"]
+        scale = 1 - (1 - constants["ratio"]) * h / constants["cell"]
+        buffer = constants["beta"] + constants["slope"] * h
+        assert actual == scale * (-2 - buffer / 10)
+        increased = {**sample, "bicarb": sample["bicarb"] + 1}
+        assert engine.substitute(excess, increased).sympy_expr - actual == scale

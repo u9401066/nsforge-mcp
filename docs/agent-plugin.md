@@ -212,6 +212,9 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS + g²[(P + R − bU − aV)² + 4(aR + bP)(U + V)]，呼叫端須提供正根 discroot = √Δ。[合成反例](../tests/test_physiology_exports.py) 取 a = b = 1/2，P = V = 0，R = U = 2，g = 1。若只檢查 discroot ≥ 1，代入 1 會得到 8/5，無法滿足兩相交換式。代入正根 4 時通量為 1 mmol/L 全血。此算例不驗證跨步的血氣平衡或水量變化。
 | W4 [紅血球過床水交換](../examples/formal/erythrocyte-transit.json)，alpha ∈ [0, 1]，cell、plasma、water、inside、outside 及 pool 皆正 | defect = (1 − alpha) × pool × (trial − prior) − alpha × water × cell × plasma × (inside − outside)，單位 mOsm/L 全血。零接觸時殘差為零要求出口座標等於入口座標 | 呼叫端須由同一候選出口提供兩相水量、滲透濃度及總量。只驗算候選殘差，未證明水合、氣體與滲透物聯立解的存在或唯一性 |
 | C7 [靜脈庫分批留存](../examples/formal/venous-cohorts.json)，earlier、fresh、opening 皆非負（mmol），kept ∈ [0, 1] | remaining = kept × (opening + earlier) + fresh。完全抽空後只剩本列流入量 | opening 是原始來源的剩餘量，earlier 是之前流入批次的剩餘量合計。先在步初混勻庫抽取，才加入 fresh。只適用相同時序的被動物質 |
+| C8 [Van Slyke 鹼剩餘](../examples/formal/base-excess.json)，37 °C 血漿碳酸氫根 bicarb ≥ 0，0 ≤ hb ≤ cell，cell > 0（mmol/L），0 < ratio ≤ 1，fraction ∈ [0,1] | 令 h = fraction × hb，F = 1 − (1 − ratio) × h / cell。excess = F × (bicarb − reference + (beta + slope × h) × (ph − phref))。參考點歸零 | hb 採全血總 Hb 的鐵位點濃度，cell 採紅血球內相同基準。須另驗採樣溫度與檢體來源。只輸出報告量，不回寫血液存量 |
+
+C8 的[合成選測](../tests/test_physiology_exports.py) 依 [Siggaard-Andersen 的 Van Slyke 方程](https://siggaard-andersen.dk/OsaTextbook.htm#VSEqn) 取 cell = 21、reference = 24.5、beta = 7.7（mmol/L），slope = 2.3、ratio = 0.57、phref = 7.40。全血取 fraction = 1，標準量取 0.33，兩處 h 都須替換。零分率只作代數端點。原始輸入未固定常數，也未包含完全氧合修正。這些檢查未驗證檢體重建或臨床效度。
 
 C7 在步初血量 V > 0、實際抽取量 D ∈ [0,V] 時用 kept = 1 − D/V。若 V = 0，僅允許 opening、earlier、D 都為零，取 kept = 1。每列結算後將原始來源與前期流入各乘 kept，再把 fresh 併入下一列的 earlier。本列新量只受後續抽取影響。相間轉移和反應另行入帳。
 
