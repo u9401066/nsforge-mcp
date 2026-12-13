@@ -138,3 +138,15 @@ uv run --locked nsforge design < examples/design/relaxation.json
 在指定候選中，獨立量到 Ceq 或同一時點的流量，任一項即可還原 R。再提供衰減率仍無法區分兩組。若初始容積和各庫壓力基準也已知，須把新增資訊納入模型。
 
 [精確分數重播](../tests/test_relaxation_design.py)另驗算兩條 R=2 的並聯支路、外壓平移、逆流與零流。以經典四階 Runge–Kutta 推進，步長 0.05 秒的壓差倍率為 26329/31104，步長 0.9 秒卻達 11/8。後者即使兩組數值結果相同且總量守恆，也把真實衰減算成了增長。
+
+### 體重與消失速率足以還原基準清除率嗎？
+
+[合成案例](../examples/design/allometry.json)採用 [Anderson 與 Holford（2008）](https://doi.org/10.1146/annurev.pharmtox.48.113006.094708) 摘要的體型縮放假設。令 s = W/(70 kg)，CL = CLref·s^(3/4)（L/min），V = Vref·s（L）。假設兩個基準值未知，所有量皆正，單室一階消失速率 k = CL/V（min⁻¹）。
+
+```sh
+uv run --locked nsforge design < examples/design/allometry.json
+```
+
+只量得 s 與 k 時，六個變數的約束秩為 5。取 s 的正四次根 t = 6/5，則清除率倍率為 t³，容積倍率為 t⁴，消失速率倍率為 1/t。基準值 (CLref, Vref) 取 (2, 8) 或 (4, 16) 都得到 k = 5/24 min⁻¹。再量時間常數 1/k 仍無法區分。
+
+在列出的候選中，獨立量得 CL、V、Vref 任一項即可，分別由 CL/t³、kV/t³、k·Vref·t 還原 CLref。[精確分數重播](../tests/test_allometry_design.py)核對三個方案、基準點與兩種體型的倍率。本例未納入成熟度和身體組成，不能用多室模型的終末斜率代替 k。
