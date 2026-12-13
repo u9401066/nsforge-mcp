@@ -2091,3 +2091,58 @@ def test_heme_sensitivity_matches_local_and_finite_changes_at_the_m8_root() -> N
             for slope in [0, Rational(1, 4), 1]:
                 oxygen_slope = (vacant - response) * slope + response / 2
                 assert oxygen_slope >= 0
+
+
+def test_heme_redistribution_is_signed_local_and_weighted_by_final_volume() -> None:
+    replay(
+        "heme-redistribution",
+        "mmol/L",
+        ["after", "before", "bound", "free", "g"],
+        "bf94a3a62f7b1011d2a1d0da4143f72f89a13f04a8c3d3b573f4a69a08ed01e3",
+        boundaries=(("g", "0"),),
+    )
+    engine = SymPyEngine()
+    competition = derived_rhs(engine, "heme-competition")
+    sensitivity = derived_rhs(engine, "heme-sensitivity")
+    redistribution = derived_rhs(engine, "heme-redistribution")
+    changes = []
+    for bound, free, before, g in [
+        (0, 2, 2, 1),
+        (1, 1, 1, 1),
+        (2, 0, 0, 1),
+        (1, 0, 2, 0),
+        (0, 1, 3, 1),
+        (0, 0, 0, 1),
+    ]:
+        total, sites = bound + free, bound + before
+        disc = sqrt(1 + 2 * g * (total + sites) + g**2 * (total - sites) ** 2)
+        sample = {"total": total, "sites": sites, "g": g, "discroot": disc}
+        final = simplify(engine.substitute(competition, sample).sympy_expr)
+        after = sites - final
+        endpoint = {"bound": final, "free": total - final, "vacant": after, "g": g}
+        response = engine.substitute(sensitivity, endpoint).sympy_expr
+        assert simplify(response * disc - final) == 0
+        inputs = {"bound": bound, "free": free, "before": before, "after": after, "g": g}
+        change = simplify(engine.substitute(redistribution, inputs).sympy_expr)
+        assert -bound <= change <= min(free, before)
+        assert bound + change == final and before - change == after
+        assert final + (free - change) == total and final + after == sites
+        drive = g * free * before - bound
+        assert (drive == change == 0) or drive * change > 0
+        if g == 0:
+            assert change == -bound
+        changes.append(change)
+
+    assert changes[:3] == [1, 0, -1]
+    # Convert mmol/L to mmol using each pool's final litres, then to g Hb equivalents.
+    sites_per_gram = Rational(1, 2)
+    for volumes, expected in [((1, 1, 1), 0), ((2, 1, 1), 1)]:
+        amounts = [v * d for v, d in zip(volumes, changes[:3], strict=True)]
+        uptake = sum(max(0, n) for n in amounts)
+        release = sum(max(0, -n) for n in amounts)
+        assert uptake > 0 and release > 0 and uptake - release == expected
+        assert sum(n / sites_per_gram for n in amounts) == expected / sites_per_gram
+
+    # A nonnegative but inconsistent terminal vacancy can overdraw the donor.
+    wrong = {"bound": 0, "free": 1, "before": 3, "after": 0, "g": 1}
+    assert engine.substitute(redistribution, wrong).sympy_expr == Rational(3, 2) > wrong["free"]

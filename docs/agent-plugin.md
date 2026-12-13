@@ -236,6 +236,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | S5 [兩時點平均動脈壓差](../examples/formal/shock-pressure-pair.json)，在事先指定的兩個時點，以相同方向計算兩組的有號壓差 a、v（mmHg） | common = abs(a + v)，contrast = abs(a − v)。worst = (common + contrast) / 2 = max(abs(a), abs(v))。兩刻都符合預設容差 ε ≥ 0，等價於 worst ≤ ε | 沿用 O5 的實數恆等式。S5 的輸入和輸出均為 mmHg，O5 為 mL，兩者的模型摘要不同。這個比較不涵蓋整段時間，也無法由此推論灌流或病因 |
 | M9 [有限氣室與單一檢體接觸](../examples/formal/heme-contact.json)，步首血中 CO 總量 T、氣室 CO 量 G 均按每 L 全血的 mmol 計。血相溶解容量 B、氣室容量 K 皆為正，接觸量 λ 非負，單位 mmol/(L·mmHg) | 令 α = λ/(K + λ)。將 T + αG 與 B + αK 作為 M8 的有效總量與容量，求步末血側游離 CO 分壓 p（mmHg）。M9 的有號入血量 J = α(G − Kp)，單位 mmol/L | 血中末量為 Bp 加上 M8 的結合量，實際氣室末量 G′ = (1 − α)G + αKp。兩者分別為 T + J、G − J。只有末壓差 G′/K − p 非零，才能用 J 除以此壓差反推 λ |
 | M10 [血基質競爭結合的局部響應](../examples/formal/heme-sensitivity.json)，取同一 M8 根 x、有效游離量 F = Q − x、空位 U = A − x（mmol/L）及 g ≥ 0（L/mmol） | 固定 M9 有效總量 Q 和可用位點 A，L = x / [1 + g(F + U)]（mmol/L）。g > 0 時 L 表示 x 對 log(g/g₀) 的局部響應，g₀ 為同單位正參考值 | 呼叫端須核對 x = gFU，才能使用 0 ≤ L ≤ min(x,F,U)。F 包含有效氣室項。g = 0 時 L 以連續延拓取零，不能取零的對數，此時 x 對 g 的右導數仍可非零 |
+| M11 [輸運後的 CO 重分配](../examples/formal/heme-redistribution.json)，反應前已結合 CO 量 B、溶解 CO 量 F、未被 CO 占用的可用位點 U，以及反應後的空位 U′ 都按每 L 全血的 mmol 計。條件係數 g ≥ 0（L/mmol） | 令 Q = B + F、A = B + U，從同一平衡狀態的 M8 可行根 x 求 U′ = A − x。淨結合量 δ = (gFU − B) / [1 + g(F + U′)]。g = 0 時 δ = −B | 僅作池內重分配。B、F、U 分別變為 B + δ、F − δ、U − δ。須先核對末空位，才有 −B ≤ δ ≤ min(F,U)。例如 B = 0、F = 1、U = 3、g = 1，誤傳 U′ = 0 會得 δ = 3/2，超過溶解庫 |
+
+M11 的[合成選測](../tests/test_physiology_exports.py)對照 M8 正根與 M10 的局部響應。取 Q = A = 2、g = 1，三池的 B 分別為 0、1、2，最後結合量皆為 1，淨變化依序為 +1、0、−1 mmol/L。即使三池等體積而總變化相消，各池仍須逐筆入帳。每池用輸運後的體積 V（L）乘 δ 換成 mmol，再除以正的位點換算係數（mmol/g），得到 COHb 的克當量變化。功能性 Hb 同量反向變化，總 Hb 保持不變。此反應步不含外部氣體交換。
 
 M10 的[合成選測](../tests/test_physiology_exports.py)用 M8 正根的符號微分和兩個親和係數下的有限差式交叉核對，包含兩庫接近耗盡的情形。固定酸鹼條件、二氧化碳張力及材料參數，只改變正氧張力 P。若條件飽和度 S 對 log(P/P₀) 的斜率 s 非負，結合氧 US 的相應斜率 (U − L)s + SL 也非負。這項條件式只檢查單一方向，無法保證多變量聯立解的唯一性或數值收斂。
 
