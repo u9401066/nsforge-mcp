@@ -1,0 +1,14 @@
+{
+  "constraints": {
+    "capture": {"terms":{"x":"1"}, "op":">=", "rhs":"0"},
+    "gas": {"terms":{"x":"1"}, "op":"<=", "rhs":"2"},
+    "alkali": {"terms":{"x":"2"}, "op":"<=", "rhs":"4"},
+    "regeneration": {"terms":{"y":"1"}, "op":">=", "rhs":"0"},
+    "calcium": {"terms":{"y":"1"}, "op":"<=", "rhs":"2"},
+    "carbonate": {"terms":{"y":"1","x":"-1"}, "op":"<=", "rhs":"1"},
+    "remaining": {"terms":{"n":"1","x":"2","y":"-2"}, "op":"=", "rhs":"4"},
+    "unchanged": {"terms":{"n":"1"}, "op":"=", "rhs":"4"},
+    "released": {"terms":{"q":"1","x":"-3","y":"-2"}, "op":"=", "rhs":"0"}
+  },
+  "claim": {"terms":{"q":"1"}, "op":"=", "rhs":"0"}
+}

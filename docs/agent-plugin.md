@@ -151,6 +151,13 @@ For one passive solute, the patient supplies `c = 4` mmol/L of plasma. The chamb
 
 At `p = 1, 4, 7`, [exact checks](../tests/test_plasma_exchange.py) give `d = −1/10, 0, 1/10` mmol respectively. At `p = 1`, mixing before the draw returns 1/10 mmol, but drawing first would return 1/20. The [order difference](../examples/formal/mixing-order.json) is positive even though the patient loses solute. Count only the actual transfer.
 
+### Does unchanged NaOH imply zero heat release?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/absorber-heat.json`.
+The [synthetic wet absorber](../examples/infer/absorber-heat.json) starts with 2 mmol available CO₂, 4 mmol NaOH, 2 mmol Ca(OH)₂ and 1 mmol Na₂CO₃. In one interval, capture (`x` mmol) consumes CO₂ and twice as much NaOH, forming equal amounts of Na₂CO₃ and water. Regeneration (`y` mmol) then converts Na₂CO₃ and Ca(OH)₂ into CaCO₃ and twice as much NaOH.
+
+Unchanged NaOH gives `x = y`. With synthetic heat coefficients of 3 and 2 J/mmol, `q = 3x + 2y` can be zero or positive. Measuring a **1 mmol increase** in CaCO₃ fixes both extents at 1 mmol and the heat release at 5 J. A 3 mmol increase contradicts the available calcium hydroxide. The [exact checks](../tests/test_absorber_heat.py) cover these material balances. The constraints alone cannot establish which extents a finite contact time permits or predict a device temperature.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
