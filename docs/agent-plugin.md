@@ -278,6 +278,15 @@ At effective pressure p = 64 mmHg the synthetic Adair weights wⱼ = binom(4,j)�
 
 For 8 functional sites in equivalent units, the five tetramer amounts are yⱼ = 2xⱼ. At 64 mmHg, imposing |j·yⱼ − (5−j)·yⱼ₋₁| ≤ 1/8 for j = 1…4 gives the sharp bound 23 ≤ 192y₄ ≤ 25. These limits assume the four supplied moments and the first material's ratios. They are synthetic checks with externally fixed pressure, without a closed oxygen inventory or clinical thresholds.
 
+### Can mixed carbamate readings distinguish two oxygenation states?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/carbamate.json`.
+The [synthetic sample](../examples/infer/carbamate.json) holds H = 40 nmol/L and dissolved CO₂ D = 1 mmol/L in cell water. In each state, half the terminal amines are neutral. The rest are protonated or carbamated, each fraction at least 1/8. An independent proton site is half occupied. At [mixing weight](../examples/formal/heme-weight.json) W = 1/2 the two measured fractions both average 1/4. W gives the oxy contribution to this mixture and can differ from oxygen occupancy.
+
+Repeating the same mixture leaves `carbDeoxy > carbOxy` underdetermined. At W = 1/4, readings of 3/16, 1/4 and 5/16 imply deoxy fractions of 1/8, 1/4 and 3/8 respectively, provided temperature, H, D and the two preparations remain fixed. A pure endpoint also suffices. The determinant W₂ − W₁ shrinks near equal weights, amplifying measurement errors.
+
+The [exact checks](../tests/test_carbamate_inference.py) distinguish a swapped allocation that hides opposite site errors from genuine equilibria with different [site constants](../examples/formal/thermal-carbamate.json). With 8 mmol of sites per litre of whole blood, all three half-mixtures give 2 mmol/L of carbamate carbon and a contribution of −4 mEq/L to the negative-charge balance. These totals cannot establish either endpoint's equilibrium.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
