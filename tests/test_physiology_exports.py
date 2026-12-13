@@ -1075,11 +1075,14 @@ def test_distal_potassium_replaces_sodium_without_another_chloride_draw() -> Non
     )
     engine = SymPyEngine()
     sodium = derived_rhs(engine, "urinary-potassium")
-    # Synthetic amounts after reabsorption. Each exchanged mmol replaces a cation.
-    for kcl, nacl in [(0, 0), (2, 0), (2, 3)]:
+    # kcl is unabsorbed U. Reserve the entire filtered load L for this step.
+    for kcl, nacl, filtered_k in [(0, 0, 0), (2, 0, 2), (2, 3, 4)]:
         chloride = kcl + nacl
-        for request, supply, stock_left in [(0, 5, 5), (5, 0, 5), (5, 2, 1), (5, 5, 5)]:
+        for request, supply, initial_k in [(0, 5, 9), (5, 0, 9), (5, 2, 5), (5, 5, 9)]:
+            assert 0 <= kcl <= filtered_k <= initial_k
+            stock_left = initial_k - filtered_k
             exchange = min(request, nacl, supply, stock_left)
+            assert filtered_k + exchange <= initial_k
             potassium = kcl + exchange
             for bicarbonate, free, paired in [(0, 0, 0), (1, 2, 3)]:
                 inputs = {
