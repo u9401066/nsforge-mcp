@@ -210,6 +210,11 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 | C6 [碳酸氫根與氯交換](../examples/formal/anion-exchange.json)，0 < a,b ≤ 1，g ≥ 0（L/mmol），discroot ≥ 1，四庫非負（mmol/L 全血） | flux = 2g(RU − PV) / (1 + gS + discroot)。零交換時為零。正值代表細胞向血漿釋出碳酸氫根，等量氯反向進入細胞 | P、R 為僅水合時的血漿及細胞碳酸氫根，U、V 為交換前的血漿及細胞氯。a、b 分別為血漿及細胞的水合權重，均為 1 / (1 + 該相水合接觸量) |
 
 C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS + g²[(P + R − bU − aV)² + 4(aR + bP)(U + V)]，呼叫端須提供正根 discroot = √Δ。[合成反例](../tests/test_physiology_exports.py) 取 a = b = 1/2，P = V = 0，R = U = 2，g = 1。若只檢查 discroot ≥ 1，代入 1 會得到 8/5，無法滿足兩相交換式。代入正根 4 時通量為 1 mmol/L 全血。此算例不驗證跨步的血氣平衡或水量變化。
+| W4 [紅血球過床水交換](../examples/formal/erythrocyte-transit.json)，alpha ∈ [0, 1]，cell、plasma、water、inside、outside 及 pool 皆正 | defect = (1 − alpha) × pool × (trial − prior) − alpha × water × cell × plasma × (inside − outside)，單位 mOsm/L 全血。零接觸時殘差為零要求出口座標等於入口座標 | 呼叫端須由同一候選出口提供兩相水量、滲透濃度及總量。只驗算候選殘差，未證明水合、氣體與滲透物聯立解的存在或唯一性 |
+
+W4 每升全血的參考血漿水 p 和細胞水 r 皆正，water = p + r。入口 prior 與出口 trial 使用同一座標。對座標 x，血漿水為 p × (1 − xr / water)，細胞水為 r × (1 + xp / water)。兩端水量都須為正。plasma 和 cell 是出口兩相水量各除以自己的參考水量。inside 和 outside 分別以每升細胞水及每升血漿水的 mOsm 計。pool = r × cell × inside + p × plasma × outside，以每升全血的 mOsm 計。
+
+[回歸測例](../tests/test_physiology_exports.py) 將 [W1 的水轉移量](../examples/graph/tissue-water.jsonl) 由 mL 換回 L 再建構 W4 出口，檢查零接觸、雙向轉移和理想等滲端點。有限接觸時 alpha = t / (t + tau)，其中 t ≥ 0、tau > 0，皆用秒。
 
 [熱帳選測](../tests/test_physiology_exports.py) 用同一組回流和抽取量，在兩個溫度基準下檢查期末焓等於期初焓加 net 與 other。抽取和回流量不相等時，單獨的 net 隨基準改變，核心溫差仍相同。
 

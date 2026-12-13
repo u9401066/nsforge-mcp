@@ -843,3 +843,60 @@ def test_implicit_anion_exchange_needs_the_actual_discriminant_root() -> None:
                 assert residual == 0
                 assert min(r - b * j, u - j, p + a * j, v + j) >= 0
                 assert simplify((u - j) + (v + j)) == u + v
+
+
+def test_erythrocyte_residual_at_tissue_water_solution() -> None:
+    replay(
+        "erythrocyte-transit",
+        "mOsm/L",
+        ["alpha", "cell", "inside", "outside", "plasma", "pool", "prior", "trial", "water"],
+        "b08cfcc39f61d587d82e611b247ad09257fcac98fa7ab9c2b4f00915a8fe1384",
+        boundaries=(("alpha", "0"),),
+    )
+    engine = SymPyEngine()
+    residual = derived_rhs(engine, "erythrocyte-transit")
+    graph = (EXAMPLES.parent / "graph/tissue-water.jsonl").read_text().splitlines()
+    transfer = json.loads(graph[2])
+    equation = derive(transfer)["derived_expression"]
+    assert isinstance(equation, str)
+    context = MathContext(assumptions={key: {} for key in transfer["given"]})
+    shift = engine.parse(equation.split("=")[1], context)
+    assert shift.is_valid
+    # Reference water in litres per litre of whole blood. W1 expects mL for each pool.
+    p, r = Rational(3, 5), Rational(1, 5)
+    water = p + r
+    prior = Rational(1, 4)
+    vi = r * (1 + prior * p / water)
+    ve = p * (1 - prior * r / water)
+    for alpha, ni, ne in [
+        (0, 80, 160),
+        (Rational(1, 2), 80, 160),
+        (Rational(1, 2), 40, 200),
+        (1, 80, 160),
+    ]:
+        inputs = {"alpha": alpha, "ni": ni, "ne": ne, "vi": 1000 * vi, "ve": 1000 * ve}
+        delta = engine.substitute(shift, inputs).sympy_expr / 1000
+        trial = prior + delta * water / (p * r)
+        cell = 1 + trial * p / water
+        plasma = 1 - trial * r / water
+        assert cell > 0 and plasma > 0
+        inside = ni / (r * cell)
+        outside = ne / (p * plasma)
+        values = {
+            "alpha": alpha,
+            "prior": prior,
+            "trial": trial,
+            "pool": ni + ne,
+            "cell": cell,
+            "plasma": plasma,
+            "water": water,
+            "inside": inside,
+            "outside": outside,
+        }
+        assert engine.substitute(residual, values).sympy_expr == 0
+        if alpha == 0:
+            assert trial == prior
+        elif alpha == 1:
+            assert inside == outside
+        else:
+            assert delta * (inside - outside) > 0
