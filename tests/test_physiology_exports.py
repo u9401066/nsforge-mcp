@@ -1327,3 +1327,61 @@ def test_urinary_citrate_sodium_identifies_combined_pairs_and_bounds_each_metal(
             assert u + a + b == total
             parcel = {"chloride": 0, "potassium": 0, "bicarbonate": 0, "free": u, "paired": a + b}
             assert engine.substitute(sodium, parcel).sympy_expr == counterion
+
+
+def test_divalent_transfer_respects_shared_site_and_regional_budgets() -> None:
+    replay(
+        "divalent-transfer",
+        "mmol",
+        ["bound", "protein", "small", "stock"],
+        "526ad7683dc27e23f58bc473dab5febdb2f59492ce8a86ebe884e686072277f6",
+        boundaries=(("bound", "0"),),
+    )
+    engine = SymPyEngine()
+    transfer = derived_rhs(engine, "divalent-transfer")
+    sites = derived_rhs(engine, "divalent-sites")
+    grant = derived_rhs(engine, "bed-grant")
+    charge = derived_rhs(engine, "citrate-charge")
+    # C10 supplies concentrations. Convert both pools to mmol in a synthetic 2 L donor.
+    volume = 2
+    calcium, magnesium = 1, 2
+    pools = []
+    for total, kc, km in [(3, 1, 2), (2, 4, 1)]:
+        levels = {"total": total, "kc": kc, "km": km, "calcium": calcium, "magnesium": magnesium}
+        vacant = engine.substitute(sites, levels).sympy_expr * volume
+        pools.append((total * volume, vacant * calcium / kc, vacant * magnesium / km))
+    (protein_sites, cp, mp), (citrate, cl, ml) = pools
+    ca, mg = calcium * volume + cp + cl, magnesium * volume + mp + ml
+    source = {
+        "calcium": ca / volume,
+        "magnesium": mg / volume,
+        "citrate": Rational(citrate, volume),
+    }
+    initial_charge = engine.substitute(charge, source).sympy_expr * volume
+    third = Rational(1, 3)
+    ca_out = mg_out = 0
+    for share, small, protein in [
+        (0, 0, 0),
+        (third, third, 0),
+        (third, 0, third),
+        (third, third, third),
+    ]:
+        region = {"available": volume * 1000, "share": share}
+        cap = engine.substitute(grant, region).sympy_expr / (volume * 1000)
+        assert 0 <= min(small, protein) <= max(small, protein) <= cap <= 1
+        moved = []
+        for stock, bound in [(ca, cp), (mg, mp), (ca, 0), (ca, ca)]:
+            inputs = {"stock": stock, "bound": bound, "small": small, "protein": protein}
+            amount = engine.substitute(transfer, inputs).sympy_expr
+            assert 0 <= amount <= cap * stock
+            assert amount - small * stock == (protein - small) * bound
+            moved.append(amount)
+        jca, jmg, unbound, fully_bound = moved
+        assert unbound == small * ca and fully_bound == protein * ca
+        assert protein * (cp + mp) <= protein * protein_sites
+        assert small * (cl + ml) <= small * citrate
+        partial_charge = 2 * (jca + jmg) - 3 * small * citrate
+        assert partial_charge == small * initial_charge + 2 * (protein - small) * (cp + mp)
+        ca_out += jca
+        mg_out += jmg
+    assert ca_out <= ca and mg_out <= mg

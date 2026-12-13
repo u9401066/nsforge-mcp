@@ -221,6 +221,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | N5 [運動終板穩態電位移](../examples/formal/endplate-shift.json)，span = Erev − Vrest ≥ 0（mV），電導比 gain ≥ 0，有效開放比例 opening 與慢不可用比例 slow 均在 [0,1] | 令 w = gain × opening × (1 − slow)，由電流平衡 shift = w × (span − shift) 得 shift = span × w / (1 + w)（mV）。在開放比例及電導比固定時，慢不可用比例升高不會增加電位移 | 開放比例由外部提供。不可直接把實驗 EC50 當作單一結合位點的 Kd。此式只描述局部穩態電位 |
 | C10 [鈣鎂競爭共用位點](../examples/formal/divalent-sites.json)，位點總濃度 T、游離鈣 c、游離鎂 m 均非負，條件解離常數 Kc、Km 皆為正，單位均為 mmol/L | 未占用位點 f = T / (1 + c/Kc + m/Km)。結合鈣為 f × c/Kc，結合鎂為 f × m/Km。三者合計為 T | 每個位點最多結合一個離子。輸入 c、m 必須是游離濃度。輸出 free 指空位濃度，不能當作游離金屬濃度 |
 | R9 [尿檸檬酸鹽配對量](../examples/formal/citrate-speciation.json)，同一步檸檬酸鹽排出總量 T ≥ 0，專屬配鈉量 S 滿足 T ≤ S ≤ 3T（mmol） | CaCit⁻ 與 MgCit⁻ 排出量合計 P = (3T − S) / 2。S = T 時全部配對，S = 3T 時全為 Cit³⁻ | 沿用 R5 分別計算三種形態的排出量，R7 只計該筆檸檬酸鹽的配鈉量。不能以整份尿鈉代入 S。假設價態固定，無管腔再平衡或分泌 |
+| C11 [微血管鈣鎂轉移](../examples/formal/divalent-transfer.json)，單一金屬總量 X、蛋白結合量 B 均為 mmol，0 ≤ B ≤ X。小分子、蛋白路徑實際抽取分率 i、p ∈ [0,1] | 轉移量 J = i × (X − B) + p × B。游離與檸檬酸鹽配對部分同走小分子路徑。若 i = p，轉移量為 i × X | 每個方向各用其供體。當 i、p 均不超過區域份額 g 時，J ≤ g × X。共用供體的各路徑須一起核對預算，淋巴與回吸不能各自取用全量 |
+
+C11 的[合成選測](../tests/test_physiology_exports.py)將 C10 的蛋白與檸檬酸鹽位點濃度乘以供體體積換成 mmol，鈣、鎂分別代入 C11。兩種金屬共用同一組抽取分率，這是額外的模型假設。測例沿用 W2 的區域份額與 C4 的固定價態，核對兩池位點上限、各區合計轉移量，以及兩路分率不同時的部分電荷變化。這裡只計鈣、鎂與檸檬酸鹽，無法判定整條微血管路徑是否電中性。
 
 R9 的[合成選測](../tests/test_physiology_exports.py)以 U、A、B 表示同一步 Cit³⁻、CaCit⁻、MgCit⁻ 的濾過量。須先滿足 0 ≤ T − P ≤ U。MgCit⁻ 排出量 b 的可行區間為 max(0, P − A) ≤ b ≤ min(P, B)，CaCit⁻ 排出量為 P − b。區間為空代表收支不符，兩端相等時才有唯一拆分。例如，濾過量依序是 2、3、2 mmol，T = 5、S = 7 mmol 時，兩種複合物的排出量可以是 3、1 或 2、2 mmol。兩種拆分共用同一筆配對總量，不能重複動用各自的上限。
 
