@@ -114,6 +114,13 @@ The [synthetic example](../examples/infer/ventricular-load.json) fixes the chamb
 
 At 60 mL the claim `p = 100` mmHg is `underdetermined`. Both `(e, b) = (2, −20)` and `(2.1, −25)` fit the first load, predicting 100 and 101 mmHg respectively. Repeating that exact load adds no constraint. Adding an independent 120 mmHg at 70 mL supports the claim. Keep the actual 60 mL reading separate for validation. The calculation assumes exact observations within the positive-pressure branch.
 
+### Does total caval flow identify both branch conductances?
+
+Run `uv run --locked --extra inference nsforge infer < examples/infer/caval-conductance.json`.
+The [synthetic example](../examples/infer/caval-conductance.json) assumes a common upstream pressure, known effective pressure drops and no dynamic redistribution. Upper and lower conductances `u` and `l` stay positive and fixed, with a sum between 0.1 and 10 L/(min·mmHg).
+
+At drops of (6, 3) mmHg, the total flow gives `6u + 3l = 4.5` L/min. At (4, 3) mmHg, `q = 4u + 3l`. Both `(u, l) = (1/2, 1/2)` and `(5/8, 1/4)` fit the first observation, predicting 3.5 and 3.25 L/min respectively. The claim `q = 3.5` is `underdetermined`. Halving both drops and the observed flow adds no information. An independent 6 L/min at (6, 6) mmHg supports the claim. Reserve the measured flow at (4, 3) for validation.
+
 ## Search for prior proofs
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
