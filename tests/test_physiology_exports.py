@@ -1700,3 +1700,51 @@ def test_line_precipitate_balances_retained_solid_and_one_mixed_withdrawal() -> 
                 if (available, limit, d, exposure) == (3, 1, 1, 1):
                     assert solid == Rational(1, 3)
                     assert dissolved == outlet == Rational(4, 3)
+
+
+def test_competitive_inhibition_compares_two_passes_without_an_extra_debit() -> None:
+    replay(
+        "inhibition-loss",
+        "mg",
+        ["available", "drive", "extra", "load"],
+        "d83b7cb6e575015350439262e1222ad484498637be8d5c69a381d60931036a57",
+        boundaries=(("extra", "0"),),
+    )
+    engine = SymPyEngine()
+    difference = derived_rhs(engine, "inhibition-loss")
+    removal = derived_rhs(engine, "saturable-pass")
+    for available, drive, km_mass, free in [
+        (0, 1, 1, 1),
+        (1, 0, 1, 1),
+        (1, 1, 1, 1),
+        (5, 3, 2, Rational(1, 2)),
+    ]:
+        load = km_mass + free * available
+        inputs = {"available": available, "drive": drive, "load": load}
+        baseline = engine.substitute(removal, inputs).sympy_expr
+        previous = 0
+        for unbound, ki in [(0, 1), (1, 2), (1, 1), (2, 2), (3, 1)]:
+            extra = km_mass * Rational(unbound, ki)
+            loss = engine.substitute(difference, {**inputs, "extra": extra}).sympy_expr
+            treated = engine.substitute(removal, {**inputs, "load": load + extra}).sympy_expr
+            assert 0 <= treated <= baseline <= available
+            assert previous <= loss == baseline - treated <= baseline
+            assert (loss == 0) == (available * drive * extra == 0)
+            assert available - treated == (available - baseline) + loss
+            if available == drive == km_mass == free == 1 and unbound == ki:
+                assert baseline == Rational(1, 3)
+                assert treated == Rational(1, 4)
+            previous = loss
+
+    # Even an exact positive ratio leaves the common scale unobserved.
+    result = design(
+        {
+            "model": "positive_monomials",
+            "variables": ["Iu", "Ki"],
+            "observations": {"ratio": {"Iu": "1", "Ki": "-1"}},
+            "target": {"Ki": "1"},
+            "candidates": {"free_level": {"Iu": "1"}},
+        }
+    )
+    assert result["log2_ratio"] == {"Iu": "1", "Ki": "1"}
+    assert result["minimum_extra"] == 1

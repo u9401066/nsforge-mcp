@@ -228,6 +228,9 @@ C6 的單式輸入需另核對判別式。令 S = P + R + bU + aV，Δ = 1 + 2gS
 | A4 [氣體串聯傳輸能力](../examples/formal/series-capacity.json)，膜側導通量 D、血側導通量 B = θ × Vc 均非負且 D + B > 0。兩側共用交換比例 f ∈ [0,1] | K = f × D × B / (D + B)，介於 0 與 f × min(D,B) 之間。D、B、K 皆以同一氣體體積基準的 L/(min·Pa) 表示 | [Roughton–Forster 串聯阻力模型](https://doi.org/10.1152/jappl.1957.11.2.290)另加共同縮放假設。將兩側導通量各乘 f，等同只將 K 的未縮放值乘一次 f。f 與血流份額不同，勿再據此縮減灌流或毛細血管容積 |
 | E.8 [管路實送差額](../examples/formal/delivery-offset.json)，期初管存 A、本步供應 I 均為非負 mg。固定管路體積 V > 0、排液量 D ≥ 0，單位 mL | 先均混再排液，出口交付量 O = D(A + I)/(V + D)。實送差額 δ = O − I = (DA − IV)/(V + D)，介於 −I 與 A 之間 | 僅供離線重播。停止供應後若仍有排液與庫存，出口仍會交付。直接注入繞過管路，在兩邊加上相同的直接注入量不改變差額 |
 | E.11 [管路留置固相增量](../examples/formal/line-precipitate.json)，期初溶解量加本步輸入為 A，原管路體積 V > 0 的可溶上限為 H。排液比例 d = D / V，接觸量 h = k Δt，均非負 | 呼叫端先算混合後超額 E = max(A − (1 + d)H, 0)，再求固相增量 P = hE / (1 + d + h)。A、H、E、P 均為 μmol | 固相留在管內。從 A − P 只抽取一次，期末溶解量 X′ = (A − P) / (1 + d)，出口量為 dX′。固定 A、H、h 時增加 d 不會增加 P。若同時改變輸入量，須重新計算 |
+| E4 [競爭抑制造成的單步移除差額](../examples/formal/inhibition-loss.json)，同一步可用母藥量 A、驅動量 G、額外負荷 J 均非負，基礎負荷 L > 0，皆為 mg | 基準移除量 R₀ = AG/(L + G)，受抑制時 Rᵢ = AG/(L + G + J)。差額 Δ = R₀ − Rᵢ = AGJ/((L + G)(L + G + J))。固定 A、G、L 時，Δ 隨 J 增加而不減 | 兩組分別沿用 M2。Δ 只作對照，不從母藥庫另外扣除。競爭作用本身不消耗抑制劑。任一 A、G、J 為零時差額為零 |
+
+E4 的[合成選測](../tests/test_physiology_exports.py)使用步前游離抑制劑濃度 Iu，與步末濃度及總濃度分開。給定體積 C > 0、正質量濃度 Km、母藥游離分率 f 及與 Iu 同單位的正競爭常數 Ki，取 L = Km × C + fA、J = Km × C × Iu/Ki。當 Iu = Ki，表觀 Km 加倍。取 A = G = Km × C = 1 mg、f = 1，移除量由 1/3 mg 降為 1/4 mg，未減半。Iu 與 Ki 同乘任意正數都不影響 J。[nsforge design](measurement-design.md) 以正值比例核對此限制，若另知 Iu 才可從該比例反推 Ki。單步差額無法預測跨步累積、酵素誘導或臨床交互作用。
 
 E.11 的[合成選測](../tests/test_physiology_exports.py)沿用 M2 與 E.8 的無因次比例，核對固相、溶解量及出口量之和為 A。當 A = 3H 且 d = h = 1，固相增量為 H/3，期末溶解量與出口量各為 4H/3。只有 E > 0 且 0 ≤ P < E 時才能用 P(1 + d)/(E − P) 反推 h。E = 0 時任何有限 h 都給出零增量。這是理想水性探針的離線模型，混合液 pH、溫度、溶解度及速率都需外給，無法判定製劑相容性、再溶解或堵塞。
 
