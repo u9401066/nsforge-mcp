@@ -1,7 +1,6 @@
 // Fixed synthetic inputs only. Surface the unmodified answers, including failures.
 import {ComputeEngine} from '@cortex-js/compute-engine'
 import nerdamer from 'nerdamer'
-import algebrite from 'algebrite'
 
 const ce = new ComputeEngine()
 const cases = [
@@ -15,8 +14,7 @@ for(const [name,expr,tree] of cases) {
   const row = {name}
   for (const [engine,solve] of Object.entries({
     nerdamer:()=>nerdamer.solve(expr,'x').text(),
-    cortex:()=>ce.expr(tree).solve('x')?.map(e=>e.json) ?? null,
-    algebrite:()=>algebrite.run('roots('+expr+',x)')
+    cortex:()=>ce.expr(tree).solve('x')?.map(e=>e.json) ?? null
   })) {
     try { row[engine]=solve() }
     catch(e){row[engine]={error:String(e).slice(0,120)}}

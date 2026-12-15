@@ -44,7 +44,7 @@ if [[ "${1:-}" == "--cortex" ]]; then
     exit
 fi
 if [[ "${1:-}" == "--cas-survey" ]]; then
-    node scripts/cas-survey/probe.mjs | tee /dev/stderr | cmp - scripts/cas-survey/observed.jsonl
+    node scripts/cas-survey/probe.mjs | tee /dev/stderr | cmp - scripts/cas-survey/active.jsonl
     exit
 fi
 git diff --cached --check

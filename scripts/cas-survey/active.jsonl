@@ -1,0 +1,5 @@
+{"name":"ppv","nerdamer":"{-(-200*h+200*l)*((h+l)^-1)}","cortex":[["Divide",["Multiply",200,["Add","h",["Negate","l"]]],["Add","h","l"]]]}
+{"name":"bolus","nerdamer":"{m*(v*e^(k*t*v^-1))^-1}","cortex":[["Divide","m",["Multiply","v",["Power","ExponentialE",["Divide",["Multiply","k","t"],"v"]]]]]}
+{"name":"biexponential","nerdamer":"{e^(-q*t)*(b+a*e^(-p*t+q*t))}","cortex":[["Add",["Multiply","a",["Power","ExponentialE",["Negate",["Multiply","p","t"]]]],["Divide","b",["Power","ExponentialE",["Multiply","q","t"]]]]]}
+{"name":"branches","nerdamer":"{2, -2}","cortex":[2,-2]}
+{"name":"removable singularity","nerdamer":"{}","cortex":[]}

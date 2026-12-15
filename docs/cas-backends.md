@@ -24,7 +24,7 @@
 
 ## 五個固定案例
 
-[輸入](../scripts/cas-survey/probe.mjs) · [原始輸出](../scripts/cas-survey/observed.jsonl)。Node 26.13.0。只比較指定方法的回傳形態，無時間排名或完整正確性保證。
+[三套件歷史輸入和鎖檔](https://github.com/u9401066/nsforge-mcp/tree/d957212a1abd80a785bbd3b2475fad78ad56ffc1/scripts/cas-survey) · [原始輸出](../scripts/cas-survey/observed.jsonl)。Node 26.13.0。只比較指定方法的回傳形態，無時間排名或完整正確性保證。
 
 | 目標 | Cortex 0.219.0 | Nerdamer 2.1.0 | Algebrite 1.4.0 |
 |---|---|---|---|
@@ -32,7 +32,9 @@
 | x² = 4 | 兩根 | 兩根 | 兩根 |
 | (x²−1)/(x−1) = 2 | 空陣列 | 空集 | roots 拒絕非多項式 |
 
-最後一題在 x = 1 無定義。求解器拒絕與「無解」必須分開。保留 Cortex 的 MathJSON 邊界，降低跨語言重新解析字串的風險。其他兩套只供固定案例選測。
+最後一題在 x = 1 無定義。求解器拒絕與「無解」必須分開。保留 Cortex 的 MathJSON 邊界，降低跨語言重新解析字串的風險。Nerdamer 只供固定案例選測。
+
+[現行輸入](../scripts/cas-survey/probe.mjs)保留五題，逐列核對[原結果的 Cortex 和 Nerdamer 欄位](../scripts/cas-survey/active.jsonl)。Algebrite 的 [npm 發行](https://registry.npmjs.org/algebrite)停在 2021 年，查核時[主線最近提交](https://github.com/davidedc/Algebrite/commit/4a91ef420f189d5157e6d313429bedabdf5a5a24)為 2022 年。它沒有承擔獨有的推導任務，已從日常比較的相依與執行路徑移除。歷史三套件結果保留原樣，兩套件選測不算重驗第三套。
 
 ## 使用
 
