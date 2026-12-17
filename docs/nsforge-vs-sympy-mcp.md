@@ -4,6 +4,29 @@
 > **SymPy-MCP Version Analyzed:** Vendor snapshot (37 tools)  
 > **NSForge Version:** v0.1.0+ (49 tools)
 
+## Architecture and workflow
+
+**How to read this historical comparison**
+
+```mermaid
+flowchart LR
+    N1["Versioned tool lists"] --> N2["Capability comparison"]
+    N3["Example requests"] --> N2
+```
+
+**Check the current release separately**
+
+```mermaid
+flowchart LR
+    N1["Identify the requested operation"] --> N2["Inspect installed engines"] --> N3["Check assumptions"] --> N4["Confirm the result"]
+```
+
+### Example output
+
+The engines command lists local capabilities without starting every solver.
+
+![The engines command lists local capabilities without starting every solver.](screenshots/engines.png)
+
 ## 🎯 Core Positioning
 
 **NSForge is NOT just a SymPy wrapper** — it's a **Derivation Assistant** that provides:

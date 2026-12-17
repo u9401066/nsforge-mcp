@@ -2,6 +2,35 @@
 
 The development checkout includes one [portable skill](../plugins/nsforge/skills/nsforge/SKILL.md), Codex and Claude Code manifests, a local CLI, and the existing MCP server. The plugin supports [streamed JSONL jobs, compact replies, local history comparisons and two-compartment PK](batch-and-pk.md). It includes offline Lean discovery and an [optional standalone Cortex solver](cas-backends.md). Install the CLI separately for strict verification and other commands. The published 0.4.0 wheel predates this interface.
 
+## Architecture and workflow
+
+**Host and execution boundaries**
+
+```mermaid
+flowchart LR
+    N1["Agent"] --> N2["Portable skill"] --> N3["CLI"]
+    N1 --> N4["MCP server"]
+    N3 --> N5["Local computation"]
+    N4 --> N5
+```
+
+**How to review a batch**
+
+```mermaid
+flowchart LR
+    N1["Submit JSONL"] --> N2["Read summary"] --> N3["Inspect unresolved rows"] --> N4["Request missing observations"]
+```
+
+### Example output
+
+Relative clearance resolves to r = q·v. The reference check passes while the Lean export remains unchecked.
+
+![Relative clearance resolves to r = q·v](screenshots/derive.png)
+
+The three bolus rows yield one completed result and two reviews. Exit code 1 signals unresolved rows.
+
+![The three bolus rows yield one completed result and two reviews](screenshots/batch.png)
+
 ## Select the smallest workflow
 
 Use `nsforge engines` for local prerequisites. For a connected set with explicitly declared external inputs and output units, see [linked formulas](formula-graph.md). Run `nsforge graph --store first.sqlite3 < examples/graph/clearance.jsonl`. Use `--reuse first.sqlite3` with a new output path for a revised file. Check the original assumptions even if two outputs share an expression. See [adapter maintenance](adapter-maintenance.md) for backend contracts and version updates.

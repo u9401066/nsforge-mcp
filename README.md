@@ -20,6 +20,30 @@ NSForge gives agents a traceable symbolic derivation engine through a portable s
 
 </div>
 
+## Architecture and workflow
+
+**Where the result comes from**
+
+```mermaid
+flowchart LR
+    N1["CLI or skill"] --> N2["Derivation request"]
+    N3["MCP"] --> N2
+    N2 --> N4["Solver"] --> N5["Expression and assumptions"]
+```
+
+**What a reviewer can verify**
+
+```mermaid
+flowchart LR
+    N1["Inspect equation"] --> N2["Check residual and domain"] --> N3["Review symbolic status"] --> N4["Check Lean status separately"]
+```
+
+### Example output
+
+Relative clearance resolves to r = q·v. The reference check passes while the Lean export remains unchecked.
+
+![Relative clearance resolves to r = q·v](docs/screenshots/derive.png)
+
 **Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [Batch derivations and PK (繁體中文)](docs/batch-and-pk.md) · [Linked formulas](docs/formula-graph.md) · [Adapter maintenance](docs/adapter-maintenance.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
 
 ---

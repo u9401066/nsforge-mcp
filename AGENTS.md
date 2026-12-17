@@ -94,3 +94,30 @@ Success = the amount the AI computes by hand approaches zero.
 ## Application boundary
 
 Keep domain-specific research inputs, model regressions and study protocols in the consuming project. Preserve immutable historical references. For a solver defect, reduce the problem to a portable fixture and add that regression here. Do not append a study log to the agent skill or require a checkout of a consumer.
+
+## 人類審閱與圖解規範
+
+所有層級、所有語言的 README 與重點文件都要有至少兩張不同的 Mermaid 圖。第一張解釋元件及資料邊界，第二張呈現操作順序、失敗或停止條件。圖前寫清楚要回答的問題，優先使用讀者在介面上找得到的名稱。維護架構、流程、介面或研究狀態時，同一提交更新相關圖與說明。規劃、合成示範與已驗收結果要分清楚。
+
+**推導覆核要核對的內容**
+
+```mermaid
+flowchart LR
+    A["原始方程與定義域"] --> B["候選式及驗算"]
+    B --> C["可支持的主張"]
+    B --> D["仍待核對的限制"]
+```
+
+**文件更新順序**
+
+```mermaid
+flowchart LR
+    A["核對本版行為"] --> B["更新元件與流程圖"]
+    B --> C["有示範時擷取實際畫面"]
+    C --> D["檢視渲染與遮蔽敏感內容"]
+    D --> E["暫存後執行本機選測"]
+```
+
+- 重點文件涵蓋架構、主要入口、整合、操作與驗證指南。新增或移動時更新 [.githooks/visual-docs.tsv](.githooks/visual-docs.tsv)。每列第一欄為文件，後續各欄為該頁要顯示的 PNG 截圖，欄位以 Tab 分隔，清單路徑一律從庫根目錄起算。產生式文件須同步維護產生器與來源。
+- 程式 Demo 以 `<!-- demo -->` 標記，附本機介面或終端實際輸出、可重現的輸入或命令、讀圖重點與限制。用有替代文字的 Markdown 相對路徑嵌入對應 PNG，不能用概念圖或捏造的回應冒充。符號驗算與 Lean 狀態分開標示。禁止病人身分、機密、憑證、隱藏評測資料或未授權內容。
+- [.githooks/visual-docs](.githooks/visual-docs) 只讀暫存版本與受影響的文件，檢查不同圖塊、已登錄圖片的引用與檔頭。提交前另在支援 Mermaid 的預覽中確認箭頭、標籤和內容，審閱者確認畫面與步驟吻合。

@@ -1,0 +1,26 @@
+# Document path, then required screenshot paths from the repository root (tab-separated).
+ARCHITECTURE.md
+CONSTITUTION.md
+CONTRIBUTING.md
+FORMULA_APIS.md
+README.md	docs/screenshots/derive.png
+README.zh-TW.md	docs/screenshots/derive.png
+ROADMAP.md
+docs/adapter-maintenance.md	docs/screenshots/engines.png
+docs/agent-plugin.md	docs/screenshots/derive.png	docs/screenshots/batch.png
+docs/batch-and-pk.md	docs/screenshots/batch.png
+docs/cas-backends.md	docs/screenshots/cortex.png
+docs/examples/fentanyl-pharmacokinetics.md	docs/screenshots/peak-check.png
+docs/examples/fentanyl-with-modifications.md	docs/screenshots/pk-assumption.png
+docs/examples/power-amp-coupling-capacitor.md	docs/screenshots/capacitor.png
+docs/formula-graph.md	docs/screenshots/graph.png
+docs/general-formula-exploration-roadmap.md	docs/screenshots/design.png
+docs/measurement-design.md	docs/screenshots/design.png
+docs/nsforge-skills-guide.md	docs/screenshots/derive.png
+docs/nsforge-vs-sympy-mcp.md	docs/screenshots/engines.png
+docs/responsibilities.md	docs/screenshots/derive.png
+docs/tools-reference.md
+formulas/README.md
+formulas/README.zh-TW.md
+formulas/derivations/README.md	docs/screenshots/derive.png
+templates/archive/README.md

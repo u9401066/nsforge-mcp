@@ -4,6 +4,24 @@
 
 感謝你有興趣為此專案做出貢獻！
 
+## Architecture and workflow
+
+**Contribution surfaces**
+
+```mermaid
+flowchart LR
+    N1["Change"] --> N2["Domain logic"]
+    N1 --> N3["Adapters"]
+    N1 --> N4["Agent documentation"]
+```
+
+**Review a change**
+
+```mermaid
+flowchart LR
+    N1["Identify the contract"] --> N2["Update callers and examples"] --> N3["Stage relevant files"] --> N4["Run selected hooks"]
+```
+
 ## 如何貢獻
 
 ### 回報問題 (Bug Report)

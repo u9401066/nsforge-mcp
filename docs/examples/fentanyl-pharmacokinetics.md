@@ -6,6 +6,52 @@
 
 ---
 
+## 架構與流程
+
+**簡化單一指數模型的效應室假設**
+
+```mermaid
+flowchart LR
+    N1["初始濃度"] --> N2["血漿濃度"] --> N3["效應室濃度"]
+    N4["分布速率"] --> N2
+    N5["平衡速率"] --> N3
+```
+
+**怎樣覆核數值**
+
+```mermaid
+flowchart LR
+    N1["固定假設"] --> N2["代入時間"] --> N3["比較峰值與十分鐘端點"] --> N4["標出舊表差異"]
+```
+
+### 操作畫面
+
+按下列簡化假設重算效應室濃度。數值用於檢查公式，未經病人資料驗證。
+
+![按下列簡化假設重算效應室濃度](../screenshots/peak-check.png)
+
+### 如何重算這張圖
+
+令初始效應室濃度為零，血漿濃度按單一指數下降。假設初始血漿濃度為 3.94 ng/mL，分布速率與效應室平衡速率分別為每分鐘 0.462 和 0.18。
+
+```bash
+python - <<'PYCODE'
+from math import exp, log
+alpha, ke0, c0 = 0.462, 0.18, 3.94
+peak = log(alpha / ke0) / (alpha - ke0)
+def ce(t):
+    return c0 * ke0 * (exp(-ke0*t) - exp(-alpha*t)) / (alpha - ke0)
+print("Peak time (min)", round(peak, 3))
+for t in [1, 2, 3, peak, 5, 10, 15, 20, 30, 45, 60]:
+    print(f"{t:6.2f} min   {ce(t):.4f} ng/mL")
+PYCODE
+```
+
+按這個模型，峰值出現在 **3.343 分鐘**，約 **0.8411 ng/mL**，第 10 分鐘約 **0.3909 ng/mL**。舊表的 2.56 和 1.2 ng/mL 無法由這組參數和公式重現。此試算只檢查算式，不能推定病人的腦部濃度、起效程度或用藥時機。
+
+<details>
+<summary>歷史示範（含數值不符的舊表，請勿用於臨床判斷或給藥）</summary>
+
 ## 🎯 問題設定
 
 ### 給定條件
@@ -380,3 +426,5 @@ Ce_10 = C0 * (ke0/(alpha-ke0)) * (exp(-ke0*t) - exp(-alpha*t))
 **Educational Value**: 展示 PK/PD 分離、Context-sensitive half-time 概念
 
 **⚠️ 醫療免責聲明**: 此計算僅供教育目的，實際臨床用藥必須由合格醫療人員評估。
+
+</details>

@@ -1,8 +1,26 @@
-# � NSForge Formula Repository
+# NSForge Formula Repository
 
 > **Not a formula bank - a derivation results repository**
 
 🌐 [English](README.md) | [繁體中文](README.zh-TW.md)
+
+## Architecture and workflow
+
+**What a derived formula needs**
+
+```mermaid
+flowchart LR
+    N1["Source equations"] --> N2["Derived relation"]
+    N3["Assumptions"] --> N2
+    N2 --> N4["Verification record"]
+```
+
+**Before reusing a formula**
+
+```mermaid
+flowchart LR
+    N1["Locate derivation"] --> N2["Review variables and units"] --> N3["Retest assumptions"] --> N4["Record the source version"]
+```
 
 ## 🎯 Purpose
 

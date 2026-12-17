@@ -24,6 +24,24 @@ Complete reference for all **91 MCP tools** across **11 modules**. The default
 
 ---
 
+## Architecture and workflow
+
+**How the catalog reaches an agent**
+
+```mermaid
+flowchart LR
+    N1["Tool catalog"] --> N2["Default exposure"]
+    N1 --> N3["Expanded exposure"]
+    N1 --> N4["Machine readable manifest"]
+```
+
+**Choosing the smallest operation**
+
+```mermaid
+flowchart LR
+    N1["Identify task"] --> N2["Inspect required fields"] --> N3["Run one tool"] --> N4["Review evidence and limits"]
+```
+
 ## MCP 2.1 discovery and result contract
 
 This checkout exactly pins MCP Python SDK 2.3.0 with protocol revision

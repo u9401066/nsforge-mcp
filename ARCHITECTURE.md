@@ -2,6 +2,24 @@
 
 NSForge MCP 架構文件（v0.4.0）
 
+## 架構與流程
+
+**推導工作的入口與邊界**
+
+```mermaid
+flowchart LR
+    N1["Agent 技能"] --> N2["CLI"] --> N3["推導服務"]
+    N4["MCP 工具"] --> N3
+    N3 --> N5["運算後端"]
+```
+
+**審閱推導輸出**
+
+```mermaid
+flowchart LR
+    N1["列出假設與定義域"] --> N2["執行推導"] --> N3["代回驗算"] --> N4["標記尚未證明的條件"]
+```
+
 ## 系統概覽
 
 NSForge 是一個 Domain-Driven Design（DDD）的神經符號推導系統。AI 負責理解與編排；domain 與 infrastructure 中的確定性元件負責建立、變換、驗證及保存公式。`nsforge` 核心不依賴 MCP，`nsforge_mcp` 是協議邊界。

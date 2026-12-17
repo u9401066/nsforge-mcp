@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+python3 .githooks/visual-docs || exit 1
 check_cortex_types() {
     local d=plugins/nsforge/skills/nsforge/scripts/nsforge_discovery
     (cd "$d"; node_modules/.bin/tsc --strict --noUncheckedIndexedAccess --target es2022 --module nodenext --types node --skipLibCheck --noEmit cortex.mts)

@@ -4,6 +4,30 @@
 
 🌐 [English](README.md) | [繁體中文](README.zh-TW.md)
 
+## Architecture and workflow
+
+**Inputs to a derivation record**
+
+```mermaid
+flowchart LR
+    N1["Base equations"] --> N2["Derivation steps"]
+    N3["Domain restrictions"] --> N2
+    N2 --> N4["Result and checks"]
+```
+
+**How to review a contribution**
+
+```mermaid
+flowchart LR
+    N1["Trace each input"] --> N2["Replay steps"] --> N3["Check edge cases"] --> N4["Document unresolved claims"]
+```
+
+### Example output
+
+Relative clearance resolves to r = q·v. The reference check passes while the Lean export remains unchecked.
+
+![Relative clearance resolves to r = q·v](../../docs/screenshots/derive.png)
+
 ## 🎯 What This Is
 
 This directory contains **derived formulas** - new formulas created by combining

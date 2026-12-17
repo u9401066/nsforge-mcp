@@ -4,6 +4,32 @@
 
 後續版本加入[相連公式與增量推導](formula-graph.md)。以下 batch 操作處理獨立任務。現在也能以 `units` 識別 groups，以 `rate_ratio` 識別 clearance。用 `nsforge engines` 查看當前登錄。
 
+## 架構與流程
+
+**批次推導的產物**
+
+```mermaid
+flowchart LR
+    N1["JSONL"] --> N2["逐列路由"] --> N3["SQLite 紀錄"]
+    N3 --> N4["摘要"]
+    N3 --> N5["逐列覆核"]
+```
+
+**三個藥動學問題怎麼讀**
+
+```mermaid
+flowchart LR
+    N1["固定給藥條件"] --> N2["檢查觀測尺度"]
+    N2 --> N3["可辨識則完成"]
+    N2 --> N4["缺尺度則列入覆核"]
+```
+
+### 操作畫面
+
+三筆單次給藥問題有一筆完成、兩筆待覆核。結束碼 1 表示有未決列。
+
+![三筆單次給藥問題有一筆完成、兩筆待覆核](screenshots/batch.png)
+
 ## 從一個檔案開始
 
 在已執行 `uv sync --locked --extra dev` 的工作樹中使用以下命令。每次指定新的 SQLite 檔。已安裝本版 CLI 時可省略 `uv run --locked`。

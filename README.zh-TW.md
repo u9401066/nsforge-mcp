@@ -20,6 +20,30 @@ NSForge 提供可追溯的符號推導核心。Agent 可透過外掛、JSON CLI 
 
 </div>
 
+## 架構與流程
+
+**代理從哪裡提交推導**
+
+```mermaid
+flowchart LR
+    N1["CLI 或技能"] --> N2["推導請求"]
+    N3["MCP"] --> N2
+    N2 --> N4["求解器"] --> N5["公式及前提"]
+```
+
+**驗算結果要分開看**
+
+```mermaid
+flowchart LR
+    N1["核對原式"] --> N2["檢查殘差與定義域"] --> N3["檢閱符號驗算"] --> N4["另查 Lean 狀態"]
+```
+
+### 操作畫面
+
+相對清除率得到 r = q·v。符號驗算通過，Lean 匯出仍待驗。
+
+![相對清除率得到 r = q·v](docs/screenshots/derive.png)
+
 **開發版** · [安裝 Agent 外掛及 CLI](docs/agent-plugin.md) · [低輸出批次推導與雙室藥動學](docs/batch-and-pk.md) · [公式圖與增量推導](docs/formula-graph.md) · [轉接器維護](docs/adapter-maintenance.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 醫學研究規劃](docs/v0.5-plan.md) · [專案分工與相依原則](docs/responsibilities.md)
 
 ---

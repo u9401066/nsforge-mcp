@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Check visual documentation in the Git index without starting a render service."""
+import posixpath
+import re
+import subprocess
+from pathlib import PurePosixPath
+
+LIST = ".githooks/visual-docs.tsv"
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def staged(path):
+    return git("show", ":" + path).decode("utf-8").replace("\r\n", "\n")
+
+
+def registry(body):
+    result = {}
+    for line in body.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        doc, *pictures = line.split("\t")
+        if doc in result or not doc.endswith(".md"):
+            raise SystemExit(f"{LIST}: invalid or duplicate path {doc}")
+        result[doc] = set(pictures)
+    return result
+
+
+def demo_name(path):
+    return re.search(r"(?:^|[._-])demo(?:[._-]|$)", PurePosixPath(path).name, re.I)
+
+
+def check(path, body, pictures, indexed):
+    # Only top-level diagrams count. Ignore Mermaid snippets nested in Markdown examples.
+    visible = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    blocks = re.findall(r"^(`{3,}|~{3,})([^\n]*)\n(.*?)^\1[ \t]*\r?$", visible, re.M | re.S)
+    diagrams = set()
+    for _, lang, text in blocks:
+        if lang.strip().lower() == "mermaid":
+            lines = [s.strip() for s in text.splitlines() if s.strip() and not s.strip().startswith("%%")]
+            if len(lines) >= 2:
+                diagrams.add(" ".join(" ".join(lines).split()))
+    if len(diagrams) < 2:
+        raise SystemExit(f"{path}: add two different Mermaid diagrams (structure and workflow)")
+    text = re.sub(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[ \t]*\r?$", "", body, flags=re.M | re.S)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    refs = {posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+            for target in re.findall(r"!\[[^\]\n]+\]\(([^\s)]+)\)", text)}
+    demo = re.search(r"^#{1,6}\s+.*(?:\bdemo\b|程式示範|操作畫面|Example output)", text, re.M | re.I)
+    if (demo or re.search(r"^<!-- demo -->$", body, re.M) or demo_name(path)) and not pictures:
+        raise SystemExit(f"{path}: register demo screenshots in {LIST}")
+    for image in pictures:
+        if image not in refs or image not in indexed:
+            raise SystemExit(f"{path}: expected a local Markdown image for {image}")
+        if not image.endswith(".png") or not git("show", ":" + image).startswith(b"\x89PNG\r\n\x1a\n"):
+            raise SystemExit(f"{path}: expected a PNG screenshot at {image}")
+
+
+def main():
+    changed = set(git("diff", "--cached", "--name-only", "--no-renames", "-z").decode().split("\0")[:-1])
+    if not changed:
+        return
+    rules = registry(staged(LIST))
+    indexed = set(git("ls-files", "-z").decode().split("\0"))
+    targets = set()
+    if LIST in changed:
+        previous = subprocess.run(["git", "show", "HEAD:" + LIST], capture_output=True)
+        old = registry(previous.stdout.decode()) if not previous.returncode else {}
+        targets.update(doc for doc in rules if rules[doc] != old.get(doc))
+        for doc in old.keys() - rules.keys():
+            if doc in indexed:
+                raise SystemExit(f"{doc}: keep the existing document in {LIST}")
+    for doc, pictures in rules.items():
+        if doc in changed or changed & pictures:
+            targets.add(doc)
+    for path in changed & indexed:
+        if not path.lower().endswith(".md"):
+            continue
+        name = PurePosixPath(path).name.lower()
+        if name in {"agents.md", "architecture.md", "contributing.md", "roadmap.md", "constitution.md"} or re.match(r"readme[._-]", name) or path in rules:
+            targets.add(path)
+        else:
+            body = staged(path)
+            if (demo_name(path) or "<!-- key-document -->" in body
+                    or re.search(r"^<!-- demo -->$|^#{1,6} +.*(?:\bdemo\b|程式示範|操作畫面|Example output)", body, re.I | re.M)):
+                targets.add(path)
+    for path in sorted(targets):
+        if path not in indexed:
+            raise SystemExit(f"{path}: update {LIST} after moving a document")
+        check(path, staged(path), rules.get(path, set()), indexed)
+    if targets:
+        print(f"Visual documentation: {len(targets)} staged or affected pages checked")
+
+
+if __name__ == "__main__":
+    main()
