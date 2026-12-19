@@ -6,6 +6,7 @@ import random
 import subprocess
 import sys
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 from sympy import Matrix
@@ -98,9 +99,20 @@ def test_random_small_systems_against_independent_rank_oracle():
                 "variables": variables,
                 "target": encode(target),
                 "observations": {k: encode(v) for k, v in given.items()},
+                "include_dependencies": True,
                 "candidates": {k: encode(v) for k, v in pool.items()},
             }
         )
+        independent = result["dependencies"]["independent"]
+        relations = result["dependencies"]["relations"]
+        assert set(given) - set(independent) == relations.keys()
+        assert Matrix([given[k] for k in independent]).rank() == len(independent)
+        for name, relation in relations.items():
+            assert relation[name] == "1" and set(relation) - {name} <= set(independent)
+            assert all(
+                sum(Fraction(w) * given[k][j] for k, w in relation.items()) == 0
+                for j in range(len(variables))
+            )
         expected = []
         for count in range(len(pool) + 1):
             for choice in itertools.combinations(pool, count):
@@ -185,3 +197,58 @@ def test_positive_root_cli_and_invalid_model():
     assert result["plans"] == [{"add": [], "powers": {"square": "1/2"}}]
     with pytest.raises(ValueError, match="positive_monomials"):
         design({**spec, "model": "unrestricted_polynomial"})
+
+
+def test_active_dependencies_replay_measurements_separately_from_state_ambiguity():
+    # Three sites, two independent differences. Both a common shift and
+    # relabeling sites before taking differences preserve the row relations.
+    fixture = Path(__file__).resolve().parents[1] / "examples/design/difference-network.json"
+    spec = json.loads(fixture.read_text())
+    given = spec["observations"]
+    detail = design(spec)
+    del spec["include_dependencies"]
+    plain = design(spec)
+    assert "dependencies" not in plain
+    deps = detail.pop("dependencies")
+    assert detail == plain == design({**spec, "include_dependencies": False})
+    assert detail["rank"] == 2 and detail["minimum_extra"] == 1
+    assert deps == {
+        "identity": "zero_sum",
+        "independent": ["ab", "ac"],
+        "relations": {
+            "bc": {"ab": "1", "ac": "-1", "bc": "1"},
+            "midpoint": {"ab": "-1/2", "ac": "-1/2", "midpoint": "1"},
+        },
+    }
+    weights = Matrix(
+        [[Fraction(rel.get(k, "0")) for k in given] for rel in deps["relations"].values()]
+    )
+    matrix = Matrix([[Fraction(row.get(k, "0")) for k in "abc"] for row in given.values()])
+    assert weights.rank() == matrix.rows - matrix.rank()
+    assert (weights * matrix).is_zero_matrix
+    for state in ([3, 6, -4], [6, 3, -4]):
+        actual = matrix * Matrix(state)
+        assert (weights * actual).is_zero_matrix
+        actual[2] += 1
+        assert not (weights * actual).is_zero_matrix
+
+
+def test_dependency_certificates_include_law_values_and_preserve_model_semantics():
+    spec = {
+        "variables": ["p", "q"],
+        "laws": {"ratio": {"p": "1", "q": "-1"}},
+        "observations": {"two": {"p": "2", "q": "-2"}},
+        "target": {"p": "1"},
+        "include_dependencies": True,
+    }
+    result = design({**spec, "model": "positive_monomials"})
+    assert result["status"] == "insufficient_candidates"
+    assert result["dependencies"] == {
+        "identity": "unit_product",
+        "independent": ["ratio"],
+        "relations": {"two": {"ratio": "-2", "two": "1"}},
+    }
+    assert design({**spec, "observations": {}})["dependencies"]["relations"] == {}
+    for flag in (1, "true", None, [], {}):
+        with pytest.raises(ValueError, match="include_dependencies"):
+            design({**spec, "include_dependencies": flag})

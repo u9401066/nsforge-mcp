@@ -58,16 +58,26 @@ def _reduce(row: Vector, weights: Vector, basis: Basis) -> tuple[Vector, Vector]
     return row, weights
 
 
-def _extend(basis: Basis, row: Vector, unit: Vector) -> None:
+def _extend(basis: Basis, row: Vector, unit: Vector) -> Vector | None:
+    """Insert a pivot or return a zero-row combination with the new row at +1."""
     row, weights = _reduce(row, unit, basis)
     for pivot, value in enumerate(row):
         if value:
             basis[pivot] = tuple(x / value for x in row), tuple(x / value for x in weights)
-            return
+            return None
+    return weights
 
 
 def _dot(x: Vector, y: Vector) -> Fraction:
     return sum((a * b for a, b in zip(x, y, strict=True)), Fraction(0))
+
+
+def _replay(rows: Rows, weights: Vector, expected: Vector) -> dict[str, str]:
+    # Replay against original columns independently of the elimination order.
+    reconstructed = tuple(_dot(weights, col) for col in zip(*rows.values(), strict=True))
+    if reconstructed != expected:
+        raise ArithmeticError("invalid row-span certificate")
+    return {name: str(w) for name, w in zip(rows, weights, strict=True) if w}
 
 
 def _certificate(basis: Basis, target: Vector, rows: Rows) -> dict[str, str] | None:
@@ -75,11 +85,7 @@ def _certificate(basis: Basis, target: Vector, rows: Rows) -> dict[str, str] | N
     if any(residual):
         return None
     weights = tuple(-x for x in negative)
-    # Replay against the original columns, independently of elimination order.
-    reconstructed = tuple(_dot(weights, col) for col in zip(*rows.values(), strict=True))
-    if reconstructed != target:
-        raise ArithmeticError("invalid row-span certificate")
-    return {name: str(w) for name, w in zip(rows, weights, strict=True) if w}
+    return _replay(rows, weights, target)
 
 
 def _witness(basis: Basis, target: Vector, active: Rows, variables: list[str]) -> dict[str, str]:
@@ -102,12 +108,13 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
     model = spec.get("model", "linear_state_differences")
     if model not in ("linear_state_differences", "positive_monomials"):
         raise ValueError("expected linear_state_differences or positive_monomials")
-    if (
-        not {"variables", "target"}
-        <= spec.keys()
-        <= {"model", "variables", "laws", "observations", "target", "candidates"}
-    ):
-        raise ValueError("expected variables, target and optional laws, observations, candidates")
+    options = {"model", "laws", "observations", "candidates", "include_dependencies"}
+    required = {"variables", "target"}
+    if not required <= spec.keys() <= required | options:
+        raise ValueError("expected variables, target and optional design fields")
+    include = spec.get("include_dependencies", False)
+    if not isinstance(include, bool):
+        raise ValueError("include_dependencies must be a boolean")
     raw = spec["variables"]
     if not isinstance(raw, list) or not 1 <= len(raw) <= 24:
         raise ValueError("provide 1 to 24 variables")
@@ -124,14 +131,29 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
         raise ValueError("row names must be unique across all three groups")
     units = {k: tuple(Fraction(i == j) for j in range(len(rows))) for i, k in enumerate(rows)}
     base: Basis = {}
+    independent: list[str] = []
+    relations: dict[str, dict[str, str]] = {}
     for name, row in active.items():
-        _extend(base, row, units[name])
+        dependency = _extend(base, row, units[name])
+        if include:
+            if dependency is None:
+                independent.append(name)
+            else:
+                # Elimination uses only prior pivots. Each relation has its own
+                # distinct non-pivot row, so these form a left-nullspace basis.
+                relations[name] = _replay(rows, dependency, (Fraction(0),) * len(variables))
     result: dict[str, object] = {
         "model": model,
         "rank": len(base),
         "unobserved_dimension": len(variables) - len(base),
     }
     multiplicative = model == "positive_monomials"
+    if include:
+        result["dependencies"] = {
+            "independent": independent,
+            "identity": "unit_product" if multiplicative else "zero_sum",
+            "relations": relations,
+        }
     if multiplicative:
         result["domain"] = "strictly_positive"
         result["target_ratio_for_witness"] = "2"

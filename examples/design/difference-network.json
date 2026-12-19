@@ -1,0 +1,12 @@
+{
+  "variables": ["a", "b", "c"],
+  "target": {"a": "1"},
+  "observations": {
+    "ab": {"a": "-1", "b": "1"},
+    "ac": {"a": "-1", "c": "1"},
+    "bc": {"b": "-1", "c": "1"},
+    "midpoint": {"a": "-1", "b": "1/2", "c": "1/2"}
+  },
+  "candidates": {"anchor": {"b": "1"}},
+  "include_dependencies": true
+}
