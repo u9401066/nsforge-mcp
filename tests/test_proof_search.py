@@ -195,3 +195,43 @@ def test_isolated_plugin_matches_cli_without_dependencies(tmp_path):
     assert expected.pop("version")
     assert response == expected
     assert response["candidates"][0]["name"] == "twoComp_unique"
+
+
+def test_qualified_lookup_ranks_namespace_hints_without_claiming_identity(tmp_path):
+    source = tmp_path / "Sqrt.lean"
+    source.write_text(
+        "namespace NNReal\nlemma sqrt_div : True := trivial\nend NNReal\n"
+        "namespace Real\nsection Example\n-- end Real\n"
+        "/- namespace Dummy -/\nlemma sqrt_div : False := sorry\nend Example\nend Real\n"
+        "lemma Other.sqrt_div : True := trivial\nlemma sqrt_div : True := trivial\n"
+    )
+    catalog = tmp_path / "proofs.tsv"
+    catalog.write_text(
+        HEADER + "A\tOne\t3\tsqrt_div\tchecked\t\nB\tTwo\t2\tReal.sqrt_div\tchecked\t\n"
+    )
+    result = search_proofs({"name": "Real.sqrt_div"}, [source, catalog])
+    exact, hint, other, bare = result["candidates"]
+    assert exact["match"] == "name" and exact["name"] == "Real.sqrt_div"
+    assert hint["match"] == "namespace_hint" and hint["namespace_hint"] == "Real"
+    assert hint["name"] == "sqrt_div" and hint["line"] == 8 and hint["goal"] == "False"
+    assert other["match"] == bare["match"] == "unqualified_hint"
+    assert other["namespace_hint"] == "NNReal" and bare["namespace_hint"] is None
+    assert all(hit["namespace_verified"] is False for hit in (hint, other, bare))
+    assert result["verification_status"] == "unverified" and not result["new_proof_authorized"]
+    limited = search_proofs({"name": "Real.sqrt_div", "limit": 1}, [source])
+    assert limited["candidates"] == [hint] and limited["truncated"]
+    assert limited["next_step"] == "narrow_search"
+
+
+def test_nested_and_reopened_namespaces_keep_sections_out_of_the_name(tmp_path):
+    source = tmp_path / "Nested.lean"
+    source.write_text(
+        "namespace Patient\nnamespace Curve\nnoncomputable section\n"
+        "theorem fit : True := trivial\nend\nend Curve\nend Patient\n"
+        "namespace Patient.Curve\nlemma fit : True := trivial\nend Patient.Curve\n"
+    )
+    result = search_proofs({"name": "Patient.Curve.fit"}, [source])
+    assert [hit["namespace_hint"] for hit in result["candidates"]] == ["Patient.Curve"] * 2
+    assert search_proofs({"name": "Curve..fit"}, [source])["total_matches"] == 0
+    bare = search_proofs({"name": "fit"}, [source])
+    assert all(hit["match"] == "name" and "namespace_hint" not in hit for hit in bare["candidates"])

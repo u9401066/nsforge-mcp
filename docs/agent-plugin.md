@@ -148,6 +148,23 @@ Neither answers the inverse parameter question on its own. This is one fixed cas
 Record future feedback as a minimal anonymized query, source commit, missed or misleading
 candidate, expected next action and focused regression test. Keep private inputs local.
 
+### Checking a qualified name
+
+<!-- demo -->
+
+Set `MATHLIB` to the local `Mathlib` directory at [revision fc4f59e](https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Analysis/Real/Sqrt.lean#L377). The [earlier scanner](https://github.com/u9401066/nsforge-mcp/commit/b136e49d81618d1a308fe6949c50d6aaf3a23b6d) missed `Real.sqrt_div` and `Real.sqrt_mul_self` because the file declares short names inside `namespace Real`. Each query now finds two possible declarations. Check the types before reuse.
+
+```sh
+printf '%s\n' '{"name":"Real.sqrt_div"}' |
+  nsforge proof-search --source "$MATHLIB/Analysis/Real/Sqrt.lean" |
+  jq -c '.verification_status,.candidates[]|if type=="object" then
+    [.line,.name,.namespace_hint,.match,.namespace_verified] else . end'
+```
+
+![The scanner ranks the real square-root lemma above a distinct lemma on nonnegative reals](screenshots/proof-namespace.png)
+
+The columns show the line, written name, inferred namespace, match kind and namespace verification flag. Line 377 assumes a nonnegative numerator in ℝ. Line 90 works in ℝ≥0. Both flags remain false. The [regression cases](../tests/test_proof_search.py) cover ambiguity, comments, nested scopes and priority of full names.
+
 ### Query choices
 
 Use `proof-search` before proposing a formalization. It reads local text and never invokes Lean, builds dependencies, runs proof scripts or contacts a service. Choose local source paths explicitly. The shell variables below refer to a catalog TSV, the Mathlib source directory and a project source directory respectively.
@@ -163,7 +180,7 @@ printf '%s\n' '{"goal":"?s * ?x / (?s * ?y) = ?x / ?y"}' |
 The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28.0](https://github.com/leanprover-community/mathlib4/blob/8f9d9cff6bd728b17a24e163c9402775d9e6a365/Mathlib/Algebra/GroupWithZero/Units/Basic.lean#L408), `mul_div_mul_left` uses a nonzero scale. A positive real scale supplies this condition. Another candidate in a Euclidean domain requires divisibility. Inspect the domain and the local section variables before choosing a result. The ratio identity alone says nothing about whether the measurements follow that model.
 
 - Choose `name`, `goal`, or `terms` with an optional goal. Terms are 1–12 fragments of up to 80 characters. Spaces, ASCII hyphens, underscores and case are ignored. Small explicit families expand two-compartment, one-compartment and ambiguous PPV names. Inspect `expanded_terms` and per-hit `matched_terms`. Supply project-specific terms for other concepts. No embeddings or remote search. A family is not an assertion of semantic equivalence. A goal adds alternatives and ranks first. Equal-ranked term hits are interleaved by source. Inspect each source count even on a hit.
-- Literal `name` and `goal` take up to 1,024 characters. `name` searches case-insensitive substrings, ranking complete names first. Source names are as written, so search by short name for declarations inside namespaces. `goal` matches the whole conclusion with whitespace ignored between tokens. A repeated placeholder such as `?s` must match the same identifier. Constants, parentheses, operators and operand order matter. Use `limit` from 1 to 50 (default 10). If `truncated`, narrow the source or query.
+- Literal `name` and `goal` take up to 1,024 characters. `name` searches case-insensitive substrings, ranking complete names first. For a qualified name, the scanner also checks short declarations in Lean files. Simple `namespace`, `section` and `end` lines help rank a matching `namespace_hint` ahead of partial names. Other same-name hits appear last as `unqualified_hint`. Both are lexical clues. Confirm the full name with Lean in a trusted checkout. TSV catalogs retain literal matching. `goal` matches the whole conclusion with whitespace ignored between tokens. A repeated placeholder such as `?s` must match the same identifier. Constants, parentheses, operators and operand order matter. Use `limit` from 1 to 50 (default 10). If `truncated`, narrow the source or query.
 - Repeat `--source` for up to 16 non-overlapping inputs. A directory searches ordinary `.lean` files recursively, omitting hidden subdirectories and symlinks. Point directly at the dependency source tree when it lives under a hidden build directory. A single `.lean` file is also accepted. UTF-8 files may be up to 8 MiB each. Name searches also accept a TSV with fields `topic`, `module`, `line`, `name`, `status`, `axioms` in this order. Catalog line numbers refer to the original declaration. Catalog status is reported as supplied.
 - Save the source revision, query and output for comparison. `input_digest` covers the JSON query. Each coverage digest covers relative filenames and file hashes in deterministic traversal order. Each candidate includes the source hash. For a TSV this identifies the catalog itself.
 - The scanner recognizes common `theorem` and `lemma` headers up to 4,096 characters ending at an outer `:=`. It cannot resolve notation, surrounding section assumptions, generated declarations, private visibility, implicit types or semantic equivalence. It does not inspect proof validity. Even a declaration containing `sorry` can appear. Names with unparsed headers remain searchable with null binders and goal. The unparsed count only includes recognized declaration starts.

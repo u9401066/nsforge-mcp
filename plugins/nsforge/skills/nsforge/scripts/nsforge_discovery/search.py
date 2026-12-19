@@ -72,6 +72,12 @@ _COMMENT = re.compile(r'/-|--|"(?:[^"\\]|\\.)*"')
 _BLOCK = re.compile(r"/-|-/")
 _DELIMITER = re.compile(r":=|[(){}\[\]⦃⦄:]")
 _IDENT = r"[^\W\d][\w']*"
+_QUALIFIED = re.compile(rf"(?:{_IDENT}\.)+{_IDENT}")
+_SCOPE = re.compile(
+    r"^[ \t]*(?:(?:public|private|noncomputable|meta)[ \t]+)*(namespace|section|end)"
+    r"(?:[ \t]+([\w'.]+))?[ \t]*\r?$",
+    re.MULTILINE,
+)
 _TOKEN = re.compile(rf"\??{_IDENT}|[0-9]+|\S")
 _MAX_FILE = 8 * 1024 * 1024
 _MAX_HEADER = 4096
@@ -135,20 +141,39 @@ def _bindings(pattern: list[str], goal: str) -> dict[str, str] | None:
     return bindings
 
 
-def _lean(text: str, stats: dict[str, int]) -> Iterator[dict[str, Any]]:
+def _lean(text: str, stats: dict[str, int], short: str) -> Iterator[dict[str, Any]]:
     text = _mask(text)
     declarations = list(_DECL.finditer(text))
+    scopes: list[tuple[str, str]] = []
     line, pos = 1, 0
     for i, decl in enumerate(declarations):
         line += text.count("\n", pos, decl.start())
-        pos = decl.start()
         stop = declarations[i + 1].start() if i + 1 < len(declarations) else len(text)
         header = _header(text, decl.end(), stop)
         if not header or not header[1]:
             stats["unparsed_headers"] += 1
-            yield {"name": decl["name"], "line": line, "binders": None, "goal": None}
-            continue
-        yield {"name": decl["name"], "line": line, "binders": header[0], "goal": header[1]}
+            header = None
+        entry: dict[str, Any] = {
+            "name": decl["name"],
+            "line": line,
+            "binders": header[0] if header else None,
+            "goal": header[1] if header else None,
+        }
+        # Textual scope is useful for ranking but cannot establish a Lean namespace.
+        if short:
+            for scope in _SCOPE.finditer(text, pos, decl.start()):
+                kind, label = scope.groups()
+                if kind != "end":
+                    scopes.append((kind, label or ""))
+                elif scopes and (not label or label == scopes[-1][1]):
+                    scopes.pop()
+                else:
+                    scopes.clear()
+            if decl["name"].casefold() == short:
+                entry["namespace_hint"] = ".".join(n for k, n in scopes if k == "namespace") or None
+                entry["namespace_verified"] = False
+        pos = decl.start()
+        yield entry
 
 
 def _catalog(text: str) -> Iterator[dict[str, Any]]:
@@ -206,6 +231,7 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
     if type(limit) is not int or not 1 <= limit <= 50:
         raise ValueError("limit must be an integer from 1 to 50")
     name = query.strip().casefold() if "name" in spec else ""
+    short = name.rsplit(".", 1)[-1] if _QUALIFIED.fullmatch(name) else ""
     pattern = [] if name else _TOKEN.findall(query)
     hints = {_key(t): t for t in reversed(expanded)}
     if "?" in pattern:
@@ -235,16 +261,23 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                         )
                     entries = _catalog(text)
                 else:
-                    entries = _lean(text, stats)
+                    entries = _lean(text, stats, short)
                 for entry in entries:
                     stats["entries"] += 1
                     rank = 0
                     if name:
                         label = entry["name"].casefold()
-                        if name not in label:
+                        if name in {label, label.rsplit(".", 1)[-1]}:
+                            entry["match"] = "name"
+                        elif "namespace_hint" in entry:
+                            scope = (entry["namespace_hint"] or "").casefold()
+                            rank = 1 if f"{scope}.{label}" == name else 3
+                            entry["match"] = "namespace_hint" if rank == 1 else "unqualified_hint"
+                        elif name in label:
+                            entry["match"] = "partial_name"
+                            rank = 2
+                        else:
                             continue
-                        rank = int(name not in {label, label.rsplit(".", 1)[-1]})
-                        entry["match"] = "name" if not rank else "partial_name"
                     else:
                         label = _key(entry["name"])
                         matched = [term for k, term in hints.items() if k in label]

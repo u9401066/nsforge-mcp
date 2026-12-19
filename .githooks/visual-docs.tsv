@@ -7,7 +7,7 @@ README.md	docs/screenshots/derive.png
 README.zh-TW.md	docs/screenshots/derive.png
 ROADMAP.md
 docs/adapter-maintenance.md	docs/screenshots/engines.png
-docs/agent-plugin.md	docs/screenshots/derive.png	docs/screenshots/batch.png
+docs/agent-plugin.md	docs/screenshots/derive.png	docs/screenshots/batch.png	docs/screenshots/proof-namespace.png
 docs/batch-and-pk.md	docs/screenshots/batch.png
 docs/cas-backends.md	docs/screenshots/cortex.png
 docs/examples/fentanyl-pharmacokinetics.md	docs/screenshots/peak-check.png
