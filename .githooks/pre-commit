@@ -57,6 +57,9 @@ if changed '^(pyproject.toml|scripts/sync_version.py|src/(nsforge|nsforge_mcp)/_
 fi
 python_files=()
 tests=()
+if changed '^(src/nsforge/domain/measurement_design[.]py|examples/design/indirect-area[.]json)$'; then
+    tests+=(tests/test_indirect_area.py)
+fi
 if changed '^(src/nsforge/(application/(graph|batch|routes|scalars)|domain/formula_graph|cli)[.]py|examples/graph/)'; then
     tests+=(tests/test_graph.py tests/test_routes.py)
 fi

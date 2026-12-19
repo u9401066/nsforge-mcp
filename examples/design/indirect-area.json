@@ -1,0 +1,18 @@
+{
+  "model": "positive_monomials",
+  "variables": ["area", "speed", "drive", "flow", "gain", "signal"],
+  "laws": {
+    "balance": {"flow": "1", "area": "-1", "speed": "-1"},
+    "conversion": {"speed": "2", "drive": "-1"},
+    "sensor": {"signal": "1", "gain": "-1", "flow": "-1"}
+  },
+  "observations": {"reading": {"signal": "1"}},
+  "target": {"area": "1"},
+  "candidates": {
+    "drive_meter": {"drive": "1"},
+    "flow_meter": {"flow": "1"},
+    "gain_check": {"gain": "1"},
+    "reading_squared": {"signal": "2"},
+    "speed_meter": {"speed": "1"}
+  }
+}
