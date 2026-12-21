@@ -191,7 +191,7 @@ The example searches for a common scale cancelling in a ratio. In [Mathlib v4.28
 用 `nsforge derive < examples/formal/ppv.json` 重播[脈壓變異率](../examples/formal/ppv.json)。CLI 與 MCP 的 `task_run` 共用 `formal`。輸入是兩個同單位脈壓，輸出 ppv 採百分數。範例的等價驗算與原式來自同一定義，只能檢查代數。
 
 - `blocked` 表示未通過符號驗收。`unsupported` 表示無法完整編碼。首版支援單一實數方程、一個目標、整數常數、四則運算、1 到 8 的整數次方（輸入使用 **）、一元 exp 與簡單比較條件。多式、修改分支及未支援語法不移交。
-- `unchecked` 附上 `nsforge.real/v1` 前序運算樹、原式代入後的等式與前提，包括原式與結果所有分母非零。依 `arguments` 順序綁定 Lean 的 x0、x1 等實數。`given` 標記由使用者提供，Lean 未檢查單位。模型摘要採 UTF-8、鍵排序、無多餘空白的 JSON SHA-256，另保留輸入摘要、產生版本與 Lean 原文。摘要只辨識內容。
+- `unchecked` 附上 `nsforge.real/v1` 前序運算樹、原式代入後的等式與前提，包括原式與結果所有分母非零。依 `arguments` 位置綁定 Lean 的 x0、x1 等實數。每個定義把未使用的參數標為 `_x0` 等，包含無前提的 `True` 與消去後的常數。位置和參數數量保持一致。模型摘要不涵蓋 Lean 原始碼，審閱時須另比對匯出文字。`given` 標記由使用者提供，Lean 未檢查單位。模型摘要採 UTF-8、鍵排序、無多餘空白的 JSON SHA-256，另保留輸入摘要、產生版本與 Lean 原文。摘要只辨識內容。
 - 先搜尋現有定理，再核對 `admissible` 下的 `satisfies`，另證需求性質。記錄定理、原始碼、工具鏈及公理。沒有證明唯一解或可識別性時不可推論兩者。禁止直接執行外來字串。
 - 數值實作只接受審查過的運算樹、單位與有效範圍。更改參數角色、求值精度或離散方法須另驗。模型參數的校準和外部效度由下游實驗記錄。
 

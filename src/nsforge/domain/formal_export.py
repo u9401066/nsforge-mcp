@@ -197,10 +197,18 @@ def _export(spec: DerivationTaskSpec, derived: str | None) -> dict[str, Any]:
         "equation": equation,
     }
     guard = " ∧ ".join(map(lean, conditions)) or "True"
+
+    def parameters(body: str) -> str:
+        # All identifiers are generated here. Match whole names (x1 vs x10).
+        # Retain the same arity even when a guard is True or a term cancels.
+        used = set(re.findall(r"\bx[0-9]+\b", body))
+        return " ".join(name if name in used else "_" + name for name in names.values())
+
+    value = lean(tree)
     source = (
         "import Mathlib.Tactic\nnamespace NSForgeExport\n"
-        f"noncomputable def value ({binders} : ℝ) : ℝ := {lean(tree)}\n"
-        f"def admissible ({binders} : ℝ) : Prop := {guard}\n"
+        f"noncomputable def value ({parameters(value)} : ℝ) : ℝ := {value}\n"
+        f"def admissible ({parameters(guard)} : ℝ) : Prop := {guard}\n"
         f"def satisfies ({binders} : ℝ) : Prop := {lean(equation)}\n"
         "end NSForgeExport\n"
     )

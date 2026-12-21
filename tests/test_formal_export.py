@@ -60,6 +60,34 @@ def test_preserve_original_denominators_and_fail_closed() -> None:
     assert formal_export(spec, "ppv = 1", "verified")["status"] == "unsupported"
 
 
+def test_each_definition_keeps_unused_arguments_in_position() -> None:
+    spec = DerivationTaskSpec.from_dict(
+        {**TASK, "base_formulas": ["ppv = hi/hi"], "assumptions": []}
+    )
+    export = formal_export(spec, "ppv = 1", "verified")
+    assert export["arguments"] == ["hi", "lo"]
+    assert "def value (_x0 _x1 : ℝ)" in export["lean"]
+    assert "def admissible (x0 _x1 : ℝ)" in export["lean"]
+    assert "(value x0 x1)" in export["lean"]
+    assert export["status"] == "unchecked"
+    assert export["model_sha256"] == canonical_sha256(export["model"])
+
+
+def test_lean_parameters_do_not_match_prefixes_or_vacuous_guards() -> None:
+    spec = DerivationTaskSpec.from_dict(
+        {
+            **TASK,
+            "given": {f"a{i:02}": "1" for i in range(11)},
+            "base_formulas": ["ppv = a10"],
+            "assumptions": [],
+        }
+    )
+    lean = formal_export(spec, "ppv = a10", "verified")["lean"]
+    unused = " ".join(f"_x{i}" for i in range(10))
+    assert f"def value ({unused} x10 : ℝ) : ℝ := x10" in lean
+    assert f"def admissible ({unused} _x10 : ℝ) : Prop := True" in lean
+
+
 def test_power_tracks_degree_and_fixed_measurements() -> None:
     spec = {
         **TASK,
