@@ -1,0 +1,10 @@
+{
+  "model": "linear_bands",
+  "variables": ["input", "loss"],
+  "observations": {
+    "meter": {"input": "1", "loss": "-1"},
+    "nonnegative": {"loss": "1"}
+  },
+  "intervals": {"meter": ["190", "210"], "nonnegative": ["0", null]},
+  "target": {"input": "1"}
+}

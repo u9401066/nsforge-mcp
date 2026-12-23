@@ -142,3 +142,75 @@ def test_small_exact_problems_include_degenerate_vertices_and_redundancies():
 def test_no_implicit_missing_bounds_or_noise_assumptions(bad):
     with pytest.raises(ValueError):
         design({**BASE, **bad})
+
+
+HALF = json.loads((Path(__file__).parents[1] / "examples/design/one-sided.json").read_text())
+
+
+def check_ray(spec, side, result):
+    """Replay a feasible point and outward derivative against every original side."""
+    edge = result[side]
+    assert edge["value"] is None
+    assert dot(spec["target"], edge["ray"]) == (-1 if side == "min" else 1)
+    for label, row in spec["observations"].items():
+        y = dot(row, edge["point"])
+        slope = dot(row, edge["ray"])
+        lo, hi = spec["intervals"][label]
+        if lo is not None:
+            assert y >= F(lo) and slope >= 0
+        if hi is not None:
+            assert y <= F(hi) and slope <= 0
+
+
+def test_one_sided_feasible_ray_even_with_full_row_rank():
+    r = design(HALF)
+    assert r["rank"] == 2 and r["unobserved_dimension"] == 0
+    assert r["status"] == "lower_bounded"
+    assert r["min"]["value"] == "190"
+    assert r["min"]["coefficients"] == {"meter": "1", "nonnegative": "1"}
+    check_ray(HALF, "max", r)
+    negative = {**HALF, "target": {"input": "-2/3"}}
+    r = design(negative)
+    assert r["status"] == "upper_bounded" and r["max"]["value"] == "-380/3"
+    check_ray(negative, "min", r)
+
+
+def test_one_sided_inconsistent_degenerate_and_constrained_corners():
+    for ceiling, expected in [("189", "inconsistent"), ("190", "identified"), ("192", "bounded")]:
+        spec = {
+            **HALF,
+            "observations": {**HALF["observations"], "cap": {"input": "1"}},
+            "intervals": {**HALF["intervals"], "cap": [None, ceiling]},
+        }
+        result = design(spec)
+        assert result["status"] == expected
+        if expected == "inconsistent":
+            assert result["required_interval"] in (["1", None], [None, "-1"])
+        else:
+            assert [result[side]["value"] for side in ("min", "max")] == ["190", ceiling]
+
+
+def test_different_recession_directions_do_not_require_a_common_null_vector():
+    spec = {
+        **HALF,
+        "observations": {"a": {"input": "1"}, "b": {"loss": "1"}},
+        "intervals": {"a": ["0", None], "b": ["0", None]},
+        "target": {"input": "2", "loss": "-3"},
+    }
+    result = design(spec)
+    assert result["status"] == "unbounded" and result["unobserved_dimension"] == 0
+    for side in ("min", "max"):
+        check_ray(spec, side, result)
+    bad = {**spec, "intervals": {"a": [None, None], "b": ["0", None]}}
+    with pytest.raises(ValueError):
+        design(bad)
+
+
+def test_one_sided_in_rank_deficient_slice_and_invisible_axis():
+    spec = {**HALF, "variables": [*HALF["variables"], "unused"]}
+    report = design(spec)
+    assert report["status"] == "lower_bounded" and report["unobserved_dimension"] == 1
+    check_ray(spec, "max", report)
+    invisible = design({**spec, "target": {"unused": "1"}})
+    assert invisible["status"] == "unbounded"
+    assert invisible["invisible_delta"]["unused"] == "1"

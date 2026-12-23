@@ -101,26 +101,36 @@ def _witness(basis: Basis, target: Vector, active: Rows, variables: list[str]) -
     return {name: str(x) for name, x in zip(variables, direction, strict=True)}
 
 
-type Limits = dict[str, tuple[Fraction, Fraction]]
+type Band = tuple[Fraction | None, Fraction | None]
+type Limits = dict[str, Band]
 
 
-def _band(raw: object) -> tuple[Fraction, Fraction]:
+def _band(raw: object) -> Band:
     if not isinstance(raw, list) or len(raw) != 2:
-        raise ValueError("supply one closed [low, high] interval per row")
-    lo, hi = map(_coefficient, raw)
-    if lo > hi:
+        raise ValueError("supply [low, high], with at most one missing endpoint")
+    lo, hi = (None if x is None else _coefficient(x) for x in raw)
+    if lo is None and hi is None:
+        raise ValueError("omit a completely unobserved row")
+    if lo is not None and hi is not None and lo > hi:
         raise ValueError("reversed interval")
     return lo, hi
 
 
-def _support(weights: dict[str, str], limits: Limits) -> tuple[Fraction, Fraction]:
-    """Attainable extrema of a weighted sum over the row box alone."""
-    lo = hi = Fraction(0)
+def _contains(interval: Band, x: Fraction) -> bool:
+    low, high = interval
+    return (low is None or low <= x) and (high is None or x <= high)
+
+
+def _support(weights: dict[str, str], limits: Limits) -> Band:
+    """Extrema over the row box. A missing endpoint represents infinity on its own side."""
+    lo: Fraction | None = Fraction(0)
+    hi: Fraction | None = Fraction(0)
     for name, raw in weights.items():
         a, b = limits[name]
         w = Fraction(raw)
-        lo += w * (a if w > 0 else b)
-        hi += w * (b if w > 0 else a)
+        low, high = (a, b) if w > 0 else (b, a)
+        lo = None if lo is None or low is None else lo + w * low
+        hi = None if hi is None or high is None else hi + w * high
     return lo, hi
 
 
@@ -133,10 +143,41 @@ def _vertex(basis: Basis, rhs: Vector, size: int) -> Vector:
     return tuple(point)
 
 
-def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[str, object]:
-    """Sharp target range for small intersections of rational slabs.
+def _rays(
+    basis: Basis, names: tuple[str, ...], rows: Rows, limits: Limits, target: Vector
+) -> dict[str, Vector]:
+    """In the observable slice a pointed recession cone has extreme rays.
 
-    Search the vertices of the compact observable slice. Accept a finite
+    A rank r ray fixes r-1 independent rows. Extend those to a basis
+    and move the remaining one-sided row one unit into its open side.
+    Check every original constraint, then normalize the target change.
+    """
+    rays: dict[str, Vector] = {}
+    for moving in names:
+        lo, hi = limits[moving]
+        if lo is not None and hi is not None:
+            continue
+        step = Fraction(1 if hi is None else -1)
+        direction = _vertex(
+            basis, tuple(step if k == moving else Fraction(0) for k in rows), len(target)
+        )
+        change = _dot(target, direction)
+        if not change:
+            continue
+        for key, row in rows.items():
+            d = _dot(row, direction)
+            left, right = limits[key]
+            if (left is not None and d < 0) or (right is not None and d > 0):
+                break
+        else:
+            rays["max" if change > 0 else "min"] = tuple(x / abs(change) for x in direction)
+    return rays
+
+
+def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[str, object]:
+    """Sharp target range for small intersections of rational slabs and half-spaces.
+
+    Search vertices and recession rays of the observable slice. Accept a finite
     endpoint only when a feasible point *and* a signed combination of input
     rows prove the same value. An inconsistent row box has a separating
     vector in the left null space. A minimal such dependency occurs among
@@ -162,6 +203,7 @@ def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[s
     # need not be the first basis exposing that vertex in a degenerate box.
     primal: dict[str, tuple[Fraction, Vector]] = {}
     dual: dict[str, tuple[Fraction, dict[str, str]]] = {}
+    rays: dict[str, Vector] = {}
     zero = (Fraction(0),) * len(variables)
     for names in combinations(rows, rank):
         basis: Basis = {}
@@ -173,24 +215,30 @@ def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[s
                 raise ArithmeticError("unexpected rank change")
             weights = _replay(rows, relation, zero)
             a, b = _support(weights, limits)
-            if a > 0 or b < 0:
+            if (a is not None and a > 0) or (b is not None and b < 0):
                 return {
                     **common,
                     "status": "inconsistent",
                     "zero_sum": weights,
-                    "required_interval": [str(a), str(b)],
+                    "required_interval": [None if x is None else str(x) for x in (a, b)],
                 }
         cert = _certificate(basis, target, rows)
         if cert is not None:
             lower, upper = _support(cert, limits)
-            if "min" not in dual or lower > dual["min"][0]:
+            if lower is not None and ("min" not in dual or lower > dual["min"][0]):
                 dual["min"] = lower, cert
-            if "max" not in dual or upper < dual["max"][0]:
+            if upper is not None and ("max" not in dual or upper < dual["max"][0]):
                 dual["max"] = upper, cert
-        edges = [tuple(dict.fromkeys(limits[k])) if k in names else (Fraction(0),) for k in rows]
+            rays.update(_rays(basis, names, rows, limits, target))
+        edges = [
+            tuple(x for x in dict.fromkeys(limits[k]) if x is not None)
+            if k in names
+            else (Fraction(0),)
+            for k in rows
+        ]
         for rhs in product(*edges):
             point = _vertex(basis, rhs, len(variables))
-            if not all(limits[k][0] <= _dot(v, point) <= limits[k][1] for k, v in rows.items()):
+            if not all(_contains(limits[k], _dot(v, point)) for k, v in rows.items()):
                 continue
             if cert is None:
                 return {
@@ -205,10 +253,21 @@ def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[s
             if "max" not in primal or value > primal["max"][0]:
                 primal["max"] = value, point
 
-    if not primal or not dual:
+    if not primal:
         raise ArithmeticError("no feasibility or separation certificate")
-    endpoints = {}
+    endpoints: dict[str, object] = {}
     for side, (value, point) in primal.items():
+        if side in rays:
+            if side in dual:
+                raise ArithmeticError("finite certificate conflicts with feasible ray")
+            endpoints[side] = {
+                "value": None,
+                "point": dict(zip(variables, map(str, point), strict=True)),
+                "ray": dict(zip(variables, map(str, rays[side]), strict=True)),
+            }
+            continue
+        if side not in dual:
+            raise ArithmeticError("missing endpoint certificate")
         support, coefficients = dual[side]
         if support != value:
             raise ArithmeticError("inconsistent primal and dual certificates")
@@ -218,6 +277,12 @@ def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[s
             "coefficients": coefficients,
         }
     status = "identified" if primal["min"][0] == primal["max"][0] else "bounded"
+    if rays:
+        status = (
+            "unbounded"
+            if len(rays) == 2
+            else ("lower_bounded" if "max" in rays else "upper_bounded")
+        )
     return {**common, "status": status, **endpoints}
 
 
