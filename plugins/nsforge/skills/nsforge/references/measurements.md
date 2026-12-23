@@ -7,3 +7,21 @@ For products, ratios or rational powers on strictly positive variables, use `des
 Request `"include_dependencies":true` only to audit redundant channels. Each `dependencies.relations` row must annihilate every input column. Apply its weights to current readings and law values after removing known offsets or factors. Expect a zero weighted sum (`zero_sum`) or a unit product of powers (`unit_product`). Candidates are excluded. Passing these identities cannot rule out common offsets or consistently mislabeled sensors.
 
 For actual interval readings use `nsforge design` with `{"model":"linear_bands","variables":["x","y"],"observations":{"sum":{"x":"1","y":"1"},"second":{"y":"1"}},"intervals":{"sum":["4","6"],"second":["2","2"]},"target":{"x":"1"}}`. Supply at most six variables and eight finite closed bands. Use one variable for a shared bias, and equal endpoints for an exact row. Only fixed rational coefficients are supported. Replay each endpoint's `point` and signed `coefficients`. Distinguish `bounded` from `identified`. For `unbounded` replay the feasible point and unit target direction. For `inconsistent` check that `zero_sum` cancels every column while its required interval excludes zero. Bounds express feasibility under the stated constraints. No probability model is implied.
+
+**Which input describes the problem?**
+
+```mermaid
+flowchart LR
+    A["Exact structure"] --> B["Linear rows or positive monomials"]
+    C["Measured intervals"] --> D["linear_bands"]
+    E["Shared bias"] --> D
+```
+
+**When may an agent report a value?**
+
+```mermaid
+flowchart LR
+    A["Check consistency"] --> B["Replay endpoints"]
+    A --> C["Report conflict or invisible direction"]
+    B --> D["Report the interval or unique value"]
+```
