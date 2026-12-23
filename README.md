@@ -44,7 +44,7 @@ Relative clearance resolves to r = q·v. The reference check passes while the Le
 
 ![Relative clearance resolves to r = q·v](docs/screenshots/derive.png)
 
-**Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [Batch derivations and PK (繁體中文)](docs/batch-and-pk.md) · [Linked formulas](docs/formula-graph.md) · [Adapter maintenance](docs/adapter-maintenance.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
+**Development checkout** · [Agent plugin and CLI](docs/agent-plugin.md) · [Measurement design and exact bounds](docs/measurement-design.md) · [Batch derivations and PK (繁體中文)](docs/batch-and-pk.md) · [Linked formulas](docs/formula-graph.md) · [Adapter maintenance](docs/adapter-maintenance.md) · [CAS / 跨語言求解](docs/cas-backends.md) · [v0.5 research plan (繁體中文)](docs/v0.5-plan.md) · [Project responsibilities and dependencies (繁體中文)](docs/responsibilities.md)
 
 ---
 

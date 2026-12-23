@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python3 .githooks/visual-docs || exit 1
+if [[ "${1:-}" == "--linear-bands" ]]; then
+    exec uv run --locked --extra dev pytest -q -s --tb=short -o addopts= tests/test_linear_bands.py
+fi
+if [[ "${1:-}" == "--design-stdin" ]]; then
+    exec uv run --locked nsforge design
+fi
 check_cortex_types() {
     local d=plugins/nsforge/skills/nsforge/scripts/nsforge_discovery
     (cd "$d"; node_modules/.bin/tsc --strict --noUncheckedIndexedAccess --target es2022 --module nodenext --types node --skipLibCheck --noEmit cortex.mts)
@@ -58,7 +64,7 @@ fi
 python_files=()
 tests=()
 if changed '^(src/nsforge/domain/measurement_design[.]py|examples/design/indirect-area[.]json)$'; then
-    tests+=(tests/test_indirect_area.py)
+    tests+=(tests/test_indirect_area.py tests/test_linear_bands.py)
 fi
 if changed '^(src/nsforge/(application/(graph|batch|routes|scalars)|domain/formula_graph|cli)[.]py|examples/graph/)'; then
     tests+=(tests/test_graph.py tests/test_routes.py)

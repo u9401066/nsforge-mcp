@@ -1,0 +1,15 @@
+{
+  "model": "linear_bands",
+  "variables": ["left", "right", "offset"],
+  "observations": {
+    "first": {"left": "1", "offset": "1"},
+    "second": {"right": "1", "offset": "1"},
+    "difference": {"left": "1", "right": "-1"}
+  },
+  "intervals": {
+    "first": ["19", "21"],
+    "second": ["11", "13"],
+    "difference": ["7", "11"]
+  },
+  "target": {"left": "1", "right": "-1"}
+}

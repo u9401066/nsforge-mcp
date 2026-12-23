@@ -1,13 +1,13 @@
 """Exact identifiability of linear and positive monomial observables.
 
-All rows act on differences between two states with the same known offsets.
+Except in linear_bands, rows act on differences between two states with the same known offsets.
 A target in the row span has a reconstruction certificate. Otherwise a vector
 in the null space changes the target without changing any measured value.
 """
 
 import re
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, product
 from typing import Any
 
 type Vector = tuple[Fraction, ...]
@@ -101,14 +101,136 @@ def _witness(basis: Basis, target: Vector, active: Rows, variables: list[str]) -
     return {name: str(x) for name, x in zip(variables, direction, strict=True)}
 
 
+type Limits = dict[str, tuple[Fraction, Fraction]]
+
+
+def _band(raw: object) -> tuple[Fraction, Fraction]:
+    if not isinstance(raw, list) or len(raw) != 2:
+        raise ValueError("supply one closed [low, high] interval per row")
+    lo, hi = map(_coefficient, raw)
+    if lo > hi:
+        raise ValueError("reversed interval")
+    return lo, hi
+
+
+def _support(weights: dict[str, str], limits: Limits) -> tuple[Fraction, Fraction]:
+    """Attainable extrema of a weighted sum over the row box alone."""
+    lo = hi = Fraction(0)
+    for name, raw in weights.items():
+        a, b = limits[name]
+        w = Fraction(raw)
+        lo += w * (a if w > 0 else b)
+        hi += w * (b if w > 0 else a)
+    return lo, hi
+
+
+def _vertex(basis: Basis, rhs: Vector, size: int) -> Vector:
+    # Set free coordinates to zero. Every coset of the common null space
+    # has a representative in this slice, including rank-deficient problems.
+    point = [Fraction(0)] * size
+    for pivot, (row, weights) in sorted(basis.items(), reverse=True):
+        point[pivot] = _dot(weights, rhs) - _dot(row, tuple(point))
+    return tuple(point)
+
+
+def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[str, object]:
+    """Sharp target range for small intersections of rational slabs.
+
+    Search the vertices of the compact observable slice. Accept a finite
+    endpoint only when a feasible point *and* a signed combination of input
+    rows prove the same value. An inconsistent row box has a separating
+    vector in the left null space. A minimal such dependency occurs among
+    the fundamental circuits of the enumerated bases.
+    """
+    if set(spec) != {"model", "variables", "target", "observations", "intervals"}:
+        raise ValueError("linear_bands requires observations and intervals, no design options")
+    # At most C(8,5)*2^5 = 1792 corners (also attained at rank 6).
+    if len(variables) > 6:
+        raise ValueError("linear_bands supports at most six variables")
+    rows = _rows(spec["observations"], variables, 8)
+    raw = spec["intervals"]
+    if not isinstance(raw, dict) or rows.keys() != raw.keys():
+        raise ValueError("observation and interval names must match exactly")
+    limits = {key: _band(raw[key]) for key in rows}
+    units = {name: tuple(Fraction(j == i) for j in range(len(rows))) for i, name in enumerate(rows)}
+    full: Basis = {}
+    for name, row in rows.items():
+        _extend(full, row, units[name])
+    rank = len(full)
+    common = {"model": "linear_bands", "rank": rank, "unobserved_dimension": len(variables) - rank}
+    # The two LP bounds are independent. A basis supporting an optimum
+    # need not be the first basis exposing that vertex in a degenerate box.
+    primal: dict[str, tuple[Fraction, Vector]] = {}
+    dual: dict[str, tuple[Fraction, dict[str, str]]] = {}
+    zero = (Fraction(0),) * len(variables)
+    for names in combinations(rows, rank):
+        basis: Basis = {}
+        if any(_extend(basis, rows[k], units[k]) is not None for k in names):
+            continue
+        for key in sorted(rows.keys() - set(names)):
+            relation = _extend(basis, rows[key], units[key])
+            if relation is None:
+                raise ArithmeticError("unexpected rank change")
+            weights = _replay(rows, relation, zero)
+            a, b = _support(weights, limits)
+            if a > 0 or b < 0:
+                return {
+                    **common,
+                    "status": "inconsistent",
+                    "zero_sum": weights,
+                    "required_interval": [str(a), str(b)],
+                }
+        cert = _certificate(basis, target, rows)
+        if cert is not None:
+            lower, upper = _support(cert, limits)
+            if "min" not in dual or lower > dual["min"][0]:
+                dual["min"] = lower, cert
+            if "max" not in dual or upper < dual["max"][0]:
+                dual["max"] = upper, cert
+        edges = [tuple(dict.fromkeys(limits[k])) if k in names else (Fraction(0),) for k in rows]
+        for rhs in product(*edges):
+            point = _vertex(basis, rhs, len(variables))
+            if not all(limits[k][0] <= _dot(v, point) <= limits[k][1] for k, v in rows.items()):
+                continue
+            if cert is None:
+                return {
+                    **common,
+                    "status": "unbounded",
+                    "point": dict(zip(variables, map(str, point), strict=True)),
+                    "invisible_delta": _witness(full, target, rows, variables),
+                }
+            value = _dot(target, point)
+            if "min" not in primal or value < primal["min"][0]:
+                primal["min"] = value, point
+            if "max" not in primal or value > primal["max"][0]:
+                primal["max"] = value, point
+
+    if not primal or not dual:
+        raise ArithmeticError("no feasibility or separation certificate")
+    endpoints = {}
+    for side, (value, point) in primal.items():
+        support, coefficients = dual[side]
+        if support != value:
+            raise ArithmeticError("inconsistent primal and dual certificates")
+        endpoints[side] = {
+            "value": str(value),
+            "point": dict(zip(variables, map(str, point), strict=True)),
+            "coefficients": coefficients,
+        }
+    status = "identified" if primal["min"][0] == primal["max"][0] else "bounded"
+    return {**common, "status": status, **endpoints}
+
+
 def design(spec: dict[str, Any]) -> dict[str, object]:
-    """Find all smallest subsets within the supplied finite candidate list."""
+    """Find minimal additional measurements or bound a target from interval data."""
     # On the full positive orthant log2 is a bijection. Exponents become
     # linear rows and a unit log difference doubles the target exactly.
     model = spec.get("model", "linear_state_differences")
-    if model not in ("linear_state_differences", "positive_monomials"):
-        raise ValueError("expected linear_state_differences or positive_monomials")
+    if model not in ("linear_state_differences", "positive_monomials", "linear_bands"):
+        raise ValueError("expected linear_state_differences, positive_monomials or linear_bands")
     options = {"model", "laws", "observations", "candidates", "include_dependencies"}
+    if model == "linear_bands":
+        options = {"model", "observations", "intervals"}
     required = {"variables", "target"}
     if not required <= spec.keys() <= required | options:
         raise ValueError("expected variables, target and optional design fields")
@@ -122,6 +244,8 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
     if len(set(variables)) != len(variables):
         raise ValueError("duplicate variable")
     target = _row(spec["target"], variables)
+    if model == "linear_bands":
+        return _bands(spec, variables, target)
     laws = _rows(spec.get("laws", {}), variables, 24)
     observations = _rows(spec.get("observations", {}), variables, 24)
     candidates = _rows(spec.get("candidates", {}), variables, 8)
