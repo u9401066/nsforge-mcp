@@ -214,3 +214,20 @@ def test_one_sided_in_rank_deficient_slice_and_invisible_axis():
     invisible = design({**spec, "target": {"unused": "1"}})
     assert invisible["status"] == "unbounded"
     assert invisible["invisible_delta"]["unused"] == "1"
+
+
+def test_smallest_common_report_half_width_has_both_a_witness_and_a_dual():
+    spec = json.loads(
+        (Path(__file__).parents[1] / "examples/design/shared-reading.json").read_text()
+    )
+    result = design(spec)
+    assert result["status"] == "lower_bounded"
+    assert result["min"] == {
+        "value": "3",
+        "point": {"reading": "11", "error": "3"},
+        "coefficients": {"first_high": "-1/2", "second_low": "1/2"},
+    }
+    check_ray(spec, "max", result)
+    for label in ("first_low", "first_high"):
+        spec["intervals"][label] = ["14" if x else None for x in spec["intervals"][label]]
+    assert design(spec)["min"]["value"] == "0"

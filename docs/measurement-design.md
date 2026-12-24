@@ -92,6 +92,21 @@ git hook run --to-stdin=examples/design/one-sided.json pre-commit -- \
 
 對有限端點照常驗算原列與加權還原。向上的射線使目標增加一，向下減少一。所有雙側列沿射線應保持不變，只有下界的列不得減少，只有上界的列不得增加。使用 `required_interval` 時，null 只出現在缺少有限界的一端。
 
+## 兩個假說共用一筆讀值時，最少要容許多大誤差？
+
+先檢查兩個預測能否用同一單位、儀器與時間窗比較。[共用讀值範例](../examples/design/shared-reading.json)給出預測 8 和 14，找一個讀值 `r` 和最小的非負絕對誤差半寬 `e`。替每個預測 `p` 各加兩列 `r+e ≥ p` 和 `r−e ≤ p`，目標取 `e`。這個模型沒有機率或分布假設。
+
+<!-- demo -->
+
+```sh
+git hook run --to-stdin=examples/design/shared-reading.json pre-commit -- \
+  --design-stdin 2>&1 | jq '{status,min}'
+```
+
+![共用讀值為 11、最小誤差半寬為 3，並附兩個有效約束的權重](screenshots/shared-reading.png)
+
+兩列相減得到 `2e ≥ 14−8`。輸出同時提供達到這個下界的共同讀值 11。半寬等於 3 時兩個閉區間已經相碰。半寬更小時，沒有同一筆讀值能同時符合這兩個預測。儀器解析度、額外偏差和校準誤差需另行指定。多個量測若共用偏差，就要明列同一個偏差變數。
+
 ## 可重播的雙區熱量例子
 
 同一段時間、同一能量單位。外部淨輸入全部進入核心，唯一內部傳遞由核心到皮膚。core 和 skin 是兩區儲能變化，transfer 是淨傳遞量。這是刻意簡化的合成模型。

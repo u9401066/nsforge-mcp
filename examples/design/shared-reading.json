@@ -1,0 +1,19 @@
+{
+  "model": "linear_bands",
+  "variables": ["reading", "error"],
+  "observations": {
+    "first_low": {"reading": "1", "error": "1"},
+    "first_high": {"reading": "1", "error": "-1"},
+    "second_low": {"reading": "1", "error": "1"},
+    "second_high": {"reading": "1", "error": "-1"},
+    "nonnegative": {"error": "1"}
+  },
+  "target": {"error": "1"},
+  "intervals": {
+    "first_low": ["8", null],
+    "first_high": [null, "8"],
+    "second_low": ["14", null],
+    "second_high": [null, "14"],
+    "nonnegative": ["0", null]
+  }
+}

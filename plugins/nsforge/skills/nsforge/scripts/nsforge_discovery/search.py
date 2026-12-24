@@ -51,8 +51,13 @@ def _key(text: str) -> str:
 def _expand(terms: object) -> list[str]:
     if not isinstance(terms, list) or not 1 <= len(terms) <= 12:
         raise ValueError("terms must be an array of 1 to 12 nonempty strings")
-    if any(not isinstance(t, str) or not 1 <= len(t) <= 80 or not _key(t).isalnum() for t in terms):
-        raise ValueError("use short name fragments with letters, digits, spaces, _ or -")
+    if any(
+        not isinstance(t, str)
+        or not 1 <= len(t) <= 80
+        or not (_key(t).isalnum() or _QUALIFIED.fullmatch(t))
+        for t in terms
+    ):
+        raise ValueError("use short name fragments or dot-separated Lean identifiers")
     keys = {_key(t) for t in terms}
     expanded = list(terms)
     for family in _FAMILIES:
@@ -141,7 +146,7 @@ def _bindings(pattern: list[str], goal: str) -> dict[str, str] | None:
     return bindings
 
 
-def _lean(text: str, stats: dict[str, int], short: str) -> Iterator[dict[str, Any]]:
+def _lean(text: str, stats: dict[str, int], shorts: set[str]) -> Iterator[dict[str, Any]]:
     text = _mask(text)
     declarations = list(_DECL.finditer(text))
     scopes: list[tuple[str, str]] = []
@@ -160,7 +165,7 @@ def _lean(text: str, stats: dict[str, int], short: str) -> Iterator[dict[str, An
             "goal": header[1] if header else None,
         }
         # Textual scope is useful for ranking but cannot establish a Lean namespace.
-        if short:
+        if shorts:
             for scope in _SCOPE.finditer(text, pos, decl.start()):
                 kind, label = scope.groups()
                 if kind != "end":
@@ -169,7 +174,7 @@ def _lean(text: str, stats: dict[str, int], short: str) -> Iterator[dict[str, An
                     scopes.pop()
                 else:
                     scopes.clear()
-            if decl["name"].casefold() == short:
+            if decl["name"].casefold() in shorts:
                 entry["namespace_hint"] = ".".join(n for k, n in scopes if k == "namespace") or None
                 entry["namespace_verified"] = False
         pos = decl.start()
@@ -231,9 +236,14 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
     if type(limit) is not int or not 1 <= limit <= 50:
         raise ValueError("limit must be an integer from 1 to 50")
     name = query.strip().casefold() if "name" in spec else ""
-    short = name.rsplit(".", 1)[-1] if _QUALIFIED.fullmatch(name) else ""
+    qualified = {t.casefold(): t for t in reversed(expanded) if "." in t}
+    # A source can declare `bar` inside `namespace A.B` or `B.bar` inside `A`.
+    # Only reconstruct textual scopes for names that could complete a query.
+    shorts = {q[i + 1 :] for q in qualified for i, c in enumerate(q) if c == "."}
+    if _QUALIFIED.fullmatch(name):
+        shorts.add(name.rsplit(".", 1)[-1])
     pattern = [] if name else _TOKEN.findall(query)
-    hints = {_key(t): t for t in reversed(expanded)}
+    hints = {_key(t): t for t in reversed(expanded) if "." not in t}
     if "?" in pattern:
         raise ValueError("use ?x to match a single identifier")
     coverage: list[dict[str, object]] = []
@@ -261,7 +271,7 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                         )
                     entries = _catalog(text)
                 else:
-                    entries = _lean(text, stats, short)
+                    entries = _lean(text, stats, shorts)
                 for entry in entries:
                     stats["entries"] += 1
                     rank = 0
@@ -281,8 +291,14 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                     else:
                         label = _key(entry["name"])
                         matched = [term for k, term in hints.items() if k in label]
+                        # Keep dots and underscores significant for qualified terms.
+                        literal = entry["name"].casefold()
+                        scope = (entry.get("namespace_hint") or "").casefold()
+                        whole = [
+                            qualified[k] for k in (literal, f"{scope}.{literal}") if k in qualified
+                        ]
                         if expanded:
-                            entry["matched_terms"] = matched
+                            entry["matched_terms"] = whole + matched
                         bindings = (
                             _bindings(pattern, entry["goal"])
                             if pattern and entry.get("goal")
@@ -291,9 +307,12 @@ def search_proofs(spec: dict[str, Any], sources: list[Path]) -> dict[str, object
                         if bindings is not None:
                             entry["match"] = "goal_pattern" if bindings else "goal_tokens"
                             entry["bindings"] = bindings
+                        elif whole:
+                            entry["match"] = "qualified_term"
+                            rank = 1
                         elif matched:
                             entry["match"] = "related_name"
-                            rank = 1
+                            rank = 2 if qualified else 1
                         else:
                             continue
                     stats["matches"] += 1

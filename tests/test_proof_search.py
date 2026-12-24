@@ -235,3 +235,34 @@ def test_nested_and_reopened_namespaces_keep_sections_out_of_the_name(tmp_path):
     assert search_proofs({"name": "Curve..fit"}, [source])["total_matches"] == 0
     bare = search_proofs({"name": "fit"}, [source])
     assert all(hit["match"] == "name" and "namespace_hint" not in hit for hit in bare["candidates"])
+
+
+def test_qualified_terms_share_one_pass_with_fragments_and_respect_namespace(tmp_path):
+    path = tmp_path / "Window.lean"
+    path.write_text(
+        "namespace Measure\nnamespace Flow\n"
+        "theorem sample_at : True := trivial\n"
+        "theorem sampleat : True := trivial\nend Flow\n"
+        "lemma Bag.sample_at : True := trivial\nend Measure\n"
+        "namespace Other\nlemma sample_at : True := trivial\nend Other\n"
+    )
+    catalog = tmp_path / "proofs.tsv"
+    catalog.write_text(HEADER + "A\tUnit\t3\tMeasure.Flow.sample_at\tchecked\tpropext\n")
+    query = {"terms": ["Measure.Flow.sample_at", "measure.bag.sample_at", "sample"]}
+    result = search_proofs(query, [path, catalog])
+    assert result["total_matches"] == 5 and not result["new_proof_authorized"]
+    first, tsv, second, other1, other2 = result["candidates"]
+    assert [x["match"] for x in (first, tsv, second)] == ["qualified_term"] * 3
+    assert first["namespace_hint"] == "Measure.Flow" and first["namespace_verified"] is False
+    assert second["namespace_hint"] == "Measure"
+    assert tsv["name"] == "Measure.Flow.sample_at"
+    assert first["matched_terms"] == tsv["matched_terms"] == ["Measure.Flow.sample_at", "sample"]
+    assert other1["matched_terms"] == other2["matched_terms"] == ["sample"]
+    exact = search_proofs({"terms": ["Measure.Flow.sample_at", "measure.bag.sample_at"]}, [path])
+    assert [x["name"] for x in exact["candidates"]] == ["sample_at", "Bag.sample_at"]
+
+
+@pytest.mark.parametrize("bad", [".foo", "foo.", "Foo..bar", "Foo.1x", "A.B/../code", "a.b c"])
+def test_qualified_terms_reject_malformed_paths(bad, tmp_path):
+    with pytest.raises(ValueError, match="fragments"):
+        search_proofs({"terms": [bad]}, [tmp_path])
