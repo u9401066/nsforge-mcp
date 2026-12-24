@@ -1,6 +1,7 @@
-"""Exact identifiability of linear and positive monomial observables.
+"""Exact identifiability and conditional ranges of simple observables.
 
-Except in linear_bands, rows act on differences between two states with the same known offsets.
+For linear and positive monomial models, rows act on differences between
+two states with the same known offsets.
 A target in the row span has a reconstruction certificate. Otherwise a vector
 in the null space changes the target without changing any measured value.
 """
@@ -286,16 +287,106 @@ def _bands(spec: dict[str, Any], variables: list[str], target: Vector) -> dict[s
     return {**common, "status": status, **endpoints}
 
 
+type Hinges = list[tuple[Fraction, Fraction]]
+
+
+def _one_coordinate(terms: Hinges, lo: Fraction, hi: Fraction) -> tuple[Fraction, Fraction]:
+    """Find an argmin and an argmax of sum(max(0, a+b*x)) over [lo,hi]."""
+    # The right slope increases by |b| at -a/b. Start *after* all events
+    # at lo, then stop at the first nonnegative slope or the right edge.
+    zero = Fraction(0)
+    slope = zero
+    jumps: dict[Fraction, Fraction] = {}
+    for a, b in terms:
+        y = a + b * lo
+        if y > 0 or (y == 0 and b > 0):
+            slope += b
+        if b and lo < (root := -a / b) < hi:
+            jumps[root] = jumps.get(root, zero) + abs(b)
+    x = lo
+    if slope < 0:
+        x = hi
+        for root in sorted(jumps):
+            slope += jumps[root]
+            if slope >= 0:
+                x = root
+                break
+
+    # Independently replay the one-sided optimality conditions at x.
+    left = right = zero
+    for a, b in terms:
+        y = a + b * x
+        if y > 0 or (y == 0 and b < 0):
+            left += b
+        if y > 0 or (y == 0 and b > 0):
+            right += b
+    if (lo < x and left > 0) or (x < hi and right < 0):
+        raise ArithmeticError("invalid hinge minimum")
+
+    def value(v: Fraction) -> Fraction:
+        return sum((max(zero, a + b * v) for a, b in terms), zero)
+
+    # A convex function on a bounded interval attains a maximum at an endpoint.
+    return x, lo if value(lo) >= value(hi) else hi
+
+
+def _hinge_sum(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
+    """The full product of the intervals is feasible. A repeated name denotes one value."""
+    if set(spec) != {"model", "variables", "intervals", "target"}:
+        raise ValueError("hinge_sum accepts a box and target only")
+    raw = spec["intervals"]
+    if not isinstance(raw, dict) or raw.keys() != set(variables):
+        raise ValueError("supply one interval per declared variable")
+    rows = spec["target"]
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 1024:
+        raise ValueError("supply 1 to 1024 [variable, offset, slope] rows")
+    groups: dict[str, Hinges] = {v: [] for v in variables}
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 3 or _name(row[0]) not in groups:
+            raise ValueError("expected [declared variable, offset, slope]")
+        groups[row[0]].append((_coefficient(row[1]), _coefficient(row[2])))
+    lower: dict[str, Fraction] = {}
+    upper: dict[str, Fraction] = {}
+    for v, terms in groups.items():
+        lo, hi = _band(raw[v])
+        if lo is None or hi is None:
+            raise ValueError("hinge_sum requires finite endpoints")
+        lower[v], upper[v] = _one_coordinate(terms, lo, hi)
+
+    def endpoint(point: dict[str, Fraction]) -> dict[str, object]:
+        total = sum(
+            (max(Fraction(0), a + b * point[v]) for v in variables for a, b in groups[v]),
+            Fraction(0),
+        )
+        # A long list of unrelated rational denominators may otherwise exceed
+        # the runtime's decimal conversion limit despite a small input.
+        if max(total.numerator.bit_length(), total.denominator.bit_length()) > 12000:
+            raise ValueError("hinge endpoint exceeds 12000 bits")
+        return {"value": str(total), "witness": {v: str(x) for v, x in point.items()}}
+
+    low, high = endpoint(lower), endpoint(upper)
+    return {
+        "model": "hinge_sum",
+        "status": "identified" if low["value"] == high["value"] else "bounded",
+        "lower": low,
+        "upper": high,
+    }
+
+
 def design(spec: dict[str, Any]) -> dict[str, object]:
     """Find minimal additional measurements or bound a target from interval data."""
     # On the full positive orthant log2 is a bijection. Exponents become
     # linear rows and a unit log difference doubles the target exactly.
     model = spec.get("model", "linear_state_differences")
-    if model not in ("linear_state_differences", "positive_monomials", "linear_bands"):
-        raise ValueError("expected linear_state_differences, positive_monomials or linear_bands")
+    if model not in ("linear_state_differences", "positive_monomials", "linear_bands", "hinge_sum"):
+        raise ValueError(
+            "expected linear_state_differences, positive_monomials, linear_bands or hinge_sum"
+        )
     options = {"model", "laws", "observations", "candidates", "include_dependencies"}
     if model == "linear_bands":
         options = {"model", "observations", "intervals"}
+    elif model == "hinge_sum":
+        options = {"model", "intervals"}
     required = {"variables", "target"}
     if not required <= spec.keys() <= required | options:
         raise ValueError("expected variables, target and optional design fields")
@@ -308,6 +399,8 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
     variables = [_name(v) for v in raw]
     if len(set(variables)) != len(variables):
         raise ValueError("duplicate variable")
+    if model == "hinge_sum":
+        return _hinge_sum(spec, variables)
     target = _row(spec["target"], variables)
     if model == "linear_bands":
         return _bands(spec, variables, target)

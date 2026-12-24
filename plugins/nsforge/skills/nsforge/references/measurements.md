@@ -10,6 +10,8 @@ Request `"include_dependencies":true` only to audit redundant channels. Each `de
 
 For actual interval readings use `nsforge design` with `{"model":"linear_bands","variables":["x","y"],"observations":{"sum":{"x":"1","y":"1"},"second":{"y":"1"}},"intervals":{"sum":["4","6"],"second":["2","2"]},"target":{"x":"1"}}`. Supply at most six variables and eight bands. One endpoint may be `null` per row for a one-sided observation. Omit wholly unobserved rows. Use one variable for a shared bias, and equal endpoints for an exact row. Only fixed rational coefficients are supported. Replay each endpoint's `point` and signed `coefficients`. Distinguish `bounded` from `identified`. For `lower_bounded` or `upper_bounded` keep the certified finite end. For each infinite end replay its `point` and `ray` against every original inequality. For `unbounded` check both rays or the common `invisible_delta`. Full row-space rank alone cannot establish uniqueness. For `inconsistent` check that `zero_sum` cancels every column while its required interval excludes zero. Bounds express feasibility under the stated constraints. No probability model is implied.
 
+For a sum of positive parts over a full product of closed finite intervals, use `hinge_sum` with `variables`, `intervals` and `target`. Each row `[name,a,b]` contributes `max(0,a+b*x_name)`. Submit exact strings in compatible units. Reuse names across time. Check both `lower.witness` and `upper.witness` against all original rows. Minima may lie inside an interval. An identified sum does not imply a unique parameter. Reject feedback-dependent coefficients or coupled domains unless justified separately.
+
 **Which input describes the problem?**
 
 ```mermaid
@@ -17,6 +19,7 @@ flowchart LR
     A["Exact structure"] --> B["Linear rows or positive monomials"]
     C["Measured intervals"] --> D["linear_bands"]
     E["Shared bias"] --> D
+    F["Sum of positive parts on a box"] --> G["hinge_sum"]
 ```
 
 **When may an agent report a value?**
