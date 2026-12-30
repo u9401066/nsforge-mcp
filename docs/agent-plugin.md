@@ -58,7 +58,7 @@ The Python distribution still installs the MCP SDK. The CLI needs no running ser
 
 ## Design measurements
 
-Use [`nsforge design`](measurement-design.md) for exact linear or strictly positive monomial identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set. For actual linear readings with fixed coefficients, `linear_bands` returns feasible endpoint states with sharp rational bounds, an unbounded direction or a conflicting weighted sum. For sums of positive parts with one shared parameter per term, `hinge_sum` computes sharp extrema over a Cartesian product of bounded intervals. Replay the witnesses before reporting a range. This mode requires fixed coefficients.
+Use [`nsforge design`](measurement-design.md) for exact linear or strictly positive monomial identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set. For actual linear readings with fixed coefficients, `linear_bands` returns feasible endpoint states with sharp rational bounds, an unbounded direction or a conflicting weighted sum. For sums of positive parts with one shared parameter per term, `hinge_sum` computes sharp extrema over a Cartesian product of bounded intervals. Use [`affine_product_sum`](measurement-design.md) for a weighted sum of products of two affine factors sharing the same coordinate within each term. A vertex can give a stricter witness than either boundary. These modes require fixed coefficients. Replay both witnesses on the original terms before reporting a range.
 
 ## Verify a derivation
 

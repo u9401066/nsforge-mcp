@@ -12,6 +12,8 @@ For actual interval readings use `nsforge design` with `{"model":"linear_bands",
 
 For a sum of positive parts over a full product of closed finite intervals, use `hinge_sum` with `variables`, `intervals` and `target`. Each row `[name,a,b]` contributes `max(0,a+b*x_name)`. Submit exact strings in compatible units. Reuse names across time. Check both `lower.witness` and `upper.witness` against all original rows. Minima may lie inside an interval. An identified sum does not imply a unique parameter. Reject feedback-dependent coefficients or coupled domains unless justified separately.
 
+For a sum of products, use `affine_product_sum` with the same full finite box. Each row `[name,w,a,b,c,d]` contributes `w*(a+b*x)*(c+d*x)` for one shared coordinate named by `name`. Normalize weights beforehand for time averages. The solver combines all rows for each coordinate before checking the boundaries and any interior vertex. Replay both reported witnesses. Never split a repeated coordinate or infer constancy from equal endpoints. Cross-coordinate products and extra constraints are outside this model.
+
 **Which input describes the problem?**
 
 ```mermaid
@@ -20,6 +22,7 @@ flowchart LR
     C["Measured intervals"] --> D["linear_bands"]
     E["Shared bias"] --> D
     F["Sum of positive parts on a box"] --> G["hinge_sum"]
+    H["Paired affine factors on a box"] --> I["affine_product_sum"]
 ```
 
 **When may an agent report a value?**
