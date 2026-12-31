@@ -1,0 +1,21 @@
+{
+  "model": "linear_bands",
+  "variables": ["first", "second", "third"],
+  "observations": {
+    "total": {"first": "1", "second": "1", "third": "1"},
+    "first": {"first": "1"},
+    "second": {"second": "1"},
+    "third": {"third": "1"},
+    "mix": {"first": "20", "second": "16", "third": "12"},
+    "contrast": {"first": "20", "second": "18", "third": "12"}
+  },
+  "intervals": {
+    "total": ["1", "1"],
+    "first": ["0", null],
+    "second": ["0", null],
+    "third": ["0", null],
+    "mix": ["18.4", "18.4"],
+    "contrast": ["18.8", "18.8"]
+  },
+  "target": {"third": "1"}
+}

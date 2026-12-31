@@ -1,0 +1,13 @@
+{
+  "model": "linear_state_differences",
+  "variables": ["first", "second", "third"],
+  "laws": {"total": {"first": "1", "second": "1", "third": "1"}},
+  "observations": {
+    "mix": {"first": "20", "second": "16", "third": "12"}
+  },
+  "candidates": {
+    "copy": {"first": "10", "second": "8", "third": "6"},
+    "contrast": {"first": "20", "second": "18", "third": "12"}
+  },
+  "target": {"third": "1"}
+}
