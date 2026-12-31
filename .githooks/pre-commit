@@ -4,6 +4,9 @@ python3 .githooks/visual-docs || exit 1
 if [[ "${1:-}" == "--linear-bands" ]]; then
     exec uv run --locked --extra dev pytest -q -s --tb=short -o addopts= tests/test_linear_bands.py
 fi
+if [[ "${1:-}" == "--paired-stores" ]]; then
+    exec uv run --locked --extra dev pytest -q --tb=short -o addopts= tests/test_paired_stores.py
+fi
 if [[ "${1:-}" == "--design-stdin" ]]; then
     exec uv run --locked nsforge design
 fi
@@ -63,6 +66,9 @@ if changed '^(pyproject.toml|scripts/sync_version.py|src/(nsforge|nsforge_mcp)/_
 fi
 python_files=()
 tests=()
+if changed '^(src/nsforge/domain/measurement_design[.]py|examples/design/paired-(balance|transfer)[.]json)$'; then
+    tests+=(tests/test_paired_stores.py)
+fi
 if changed '^(src/nsforge/domain/measurement_design[.]py|examples/design/indirect-area[.]json)$'; then
     tests+=(tests/test_indirect_area.py tests/test_linear_bands.py)
 fi

@@ -1,0 +1,9 @@
+{
+  "model": "linear_state_differences",
+  "variables": ["dA", "dB", "toA", "toB", "entry", "exit"],
+  "laws": {
+    "stockA": {"dA": "1", "toA": "-1", "toB": "1"},
+    "stockB": {"dB": "1", "toB": "-1", "toA": "1", "entry": "-1", "exit": "1"}
+  },
+  "target": {"dA": "1", "dB": "1", "entry": "-1", "exit": "1"}
+}

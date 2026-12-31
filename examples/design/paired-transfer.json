@@ -1,0 +1,21 @@
+{
+  "model": "linear_state_differences",
+  "variables": ["dA", "dB", "toA", "toB", "entry", "exit"],
+  "laws": {
+    "stockA": {"dA": "1", "toA": "-1", "toB": "1"},
+    "stockB": {"dB": "1", "toB": "-1", "toA": "1", "entry": "-1", "exit": "1"}
+  },
+  "observations": {
+    "first": {"dA": "1"},
+    "second": {"dB": "1"},
+    "supplied": {"entry": "1"},
+    "lost": {"exit": "1"}
+  },
+  "target": {"toA": "1"},
+  "candidates": {
+    "combined": {"dA": "1", "dB": "1"},
+    "net": {"toA": "1", "toB": "-1"},
+    "reverse": {"toB": "1"}
+  },
+  "include_dependencies": true
+}
