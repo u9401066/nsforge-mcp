@@ -58,6 +58,8 @@ The Python distribution still installs the MCP SDK. The CLI needs no running ser
 
 ## Design measurements
 
+To screen repeated quadratic or linear residuals, use [relation_families](measurement-design.md) with explicit roles and contexts. A match only covers the supplied terms.
+
 Use [`nsforge design`](measurement-design.md) for exact linear or strictly positive monomial identifiability. Save the reconstruction coefficients or an invisible state difference and every smallest candidate set. For actual linear readings with fixed coefficients, `linear_bands` returns feasible endpoint states with sharp rational bounds, an unbounded direction or a conflicting weighted sum. For sums of positive parts with one shared parameter per term, `hinge_sum` computes sharp extrema over a Cartesian product of bounded intervals. Use [`affine_product_sum`](measurement-design.md) for a weighted sum of products of two affine factors sharing the same coordinate within each term. A vertex can give a stricter witness than either boundary. These modes require fixed coefficients. Replay both witnesses on the original terms before reporting a range. For capped transfers over independent initial stocks use `ordered_transfers`. For staged splitting of the remaining flow use `serial_mixture`. Verify the observation is inside the output range before applying a one-variable inverse.
 
 ## Verify a derivation

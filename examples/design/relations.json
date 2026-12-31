@@ -1,0 +1,8 @@
+{
+  "model": "relation_families",
+  "relations": {
+    "volume": {"context":"uniform","terms":[["1","V"],["-1","A","L"]]},
+    "area": {"context":"uniform","terms":[["2","L","A"],["-2","V"]]},
+    "approximation": {"context":"tapered","terms":[["1","V"],["-1","L","A"]]}
+  }
+}

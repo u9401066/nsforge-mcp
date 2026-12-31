@@ -511,11 +511,56 @@ def _serial_mixture(spec: dict[str, Any], variables: list[str]) -> dict[str, obj
     return report
 
 
+def _relation_families(spec: dict[str, Any]) -> dict[str, object]:
+    """Compare declared polynomial residuals, up to a nonzero constant factor."""
+    relations = spec.get("relations")
+    if (
+        set(spec) != {"model", "relations"}
+        or not isinstance(relations, dict)
+        or not 1 <= len(relations) <= 128
+    ):
+        raise ValueError("provide 1 to 128 named relations")
+    groups: dict[tuple[tuple[tuple[str, ...], str], ...], dict[str, list[str]]] = {}
+    for key in sorted(relations):
+        name = _name(key)
+        item = relations[key]
+        if not isinstance(item, dict) or set(item) != {"context", "terms"}:
+            raise ValueError("provide context and terms")
+        context = _name(item["context"])
+        terms = item["terms"]
+        if not isinstance(terms, list) or not 1 <= len(terms) <= 32:
+            raise ValueError("provide 1 to 32 terms")
+        residual: dict[tuple[str, ...], Fraction] = {}
+        for term in terms:
+            if not isinstance(term, list) or not 1 <= len(term) <= 3:
+                raise ValueError("each term needs a coefficient and zero to two factors")
+            factors = tuple(sorted(_name(f) for f in term[1:]))
+            residual[factors] = residual.get(factors, Fraction(0)) + _coefficient(term[0])
+        row = sorted((k, v) for k, v in residual.items() if v)
+        if not row or not row[-1][0]:
+            raise ValueError("a constant residual is not a relation")
+        signature = tuple((k, str(v / row[0][1])) for k, v in row)
+        groups.setdefault(signature, {}).setdefault(context, []).append(name)
+    return {
+        "model": "relation_families",
+        "comparison": "declared_roles_up_to_nonzero_rational_scale",
+        "families": [
+            {
+                "terms": [[value, *factors] for factors, value in signature],
+                "by_context": contexts,
+            }
+            for signature, contexts in sorted(groups.items())
+        ],
+    }
+
+
 def design(spec: dict[str, Any]) -> dict[str, object]:
     """Find minimal additional measurements or bound a target from interval data."""
     # On the full positive orthant log2 is a bijection. Exponents become
     # linear rows and a unit log difference doubles the target exactly.
     model = spec.get("model", "linear_state_differences")
+    if model == "relation_families":
+        return _relation_families(spec)
     if model not in (
         "linear_state_differences",
         "positive_monomials",
@@ -526,7 +571,7 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
         "serial_mixture",
     ):
         raise ValueError(
-            "expected linear_state_differences, positive_monomials, linear_bands, hinge_sum, affine_product_sum, ordered_transfers or serial_mixture"
+            "expected linear_state_differences, positive_monomials, linear_bands, hinge_sum, affine_product_sum, ordered_transfers, serial_mixture or relation_families"
         )
     options = {"model", "laws", "observations", "candidates", "include_dependencies"}
     if model == "linear_bands":
