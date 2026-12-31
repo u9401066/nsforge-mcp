@@ -360,9 +360,7 @@ def _box_sum(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
     affine = model == "affine_product_sum"
     if set(spec) != {"model", "variables", "intervals", "target"}:
         raise ValueError(f"{model} accepts a box and target only")
-    raw = spec["intervals"]
-    if not isinstance(raw, dict) or raw.keys() != set(variables):
-        raise ValueError("supply one interval per declared variable")
+    lows, highs = _finite_box(spec["intervals"], variables, model)
     rows = spec["target"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= 1024:
         raise ValueError("supply 1 to 1024 target rows")
@@ -380,10 +378,7 @@ def _box_sum(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
     upper: dict[str, Fraction] = {}
     extrema = _product_coordinate if affine else _hinge_coordinate
     for v, terms in groups.items():
-        lo, hi = _band(raw[v])
-        if lo is None or hi is None:
-            raise ValueError(f"{model} requires finite endpoints")
-        lower[v], upper[v] = extrema(terms, lo, hi)
+        lower[v], upper[v] = extrema(terms, lows[v], highs[v])
 
     def endpoint(point: dict[str, Fraction]) -> dict[str, object]:
         witness = {v: _bounded_string(x) for v, x in point.items()}
@@ -398,13 +393,122 @@ def _box_sum(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
                     total += max(Fraction(0), a + b * x)
         return {"value": _bounded_string(total), "witness": witness}
 
-    low, high = endpoint(lower), endpoint(upper)
+    return _ordered_endpoints(model, endpoint(lower), endpoint(upper))
+
+
+def _finite_box(
+    raw: object, variables: list[str], model: str
+) -> tuple[dict[str, Fraction], dict[str, Fraction]]:
+    if not isinstance(raw, dict) or raw.keys() != set(variables):
+        raise ValueError("supply one interval per declared variable")
+    low, high = {}, {}
+    for name in variables:
+        lo, hi = _band(raw[name])
+        if lo is None or hi is None:
+            raise ValueError(f"{model} requires finite endpoints")
+        low[name], high[name] = lo, hi
+    return low, high
+
+
+def _ordered_transfers(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
+    """A fixed directed request splits x into min(x,q) and max(x-q,0).
+
+    Both are monotone in x for fixed q >= 0. Composition and a nonnegative
+    readout preserve this order. The box admits both extreme points.
+    """
+    low, high = _finite_box(spec.get("intervals"), variables, "ordered_transfers")
+    if min(low.values()) < 0:
+        raise ValueError("initial stocks must be nonnegative")
+    target = _row(spec["target"], variables)
+    if min(target) < 0:
+        raise ValueError("readout weights must be nonnegative")
+    raw = spec.get("moves")
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 128:
+        raise ValueError("supply 1 to 128 ordered moves")
+    moves = []
+    for row in raw:
+        if not isinstance(row, list) or len(row) != 3:
+            raise ValueError("expected [source, destination, request]")
+        src, dst = _name(row[0]), _name(row[1])
+        if src == dst or src not in low or dst not in low:
+            raise ValueError("each move needs two distinct declared stocks")
+        moves.append((src, dst, max(Fraction(0), _coefficient(row[2]))))
+
+    def endpoint(point: dict[str, Fraction]) -> dict[str, object]:
+        stocks = point.copy()
+        delivered = []
+        for src, dst, request in moves:
+            amount = min(stocks[src], request)
+            stocks[src] -= amount
+            stocks[dst] += amount
+            delivered.append(_bounded_string(amount))
+        if min(stocks.values()) < 0 or sum(stocks.values()) != sum(point.values()):
+            raise ArithmeticError("invalid transfer ledger")
+        return {
+            "value": _bounded_string(_dot(target, tuple(stocks[v] for v in variables))),
+            "witness": {v: str(x) for v, x in point.items()},
+            "moved": delivered,
+            "final": {v: _bounded_string(x) for v, x in stocks.items()},
+        }
+
+    return _ordered_endpoints("ordered_transfers", endpoint(low), endpoint(high))
+
+
+def _ordered_endpoints(
+    model: str, lower: dict[str, object], upper: dict[str, object]
+) -> dict[str, object]:
     return {
         "model": model,
-        "status": "identified" if low["value"] == high["value"] else "bounded",
-        "lower": low,
-        "upper": high,
+        "status": "identified" if lower["value"] == upper["value"] else "bounded",
+        "lower": lower,
+        "upper": upper,
     }
+
+
+def _serial_mixture(spec: dict[str, Any], variables: list[str]) -> dict[str, object]:
+    """Split only the residual flow at each stage. All diverted paths share one value."""
+    low, high = _finite_box(spec.get("intervals"), variables, "serial_mixture")
+    if min(low.values()) < 0 or max(high.values()) > 1:
+        raise ValueError("fractions must lie in [0,1]")
+    raw = spec["target"]
+    if not isinstance(raw, dict) or set(raw) != {"through", "bypass"}:
+        raise ValueError("supply fixed through and bypass values")
+    through, bypass = _coefficient(raw["through"]), _coefficient(raw["bypass"])
+
+    def endpoint(point: dict[str, Fraction]) -> tuple[Fraction, dict[str, object]]:
+        residual = Fraction(1)
+        diverted = Fraction(0)
+        for fraction in point.values():
+            diverted += residual * fraction
+            residual *= 1 - fraction
+        value = through * residual + bypass * diverted
+        if residual + diverted != 1 or value != through - (through - bypass) * diverted:
+            raise ArithmeticError("invalid mixture ledger")
+        return value, {
+            "value": _bounded_string(value),
+            "witness": {v: str(x) for v, x in point.items()},
+            "bypass_fraction": _bounded_string(diverted),
+        }
+
+    first, a = endpoint(low)
+    last, b = endpoint(high)
+    lower, upper = (b, a) if first > last else (a, b)
+    report = _ordered_endpoints("serial_mixture", lower, upper)
+    varying = [v for v in variables if low[v] != high[v]]
+    if len(varying) == 1:
+        v = varying[0]
+        # Recover x = offset + slope * value only when the contrast survives.
+        if first == last:
+            report["inverse"] = {"variable": v, "status": "unidentifiable"}
+        else:
+            slope = (high[v] - low[v]) / (last - first)
+            report["inverse"] = {
+                "variable": v,
+                "status": "unique_on_range",
+                "offset": _bounded_string(low[v] - slope * first),
+                "slope": _bounded_string(slope),
+            }
+    return report
 
 
 def design(spec: dict[str, Any]) -> dict[str, object]:
@@ -418,14 +522,18 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
         "linear_bands",
         "hinge_sum",
         "affine_product_sum",
+        "ordered_transfers",
+        "serial_mixture",
     ):
         raise ValueError(
-            "expected linear_state_differences, positive_monomials, linear_bands, hinge_sum or affine_product_sum"
+            "expected linear_state_differences, positive_monomials, linear_bands, hinge_sum, affine_product_sum, ordered_transfers or serial_mixture"
         )
     options = {"model", "laws", "observations", "candidates", "include_dependencies"}
     if model == "linear_bands":
         options = {"model", "observations", "intervals"}
-    elif model in ("hinge_sum", "affine_product_sum"):
+    elif model == "ordered_transfers":
+        options = {"model", "intervals", "moves"}
+    elif model in ("hinge_sum", "affine_product_sum", "serial_mixture"):
         options = {"model", "intervals"}
     required = {"variables", "target"}
     if not required <= spec.keys() <= required | options:
@@ -439,6 +547,10 @@ def design(spec: dict[str, Any]) -> dict[str, object]:
     variables = [_name(v) for v in raw]
     if len(set(variables)) != len(variables):
         raise ValueError("duplicate variable")
+    if model == "ordered_transfers":
+        return _ordered_transfers(spec, variables)
+    if model == "serial_mixture":
+        return _serial_mixture(spec, variables)
     if model in ("hinge_sum", "affine_product_sum"):
         return _box_sum(spec, variables)
     target = _row(spec["target"], variables)

@@ -273,3 +273,52 @@ git hook run --to-stdin=examples/design/affine-products.json pre-commit -- --des
 ![同一個座標的兩列平均乘積，內部極值的參數為二分之一](screenshots/design-affine-products.png)
 
 [輸入](../examples/design/affine-products.json)在 x = 0 和 x = 1 時都是 400。在 x = 1/2 時達到 420。這是前述模型的精確有理數範圍，未檢查資料來自哪個過程。
+
+## 有序轉移與逐次分流的精確範圍
+
+這兩種 `nsforge design` 模式均採用獨立的有限閉區間。`variables` 可有 1 到 24 個不同名稱，`intervals` 逐一提供有理數字串。端點相同可固定一個值。上下界各提供可重播的 `witness`。若變數共用總量、相互制約或有回饋，完整區間盒可能高估可行範圍，須先另查每個見證是否真的可達。
+
+**如何避免兩個出口同時花掉同一筆庫存？**
+
+```mermaid
+flowchart LR
+    A["初值區間的兩個角點"] --> B["依序讀取 moves"]
+    B --> C["按當前來源量截斷請求"]
+    C --> D["扣除及入帳相同數量"]
+    D --> E{"還有下一筆？"}
+    E -->|有| B
+    E -->|無| F["核對總量，讀出非負加權和"]
+```
+
+- [`ordered_transfers`](../examples/design/ordered-transfers.json) 的 `variables` 是同單位、非負的初始存量。`moves` 按陣列順序處理 1 至 128 筆 `[來源,目的,本步請求量]`，每次移動 $d=\min(x,\max(0,q))$。請求為固定量，不能直接代入速率。負請求在該方向只移動零，反向移動須另列。`target` 是末狀態的非負非零加權和。
+- 對固定請求 $q$，來源殘量 $x-d$ 及移動量 $d$ 都隨 $x$ 單調不減。因此每筆操作與最後加權和均保序，所有初值一起取下界和上界即有兩個精確見證。`moved` 列實際移動量，`final` 列末狀態。把範例第 2、3 筆互換，目標最小值會從 0 變成 3/2。排序是模型前提。
+
+**何時可以反推一個分流比例？**
+
+```mermaid
+flowchart TD
+    A["每一級只分走剩餘流量的指定比例"] --> B["合併旁路，核對總量"]
+    B --> C{"只有一個比例未固定？"}
+    C -->|否| D["只回報輸出上下界與見證"]
+    C -->|是| E{"兩端輸出相同？"}
+    E -->|是| F["反推不可識別"]
+    E -->|否| G["限輸出區間內使用反函數"]
+```
+
+[`serial_mixture`](../examples/design/serial-mixture.json) 的各個變數是介於 0 與 1 的分流比例。設 `target.through` 為 $a$，共用的 `target.bypass` 為 $b$，兩者是同單位的固定值。留下的比例 $r=\prod_i(1-s_i)$，累計分流 `bypass_fraction` 為 $1-r$。混合值 $y=ra+(1-r)b$。$a<b$ 時端點方向相反，求解器依輸出值排序。這只適用於可以線性混合的量，流量為零時無法解讀成實測出口。
+
+若僅有一個分流比例未固定，`inverse.status` 為 `unique_on_range` 時，用 `offset + slope × y` 反推。超出 `lower.value` 至 `upper.value` 的輸入和模型不相容。若兩股值相等，或另一級已切走全部流量，輸出會是 `identified`，隱藏比例卻是 `unidentifiable`。多個未定比例時不提供反解。
+
+<!-- demo -->
+
+```sh
+for case in ordered-transfers serial-mixture; do
+  git hook run --to-stdin="examples/design/$case.json" pre-commit -- --design-stdin 2>&1 |
+    jq -c '.model, .status, (.lower, .upper | .value, .witness, (.moved // .bypass_fraction)),
+           (.inverse // empty)'
+done
+```
+
+![兩次實算依序顯示模型、輸出狀態、兩端見證與可用的反函數](screenshots/design-stocks.png)
+
+第一組依序移動 2、2、1、1 可讓接收端歸零。第二組第一級固定 3/100，第二級取 1/2 時總分流為 103/200，混合值為 397/25。將第二級歸零時得到 494/25。這些是精確分數的合成輸入與輸出，未對實體設備作校準。

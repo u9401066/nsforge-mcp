@@ -14,6 +14,10 @@ For a sum of positive parts over a full product of closed finite intervals, use 
 
 For a sum of products, use `affine_product_sum` with the same full finite box. Each row `[name,w,a,b,c,d]` contributes `w*(a+b*x)*(c+d*x)` for one shared coordinate named by `name`. Normalize weights beforehand for time averages. The solver combines all rows for each coordinate before checking the boundaries and any interior vertex. Replay both reported witnesses. Never split a repeated coordinate or infer constancy from equal endpoints. Cross-coordinate products and extra constraints are outside this model.
 
+Use `ordered_transfers` with independent nonnegative initial `intervals`, 1–128 ordered `moves` of [source, destination, signed fixed request] and a nonnegative `target` row over final stocks. Only positive demand moves stock, capped at the live source. Replay `moved` and `final`. Recheck both initial witnesses against any shared budget before claiming attainability.
+
+Use `serial_mixture` with one variable per residual split, each interval in [0,1], and fixed `target.through` and `target.bypass` values on a common linear scale. Each stage acts on the remaining flow. Only when `inverse.status` is `unique_on_range`, check that the observed value lies inside the reported range and apply `offset + slope * value`. A fixed mixture can leave a hidden fraction unidentified.
+
 **Which input describes the problem?**
 
 ```mermaid
@@ -23,6 +27,8 @@ flowchart LR
     E["Shared bias"] --> D
     F["Sum of positive parts on a box"] --> G["hinge_sum"]
     H["Paired affine factors on a box"] --> I["affine_product_sum"]
+    J["Capped requests on shared stocks"] --> K["ordered_transfers"]
+    L["Residual splits"] --> M["serial_mixture"]
 ```
 
 **When may an agent report a value?**

@@ -1,0 +1,12 @@
+{
+  "model": "ordered_transfers",
+  "variables": ["source", "buffer", "receiver"],
+  "intervals": {"source": ["2", "6"], "buffer": ["1", "2"], "receiver": ["0", "0"]},
+  "moves": [
+    ["source", "buffer", "5"],
+    ["buffer", "source", "2"],
+    ["buffer", "receiver", "4"],
+    ["receiver", "source", "3/2"]
+  ],
+  "target": {"receiver": "1"}
+}

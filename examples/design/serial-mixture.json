@@ -1,0 +1,6 @@
+{
+  "model": "serial_mixture",
+  "variables": ["first", "second"],
+  "intervals": {"first": ["3/100", "3/100"], "second": ["0", "1/2"]},
+  "target": {"through": "20", "bypass": "12"}
+}
