@@ -133,6 +133,10 @@ Keep the problem file, measurement conditions, counterexamples and acceptance ca
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
 
+If the local catalogs and Mathlib leave a mathematical premise unresolved, [Lean Bridge tracks openai/math](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/openai-math.md) as an optional research source. From the Bridge root, explicitly run `python3 scripts/openai_math.py fetch` to cache the pinned metadata outside the checkout. Search manuscript titles and declaration names offline with `python3 scripts/openai_math.py find Crouzeix --limit 3`. The query stays local. Maintainers can compare upstream revisions with `python3 scripts/openai_math.py check` without changing the pin.
+
+Manuscripts and Lean declarations are separate discovery leads. Confirm their relationship and review the relevant upstream file at the recorded commit before passing its local path to `proof-search --source`. Record any unresolved assumptions and require a separate Lean check before claiming verification. NSForge has no runtime dependency on this collection.
+
 ### Codex field report and regression case
 
 A local Codex CLI install exposed the skill but no executable on PATH. Set
