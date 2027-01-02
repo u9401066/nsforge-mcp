@@ -24,21 +24,30 @@ The host can open a separate [NSForge Lean Bridge](https://github.com/u9401066/n
 ```mermaid
 flowchart LR
     H["Host"] --> N["NSForge proof-search"] --> C["Candidate names and conclusions"]
-    H --> B["Bridge with local Lean"] --> P["Conditional mathematical result"]
+    H --> B["Bridge find_reuse"] --> S["Unverified types and premises"]
+    H --> L["Local Lean"] --> P["Checked declarations or individual leaves"]
     H --> D["Separate unit and empirical review"]
 ```
 
-1. Use `search_theorem` with a short `query`. Start with `local`. With `source="all"`, check `issues` for missing catalogs or pinned metadata. Never execute an external hit. For formal checks require `resolve_dependencies` with `status="ready"`.
-2. For an existing declaration pass the exact local pair, such as `{"module":"PulseVariation","declaration":"CRB.pulseVariation_bounds"}`, to `inspect_assumptions`. Check the types, premises, conclusion and axioms against the claim before calling `verify_theorem` with that pair.
-3. For a reviewed algebraic gap, `prove_obligation` takes a separate goal and assumptions, e.g. `{"assumptions":["1000 * co = hr * sv"],"goal":"co = hr * sv / 1000"}`. Use real polynomial relations with division only by positive numeric literals. The temporary proof checks the rearrangement. The premise, units and suitability of the model still need justification.
-4. After a checked result, send the same target and its `certificate_sha256` as `expected_sha256` to `export_certificate`. Hand off only its `certificate` when the export returns `status="checked"`. Preserve the digest for replay. Missing tools, a mismatched target or an unresolved attempt leave the claim open.
+1. Send a clinical concept or typed header to `find_reuse`. For pulse pressure variation, try `{"query":"pulse pressure variation","signature":"(a b : ℝ) (h0 : 0 < b) (h1 : b ≤ a) : 0 ≤ pulseVariation a b ∧ pulseVariation a b < 200"}`. Check the variable map, type differences, missing premises and skipped headers. A `same-shape` hit is a candidate. Use `search_theorem` with `source="all"` for wider lexical discovery. Inspect `issues` and never execute an external hit.
+2. Require `resolve_dependencies` to return `ready` before Lean checks. Pass `{"module":"PulseVariation","declaration":"CRB.pulseVariation_bounds"}` to `inspect_assumptions`. Verify the type, units, direction, domain and axioms against the requested claim.
+3. To compare two local candidates call `compare_theorems` with `{"left":{"module":"PulseVariation","declaration":"PulseExport.solves_ppv"},"right":{"module":"PulseVariation","declaration":"CRB.pulseVariation_bounds"}}`. A `left-contains-right` result permits using only the indicated projection in that direction. Keep the quantifiers and assumptions. A `no-direct-match` leaves other implications open. If the bound suffices, call `verify_theorem` on the right target and stop new proof work.
+4. For an uncovered compound claim, plan with `decompose_obligation` and its default `check=false` before running Lean. The expanded form `{"goal":"0 <= 200 * (hi - lo) / (hi + lo) < 200","assumptions":["0 < lo","lo <= hi"]}` illustrates a shared positive-divisor guard and two bounds. Follow each leaf's `reuse` request first. Use `check=true` only for a remaining claim. Keep `given` premises and unresolved guards open for review. Even `leaves-checked` supplies no combined certificate.
+5. For a single algebraic gap, `prove_obligation` accepts `{"assumptions":["1000 * co = hr * sv"],"goal":"co = hr * sv / 1000"}`. Division here requires a positive numeric literal. The temporary proof covers the rearrangement. The premise, units and model still need justification.
+6. Pass the selected local target or individual leaf goal with the original assumptions to `export_certificate`. Set `expected_sha256` to that target's `certificate_sha256`. Forward only `certificate` from a matching `checked` export. Archive the digest and `replay` separately. A mismatch or missing check leaves the claim open.
 
 **When can the host forward evidence?**
 
 ```mermaid
-flowchart LR
-    T["Checked target"] --> E["export_certificate"]
-    E --> Q{"Checked with matching digest?"}
-    Q -->|Yes| C["Preserve certificate and limitations"]
-    Q -->|No| U["Report the gap"]
+flowchart TD
+    R{"Existing theorem applies?"} -->|Yes| T["verify_theorem"]
+    R -->|No| L["decompose_obligation"]
+    L --> G{"Individual leaf checked?"}
+    G -->|Yes| E["export_certificate"]
+    G -->|No| U["Report the gap"]
+    T -->|Checked| E
+    T -->|Unresolved| U
+    E --> Q{"Digest matches?"}
+    Q -->|Yes| C["Keep certificate and limitations"]
+    Q -->|No| U
 ```

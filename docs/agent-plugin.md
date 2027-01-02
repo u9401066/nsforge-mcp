@@ -4,7 +4,7 @@ The development checkout includes one [portable skill](../plugins/nsforge/skills
 
 ## Architecture and workflow
 
-**Host and execution boundaries**
+**Which tools does the host invoke separately?**
 
 ```mermaid
 flowchart LR
@@ -13,14 +13,20 @@ flowchart LR
     N3 --> N5["Local computation"]
     N4 --> N5
     N3 --> N6["design · exact ranges and inverse maps"]
-    N1 --> N7["Optional Lean Bridge"] --> N8["Formal certificate"]
+    N1 --> N7["Optional Lean Bridge"]
+    N7 --> N8["find_reuse · candidates"]
+    N7 --> N9["Local Lean · compare or check"]
 ```
 
-**How to review a batch**
+**How should the host review a batch and handle a proof gap?**
 
 ```mermaid
 flowchart LR
-    N1["Submit JSONL"] --> N2["Read summary"] --> N3["Inspect unresolved rows"] --> N4["Request missing observations"]
+    N1["Submit JSONL"] --> N2["Read summary"] --> N3["Inspect unresolved rows"]
+    N3 -->|Missing data| N4["Request observations"]
+    N3 -->|Formal gap| N5{"Reusable result?"}
+    N5 -->|Candidates| N6["Compare types and verify scope"]
+    N5 -->|Uncovered claim| N7["Plan obligations and retain open guards"]
 ```
 
 ### Example output
@@ -132,7 +138,11 @@ Keep the problem file, measurement conditions, counterexamples and acceptance ca
 
 ## Search for prior proofs
 
-For a formal result, follow the portable skill's [optional Lean check](../plugins/nsforge/skills/nsforge/references/proofs.md#optional-lean-check). The host calls Bridge separately and retains its certificate alongside the NSForge derivation. A symbolic check, a matching name and a checked Lean implication support different claims. Keep missing formal evidence explicit.
+For formal review, the host may call [Lean Bridge](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/agent-plugin.md) separately. The [optional Lean check](../plugins/nsforge/skills/nsforge/references/proofs.md#optional-lean-check) gives the exact arguments. Keep the original NSForge derivation and symbolic check intact.
+
+- **Find candidates.** Spell out pulse pressure variation to disambiguate PPV. Bridge's `find_reuse` accepts a concept and a typed signature with renamed variables. Check types, missing assumptions and unparsed headers before pursuing a hit.
+- **Confirm direction.** Use `compare_theorems` on `PulseExport.solves_ppv` and `CRB.pulseVariation_bounds`. A projection of the bounds from the solution covers that conclusion under the original premises. For the full solution, verify and export the solution declaration itself.
+- **Isolate gaps.** For an uncovered ratio bound, `decompose_obligation` can separate a positive-divisor guard from the cross-multiplied inequalities. Look for reusable leaves before requesting individual Lean checks. Track the remaining IDs and retain each result's scope. A leaf receipt covers only its own conditional proposition. Clinical applicability needs separate evidence.
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
 
