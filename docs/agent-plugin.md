@@ -13,6 +13,7 @@ flowchart LR
     N3 --> N5["Local computation"]
     N4 --> N5
     N3 --> N6["design · exact ranges and inverse maps"]
+    N1 --> N7["Optional Lean Bridge"] --> N8["Formal certificate"]
 ```
 
 **How to review a batch**
@@ -130,6 +131,8 @@ The solver can return different rational witnesses. Check each pair against the 
 Keep the problem file, measurement conditions, counterexamples and acceptance cases with the model that uses them. Pass one JSON object to the installed CLI on stdin. Save the input hash, command, backend versions, assumptions, witnesses and limits with that experiment. A new subject area can reuse the same solver without changing this plugin. When a solver cannot express a problem or returns an incorrect result, reduce it to a small reproducible example before changing the tool.
 
 ## Search for prior proofs
+
+For a formal result, follow the portable skill's [optional Lean check](../plugins/nsforge/skills/nsforge/references/proofs.md#optional-lean-check). The host calls Bridge separately and retains its certificate alongside the NSForge derivation. A symbolic check, a matching name and a checked Lean implication support different claims. Keep missing formal evidence explicit.
 
 The [public Lean Bridge catalog](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/proofs.tsv) is a starting point. For reproducible discovery use a locally reviewed checkout pinned to the cited commit. Set CATALOG to its docs/proofs.tsv. Check upstream hypotheses before reusing a declaration.
 

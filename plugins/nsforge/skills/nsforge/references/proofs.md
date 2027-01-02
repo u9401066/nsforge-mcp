@@ -14,3 +14,31 @@ printf '%s\n' '{"terms":["兩室","alpha_add_beta","alpha_mul_beta"],"limit":25}
 6. Exit 0 means the search completed. All hits are unverified for the current goal. Check every source count, truncation and unparsed headers. Narrow truncated results. Broaden a miss or unresolved search. Never infer novelty or start a proof solely from these results.
 
 If local catalogs and Mathlib leave a gap, optionally search the [Lean Bridge watchlist for openai/math](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/openai-math.md). In a trusted Bridge checkout with its metadata cached, use `python3 scripts/openai_math.py find Crouzeix --limit 3` offline, substituting a public title fragment or declaration name. Treat hits as unverified leads. Record the upstream commit and inspect any revisions or withdrawals before selecting a local `.lean` file for `--source`. Keep the gap open if no reviewed source is available.
+
+## Optional Lean check
+
+The host can open a separate [NSForge Lean Bridge](https://github.com/u9401066/nsforge-lean4-bridge/blob/main/docs/agent-plugin.md) session. Read its schemas with `python3 -I scripts/bridge.py describe` from a trusted Bridge checkout. For CLI calls replace `describe` with the tool name and pass one JSON object as the next argument. The same arguments work over Bridge MCP. Keep NSForge's original symbolic check and export status intact.
+
+**Which component checks each claim?**
+
+```mermaid
+flowchart LR
+    H["Host"] --> N["NSForge proof-search"] --> C["Candidate names and conclusions"]
+    H --> B["Bridge with local Lean"] --> P["Conditional mathematical result"]
+    H --> D["Separate unit and empirical review"]
+```
+
+1. Use `search_theorem` with a short `query`. Start with `local`. With `source="all"`, check `issues` for missing catalogs or pinned metadata. Never execute an external hit. For formal checks require `resolve_dependencies` with `status="ready"`.
+2. For an existing declaration pass the exact local pair, such as `{"module":"PulseVariation","declaration":"CRB.pulseVariation_bounds"}`, to `inspect_assumptions`. Check the types, premises, conclusion and axioms against the claim before calling `verify_theorem` with that pair.
+3. For a reviewed algebraic gap, `prove_obligation` takes a separate goal and assumptions, e.g. `{"assumptions":["1000 * co = hr * sv"],"goal":"co = hr * sv / 1000"}`. Use real polynomial relations with division only by positive numeric literals. The temporary proof checks the rearrangement. The premise, units and suitability of the model still need justification.
+4. After a checked result, send the same target and its `certificate_sha256` as `expected_sha256` to `export_certificate`. Hand off only its `certificate` when the export returns `status="checked"`. Preserve the digest for replay. Missing tools, a mismatched target or an unresolved attempt leave the claim open.
+
+**When can the host forward evidence?**
+
+```mermaid
+flowchart LR
+    T["Checked target"] --> E["export_certificate"]
+    E --> Q{"Checked with matching digest?"}
+    Q -->|Yes| C["Preserve certificate and limitations"]
+    Q -->|No| U["Report the gap"]
+```
